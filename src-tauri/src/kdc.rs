@@ -99,7 +99,7 @@ async fn udp(host: &str, port: u16, data: &[u8]) -> Result<Vec<u8>, String> {
 async fn http(url: &url::Url, host: &str, data: &[u8]) -> Result<Vec<u8>, String> {
     let port = url.port_or_known_default().unwrap_or(443);
     let tcp = TcpStream::connect((host, port)).await.map_err(|e| e.to_string())?;
-    let req = http_request(url, data, "application/kerberos");
+    let req = http_request(url, data, "application/kerberos", "");
     let raw = if url.scheme() == "https" {
         // Strikte Prüfung gegen die Stammzertifikate des Systems, kein Pinning-Dialog. Ausdrücklich `Strict`: die
         // Voreinstellung von ironrdp nimmt jedes Zertifikat (security-review-2026-11-11, S-02).
@@ -113,20 +113,25 @@ async fn http(url: &url::Url, host: &str, data: &[u8]) -> Result<Vec<u8>, String
 
 /// HTTPS-POST mit Formular (Entra-Anmeldung, src/entra.rs): Status und Körper, auch bei Fehlerstatus (JSON mit Grund).
 pub async fn post_form(url: &str, form: &str) -> Result<(u16, Vec<u8>), String> {
+    post(url, "application/x-www-form-urlencoded", "", form.as_bytes(), Duration::from_secs(30)).await
+}
+
+/// HTTPS-POST (strenge Zertifikatsprüfung, Port 443). `headers`: weitere Kopfzeilen, je mit «\r\n» abgeschlossen.
+pub async fn post(url: &str, ctype: &str, headers: &str, body: &[u8], wait: Duration) -> Result<(u16, Vec<u8>), String> {
     let url = url::Url::parse(url).map_err(|e| e.to_string())?;
     let host = url.host_str().ok_or("Adresse ohne Host")?.to_string();
     let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host.as_str(), 443))).await.map_err(|_| format!("{host}: Zeitüberschreitung"))?.map_err(|e| format!("{host}: {e}"))?;
     let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::Strict).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
-    let req = http_request(&url, form.as_bytes(), "application/x-www-form-urlencoded");
-    let raw = tokio::time::timeout(Duration::from_secs(30), exchange(tls, &req)).await.map_err(|_| format!("{host}: keine Antwort"))??;
+    let req = http_request(&url, body, ctype, headers);
+    let raw = tokio::time::timeout(wait, exchange(tls, &req)).await.map_err(|_| format!("{host}: keine Antwort"))??;
     parse_http(&raw)
 }
 
-fn http_request(url: &url::Url, body: &[u8], ctype: &str) -> Vec<u8> {
+fn http_request(url: &url::Url, body: &[u8], ctype: &str, headers: &str) -> Vec<u8> {
     let path = &url[url::Position::BeforePath..url::Position::AfterQuery];
     let host = &url[url::Position::BeforeHost..url::Position::AfterPort];
     let mut r = format!(
-        "POST {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
+        "POST {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: {ctype}\r\n{headers}Content-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
         if path.is_empty() { "/" } else { path },
         body.len()
     )
@@ -234,7 +239,7 @@ mod tests {
     #[test]
     fn kkdcp_request_and_responses() {
         let url = url::Url::parse("https://gw.contoso.ch/KdcProxy").unwrap();
-        let req = String::from_utf8(http_request(&url, b"\x30\x03abc", "application/kerberos")).unwrap();
+        let req = String::from_utf8(http_request(&url, b"\x30\x03abc", "application/kerberos", "")).unwrap();
         assert!(req.starts_with("POST /KdcProxy HTTP/1.1\r\nHost: gw.contoso.ch\r\n"));
         assert!(req.contains("Content-Type: application/kerberos\r\n") && req.contains("Content-Length: 5\r\n"));
         assert!(req.ends_with("\r\n\r\n\x30\x03abc"));

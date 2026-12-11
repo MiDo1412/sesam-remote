@@ -428,6 +428,19 @@
           </div>
           <h3>Maus</h3>
           <label class="option"><span><b>Rechtsklick kopiert die Markierung</b><small>Wie in PuTTY: Ist Text markiert, kopiert ein Rechtsklick ihn sofort, ohne Menü. Ohne Markierung erscheint das Menü wie gewohnt.</small></span><input type="checkbox" id="settings-rightcopy" /></label>
+          <h3>Gedächtnis</h3>
+          <label class="option"><span><b>Shell-Ausgaben merken</b><small>Sesam speichert, was in Shells erscheint, verschlüsselt auf diesem Gerät (Schlüssel im Schlüsselbund) und macht es über die Befehlspalette durchsuchbar, auch nachdem der Tab zu ist. Nichts verlässt das Gerät. Einzelne Verbindungen lassen sich im Menü «…» der Shell ausnehmen.</small></span><input type="checkbox" id="settings-memory" /></label>
+          <div class="pair">
+            <label>Aufbewahren<select id="settings-memory-days"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></label>
+            <label>&nbsp;<button type="button" id="settings-memory-clear">Gedächtnis löschen …</button></label>
+          </div>
+          <h3>Fehler erklären</h3>
+          <p class="note">Markierte Zeilen im Terminal per Rechtsklick › «Erklären» von Claude erklären lassen, mit deinem eigenen API-Schlüssel von console.anthropic.com. Sesam schickt nur den markierten Text und die Art des Systems, nur wenn du klickst. Kosten laufen über dein Konto.</p>
+          <div class="pair">
+            <label>API-Schlüssel<input id="settings-ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
+            <label>Modell<input id="settings-ai-model" class="mono" spellcheck="false" placeholder="claude-opus-5-5" /></label>
+          </div>
+          <div><button type="button" id="settings-ai-save">Schlüssel sichern</button> <button type="button" id="settings-ai-remove" class="link">Schlüssel entfernen</button> <span id="settings-ai-state" class="note"></span></div>
         </section>
         <section class="settings-pane" id="settings-security" hidden>
           <h2>Sicherheit</h2>

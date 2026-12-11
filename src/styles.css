@@ -1002,3 +1002,4 @@ dialog.multi .multi-results:empty { display: none; }
 .multi-error { margin: 0; color: var(--danger); overflow-wrap: anywhere; }
 dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
 dialog.multi .multi-hint { flex: 1; margin: 0; }
+dialog.recall .multi-group summary::before { display: none; }

@@ -21,6 +21,7 @@ import { schemeGallery } from "./schemegallery";
 import { localProfile, profileTheme, setProfileTheme } from "./terminal";
 import { localNetworkText } from "./ubuntu";
 import { keyLabel } from "./titlebar";
+import { explain, recorder, remembers, toggleExclude } from "./recall";
 
 const FONT = "'JetBrains Mono Variable', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace";
 
@@ -93,6 +94,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   // wegwerfen, sondern wie ein echtes Terminal puffern und nach dem Verbinden senden: sonst fehlte oft der erste
   // Buchstabe («sudo» kam als «udo» an).
   let early = ctx.extra?.typed ?? ""; // auch was vor dem Öffnen des Tabs getippt wurde (terminal.ts)
+  const rec = recorder(c);
   const send = (text: string) => {
     if (!sid) return void (early = (early + text).slice(-4096));
     return api.shellWrite(sid, enc.encode(text)).catch((e) => (status.textContent = String(e)));
@@ -397,6 +399,10 @@ export function shellTab(ctx: TabCtx): TabHandle {
     snipBtn,
     ...(local ? [] : [doorsBtn]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
+    toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
+      toggleExclude(c);
+      status.textContent = remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
+    }, { secondary: true }),
     schemeBtn,
     ...(isTouch() ? [kb.button] : []),
     toolSep(),
@@ -419,7 +425,12 @@ export function shellTab(ctx: TabCtx): TabHandle {
       { value: "all", label: "Alles auswählen" },
       { value: "find", label: "Suchen …", icon: ICON.search, shortcut: keyLabel("Strg+Umschalt+F"), separator: true },
       { value: "clear", label: "Verlauf leeren" },
+      { value: "explain", label: "Erklären …", icon: ICON.question, disabled: !sel, separator: true },
     ]);
+    if (v === "explain") {
+      const cmd = await explain(term.getSelection(), local ? navigator.platform : c.os ?? "");
+      if (cmd) send(cmd); // ohne Enter: erst prüfen, dann selbst abschicken
+    }
     if (v === "copy") copy();
     else if (v === "paste") void paste();
     else if (v === "all") term.selectAll();
@@ -490,7 +501,11 @@ export function shellTab(ctx: TabCtx): TabHandle {
     refit();
     if (ctx.isActive()) term.focus(); // schon während «Verbinde …» tippen können
     const onEvent = (e: Parameters<Parameters<typeof api.shellOpen>[4]>[0]) => {
-      if (e.kind === "data") term.write(new Uint8Array(e.data));
+      if (e.kind === "data") {
+        const bytes = new Uint8Array(e.data);
+        term.write(bytes);
+        rec.feed(bytes);
+      }
       else {
         status.textContent = e.reason;
         ctx.setState("closed");
@@ -550,6 +565,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
       this.close();
     },
     close() {
+      rec.flush();
       clearTimeout(hostTimer);
       ro.disconnect();
       kb.dispose();

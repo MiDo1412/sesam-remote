@@ -13,9 +13,11 @@ mod kdc;
 mod firstaid;
 mod forward;
 mod unlock;
+mod assist;
 mod entra;
 mod fido;
 mod health;
+mod memory;
 mod ftp;
 mod library;
 mod perms;
@@ -274,6 +276,11 @@ pub fn run() {
             workspaces_list,
             server_health,
             ssh_run,
+            memory_append,
+            memory_search,
+            memory_clear,
+            ai_key,
+            ai_explain,
             workspaces_save,
             group_rename,
             group_delete,

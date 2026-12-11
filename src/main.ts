@@ -23,6 +23,7 @@ import { isTouch } from "./osk";
 import { initQuick } from "./quick";
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
+import { openRecall } from "./recall";
 import { checkHealth, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
 import { forgetThumb, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
@@ -1555,6 +1556,7 @@ const palette = initPalette(() => [
   { label: "Vorheriger Tab", keywords: "sitzung wechseln", run: () => runTool("Vorheriger Tab") },
   { label: "Nächster Tab", keywords: "sitzung wechseln", run: () => runTool("Nächster Tab") },
   ...workspaces.map((w) => ({ label: `Arbeitsbereich: ${w.name}`, hint: `${w.tabs.length} Tabs`, keywords: "workspace anordnung öffnen", run: () => void runWorkspace(w) })),
+  { label: "Shell-Gedächtnis durchsuchen …", keywords: "verlauf ausgabe befehl suchen history erinnern", run: () => openRecall() },
   { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
   { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },
   { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },

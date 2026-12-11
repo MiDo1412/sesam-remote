@@ -228,3 +228,80 @@ pub(crate) async fn shell_close(shells: State<'_, ssh::Shells>, sid: String) -> 
 pub(crate) fn ssh_prompt_answer(id: u64, answers: Option<Vec<String>>) {
     ssh::answer(id, answers);
 }
+
+// ---------- Shell-Gedächtnis und «Erklären» ----------
+
+const MEMORY_VAULT: &str = "sesam-memory";
+const AI_VAULT: &str = "sesam-ai";
+
+fn memory_key() -> Result<zeroize::Zeroizing<[u8; 32]>, String> {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    let mut k = zeroize::Zeroizing::new([0u8; 32]);
+    match vault::get(MEMORY_VAULT, Kind::Password)? {
+        Some(s) if b64.decode(&s).is_ok_and(|v| v.len() == 32) => k.copy_from_slice(&b64.decode(&s).unwrap()),
+        _ => {
+            getrandom::fill(k.as_mut()).map_err(|e| e.to_string())?;
+            vault::set(MEMORY_VAULT, Kind::Password, &b64.encode(k.as_ref()))?;
+        }
+    }
+    Ok(k)
+}
+
+fn memory_dir(path: &LibraryPath) -> PathBuf {
+    path.0.with_file_name("memory")
+}
+
+/// Ausgabe einer Shell ins Gedächtnis (Steuersequenzen werden entfernt). `days`: Aufbewahrung.
+#[tauri::command]
+pub(crate) async fn memory_append(path: State<'_, LibraryPath>, conn: String, name: String, text: String, days: u32) -> Result<(), String> {
+    let dir = memory_dir(&path);
+    tauri::async_runtime::spawn_blocking(move || {
+        let x = crate::memory::plain(&text);
+        if x.trim().is_empty() {
+            return Ok(());
+        }
+        let e = crate::memory::Entry { t: chrono::Utc::now().timestamp_millis(), c: conn, n: name.chars().take(200).collect(), x: x.chars().take(64 * 1024).collect() };
+        crate::memory::append(&dir, &*memory_key()?, &e)?;
+        crate::memory::prune(&dir, days.clamp(1, 3650) as i64);
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn memory_search(path: State<'_, LibraryPath>, query: String) -> Result<Vec<crate::memory::Entry>, String> {
+    let dir = memory_dir(&path);
+    tauri::async_runtime::spawn_blocking(move || crate::memory::search(&dir, &*memory_key()?, &query, 100)).await.map_err(|e| e.to_string())?
+}
+
+/// Gedächtnis löschen (alle Tage, Schlüssel bleibt).
+#[tauri::command]
+pub(crate) fn memory_clear(path: State<LibraryPath>) -> Result<(), String> {
+    match std::fs::remove_dir_all(memory_dir(&path)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
+
+/// Eigener Anthropic-Schlüssel für «Erklären»: mit `set` setzen (leer = entfernen), sonst nur abfragen.
+/// Liefert, ob einer gespeichert ist.
+#[tauri::command]
+pub(crate) fn ai_key(set: bool, key: Option<String>) -> Result<bool, String> {
+    let key = key.unwrap_or_default();
+    if set && !key.trim().is_empty() {
+        diag::add_secret(key.trim());
+        vault::set(AI_VAULT, Kind::Password, key.trim())?;
+    } else if set {
+        vault::delete(AI_VAULT, Kind::Password)?;
+    }
+    Ok(vault::get(AI_VAULT, Kind::Password)?.is_some())
+}
+
+#[tauri::command]
+pub(crate) async fn ai_explain(text: String, os: String, lang: String, model: String) -> Result<String, String> {
+    let key = zeroize::Zeroizing::new(vault::get(AI_VAULT, Kind::Password)?.ok_or("Kein API-Schlüssel gespeichert (Einstellungen › Shell)")?);
+    diag::add_secret(&key);
+    crate::assist::explain(&key, &model, &text, &os, &lang).await
+}

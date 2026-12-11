@@ -225,6 +225,13 @@ export interface TermSettings {
   fontFamily: string;
   /** Rechtsklick kopiert markierten Text, ohne Menü (wie PuTTY). */
   rightClickCopy?: boolean;
+  /** Shell-Gedächtnis: Ausgaben verschlüsselt merken (aus = nichts), Aufbewahrung in Tagen. */
+  memory?: boolean;
+  memoryDays?: number;
+  /** Verbindungen (IDs), deren Ausgaben nie ins Gedächtnis kommen. */
+  memoryExclude?: string[];
+  /** Modell für «Erklären» (leer = Standard). */
+  aiModel?: string;
 }
 
 const KEY = "sesam.terminal";

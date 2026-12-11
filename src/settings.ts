@@ -1,5 +1,5 @@
 /** App-Einstellungen: Erscheinungsbild, Shell, Sicherheit, Über. Gespeichert lokal (keine Geheimnisse). */
-import { langPref, setLangPref, type LangPref } from "./i18n";
+import { langPref, setLangPref, tr, type LangPref } from "./i18n";
 import { isMac, isMobile, isPhone } from "./titlebar";
 import { ICON } from "./icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -9,7 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { saveTermSettings, termSettings } from "./termthemes";
 import { schemeGallery } from "./schemegallery";
-import { ask } from "./ui";
+import { ask, tell } from "./ui";
 import { enhanceSelect } from "./menu";
 import { renderCredList } from "./creds";
 import { renderProfiles } from "./termprofiles";
@@ -52,6 +52,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** Grösse des Einstellungsfensters (vom Benutzer gezogen) merken. */
 const SIZE_KEY = "sesam.settingsSize";
 let trashMenu: ReturnType<typeof enhanceSelect> | undefined;
+let daysMenu: ReturnType<typeof enhanceSelect> | undefined;
 let langMenu: ReturnType<typeof enhanceSelect> | undefined;
 let probeMenu: ReturnType<typeof enhanceSelect> | undefined;
 let trashMaxMenu: ReturnType<typeof enhanceSelect> | undefined;
@@ -158,6 +159,26 @@ export async function openSettings(tab = "general") {
   const rightCopy = $<HTMLInputElement>("settings-rightcopy");
   rightCopy.checked = !!t.rightClickCopy;
   rightCopy.onchange = () => saveTermSettings({ ...termSettings(), rightClickCopy: rightCopy.checked });
+  const mem = $<HTMLInputElement>("settings-memory");
+  mem.checked = !!t.memory;
+  mem.onchange = () => saveTermSettings({ ...termSettings(), memory: mem.checked });
+  const days = $<HTMLSelectElement>("settings-memory-days");
+  days.value = String(t.memoryDays ?? 30);
+  days.onchange = () => saveTermSettings({ ...termSettings(), memoryDays: Number(days.value) });
+  daysMenu ??= enhanceSelect(days);
+  daysMenu.sync();
+  $("settings-memory-clear").onclick = async () => {
+    if (await ask("Gedächtnis löschen?", "Alle gemerkten Shell-Ausgaben auf diesem Gerät werden gelöscht.", "Löschen", "Abbrechen")) await invoke("memory_clear").catch((e) => tell("Nicht gelöscht", String(e)));
+  };
+  const aiKey = $<HTMLInputElement>("settings-ai-key");
+  const aiModel = $<HTMLInputElement>("settings-ai-model");
+  const aiState = $("settings-ai-state");
+  const showAi = (has: boolean) => ((aiState.textContent = has ? tr("Schlüssel ist im Schlüsselbund gespeichert.") : tr("Kein Schlüssel gespeichert.")), ($("settings-ai-remove").hidden = !has));
+  aiModel.value = t.aiModel ?? "";
+  aiModel.onchange = () => saveTermSettings({ ...termSettings(), aiModel: aiModel.value.trim() });
+  void invoke<boolean>("ai_key", { set: false }).then(showAi, () => {});
+  $("settings-ai-save").onclick = () => void invoke<boolean>("ai_key", { set: true, key: aiKey.value }).then((h) => ((aiKey.value = ""), showAi(h)), (e) => tell("Nicht gesichert", String(e)));
+  $("settings-ai-remove").onclick = () => void invoke<boolean>("ai_key", { set: true, key: "" }).then(showAi, (e) => tell("Nicht entfernt", String(e)));
 
   // Über
   $("about-news").onclick = () => openLink(LINKS.news());
