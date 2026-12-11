@@ -1810,5 +1810,12 @@
  "Shell-Gedächtnis durchsuchen …": "Search shell memory …",
  "verlauf ausgabe befehl suchen history erinnern": "history output command search remember",
  "Vorschlag: {}": "Suggestion: {}",
- "{} · {} · {}": "{} · {} · {}"
+ "{} · {} · {}": "{} · {} · {}",
+ "Ausgewogen": "Balanced",
+ "Bildqualität": "Image quality",
+ "Hoch": "High",
+ "Unbekannte VNC-Qualität": "Unknown VNC quality",
+ "Verlustfrei": "Lossless",
+ "Wenig Bandbreite": "Low bandwidth",
+ "Wie stark der Server das Bild komprimiert. Verlustfrei braucht am meisten Bandbreite, schont aber Schrift und Farben.": "How strongly the server compresses the image. Lossless needs the most bandwidth but keeps text and colours crisp."
 }

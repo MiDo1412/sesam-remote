@@ -13,7 +13,7 @@ Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote
 ## Zugänge pro Rechner («Ein Gerät, drei Türen»)
 
 - Desktop: RDP (Windows, GNOME Remote Desktop inkl. Wayland und Anmeldebildschirm mit Server-Redirection, xrdp) mit RD-Gateway, Kerberos/KDC-Proxy, Ton, Ordnerfreigabe, mehreren Monitoren, automatischem Wiederverbinden. VNC (macOS-Bildschirmfreigabe mit Apple-Anmeldung, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning. Auflösung folgt dem Fenster; Vollbild; Hoch- und Querformat.
-- Shell: SSH mit Passwort, Schlüssel (ed25519) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen.
+- Shell: SSH mit Passwort, Schlüssel (ed25519) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
 - Dateien: zweispaltig mit Ziehen und Ablegen über SFTP, SCP, FTP und FTPS; Ordnervergleich mit SHA-256; Rechte und Besitzer ändern (auch mit sudo); Papierkorb und Wiederherstellen.
 
 ## Weitere Funktionen
@@ -24,6 +24,9 @@ Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote
 - Desktop freischalten: schaltet über SSH die Bildschirmfreigabe auf macOS, Raspberry Pi OS und Ubuntu (GNOME) ein, zeigt vorher jeden Befehl.
 - RDP und VNC wahlweise durch einen SSH-Tunnel.
 - Befehlspalette (⌘⇧P bzw. Strg+Umschalt+P), schnelle Verbindung ohne Speichern.
+- Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern, aus Seitenleiste, Dock-Menü, Sprungliste oder sesam://workspace-Link öffnen.
+- Zustand ohne Agent: Last, Platte, Speicher, Updates, Neustart nötig und ausgefallene Dienste über SSH; Befehl auf mehreren Servern mit nach Ausgabe gruppierten Ergebnissen.
+- RDP: Anmeldung mit Microsoft Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys und Windows Hello an den Remotecomputer weiterreichen.
 
 ## Sicherheit und Datenschutz
 

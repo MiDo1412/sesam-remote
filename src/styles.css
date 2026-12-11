@@ -372,7 +372,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
 .sheet small { font-weight: 400; color: var(--muted); }
 .sheet .note, .note { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0; }
 /* Verbindungsblatt: Sprungleiste zu den Bereichen und «Option suchen» (bleibt beim Scrollen oben). */
-.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); margin: 0 calc(-1 * var(--s-5)); padding: var(--s-2) var(--s-5); background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; background: var(--card); }
 .sheet-find .sheet-tabs { flex-shrink: 0; }
 #editor-search { flex: 1; min-width: 120px; max-width: 220px; margin-left: auto; }
 /* Beim Suchen: Treffer aller Reiter zeigen, Reiter selbst ruhen. */

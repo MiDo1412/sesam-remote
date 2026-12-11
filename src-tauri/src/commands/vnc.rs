@@ -71,7 +71,7 @@ pub(crate) async fn vnc_login(path: &LibraryPath, c: &Connection, trust: Option<
     } else {
         vnc::tls::Pinned::new(trust.clone().or_else(|| pins.get(&pin_key).cloned()))
     };
-    let login = vnc::Login { host: &c.address, user: &c.user, password: password.as_deref(), vnc_password: vnc_password.as_deref(), cert };
+    let login = vnc::Login { host: &c.address, user: &c.user, password: password.as_deref(), vnc_password: vnc_password.as_deref(), cert, quality: &c.vnc_quality };
     let timeout = std::time::Duration::from_secs(15);
     let (via_host, via_port, tunnel) = desktop_via_ssh(c, port).await?;
     let tunnel = TunnelGuard(tunnel);

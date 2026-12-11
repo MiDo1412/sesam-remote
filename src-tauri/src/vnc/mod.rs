@@ -16,8 +16,9 @@ const ENC_COPYRECT: i32 = 1;
 const ENC_TIGHT: i32 = 7;
 const ENC_ZRLE: i32 = 16;
 /// Tight: JPEG-Qualität 8 von 9 (zune-jpeg, alle Systeme) und Kompressionsstufe 2 (schnell).
-const ENC_JPEG_QUALITY_8: i32 = -24;
-const ENC_COMPRESS_2: i32 = -254;
+/// Pseudo-Encodings: JPEG-Qualität 0–9 ist -32 + Stufe, Kompression 0–9 ist -256 + Stufe.
+const ENC_JPEG_QUALITY_0: i32 = -32;
+const ENC_COMPRESS_0: i32 = -256;
 const ENC_DESKTOP_SIZE: i32 = -223;
 const ENC_LAST_RECT: i32 = -224;
 const ENC_EXT_DESKTOP_SIZE: i32 = -308;
@@ -90,6 +91,19 @@ pub struct Login<'a> {
     pub vnc_password: Option<&'a str>,
     /// Zertifikat-Pinning für VeNCrypt/TLS.
     pub cert: Arc<tls::Pinned>,
+    /// Bildqualität der Verbindung (`Connection::vnc_quality`).
+    pub quality: &'a str,
+}
+
+/// Qualitäts-Pseudo-Encodings für eine Stufe. Ohne JPEG-Stufe schicken TigerVNC und wayvnc kein JPEG (verlustfrei).
+pub fn quality_encodings(q: &str) -> Result<Vec<i32>, String> {
+    Ok(match q {
+        "" | "balanced" => vec![ENC_COMPRESS_0 + 2, ENC_JPEG_QUALITY_0 + 8],
+        "high" => vec![ENC_COMPRESS_0 + 1, ENC_JPEG_QUALITY_0 + 9],
+        "low" => vec![ENC_COMPRESS_0 + 9, ENC_JPEG_QUALITY_0 + 4],
+        "lossless" => vec![ENC_COMPRESS_0 + 6],
+        _ => return Err("Unbekannte VNC-Qualität".into()),
+    })
 }
 
 fn io(e: std::io::Error) -> String {
@@ -265,7 +279,7 @@ pub async fn handshake(stream: impl Io + 'static, l: &Login<'_>) -> Result<(Stre
     s.write_all(&set_pixel_format()).await.map_err(io)?;
     // Tight vor ZRLE: kompakter, und mit JPEG für Fotos und Videos viel kleiner (Server wie TigerVNC und wayvnc
     // nehmen JPEG nur, wenn der Client eine Qualitätsstufe nennt).
-    let encs = [ENC_COPYRECT, ENC_TIGHT, ENC_ZRLE, ENC_RAW, ENC_EXT_DESKTOP_SIZE, ENC_DESKTOP_SIZE, ENC_LAST_RECT, ENC_CURSOR, ENC_EXT_CLIPBOARD, ENC_COMPRESS_2, ENC_JPEG_QUALITY_8];
+    let encs = [&[ENC_COPYRECT, ENC_TIGHT, ENC_ZRLE, ENC_RAW, ENC_EXT_DESKTOP_SIZE, ENC_DESKTOP_SIZE, ENC_LAST_RECT, ENC_CURSOR, ENC_EXT_CLIPBOARD][..], &quality_encodings(l.quality)?].concat();
     s.write_all(&set_encodings(&encs))
     .await
     .map_err(io)?;
@@ -690,6 +704,14 @@ mod tests {
     use tokio::io::duplex;
 
     #[test]
+    fn qualitaet_waehlt_jpeg_stufe() {
+        assert_eq!(quality_encodings("balanced").unwrap(), [-254, -24], "Standard wie bisher: Kompression 2, JPEG 8");
+        assert_eq!(quality_encodings("").unwrap(), quality_encodings("balanced").unwrap(), "alte Einträge ohne Feld");
+        assert!(quality_encodings("lossless").unwrap().iter().all(|e| !(-32..=-23).contains(e)), "verlustfrei: keine JPEG-Stufe");
+        assert!(quality_encodings("bunt").is_err());
+    }
+
+    #[test]
     fn tight_jpeg_auf_allen_systemen() {
         let data = include_bytes!("../testdata/tight-16x8.jpg");
         let px = jpeg(data, 16, 8).unwrap();
@@ -712,7 +734,7 @@ mod tests {
     }
 
     fn login(user: &'static str, password: Option<&'static str>) -> Login<'static> {
-        Login { host: "localhost", user, password, vnc_password: None, cert: tls::Pinned::new(None) }
+        Login { host: "localhost", user, password, vnc_password: None, cert: tls::Pinned::new(None), quality: "balanced" }
     }
 
     #[tokio::test]
@@ -750,7 +772,7 @@ mod tests {
             let _ = s.read_to_end(&mut rest).await;
             assert!(rest.is_empty(), "Sesam hat ein Verfahren gewählt: {rest:?}");
         });
-        let l = Login { host: "localhost", user: "mike", password: Some("pw"), vnc_password: None, cert: tls::Pinned::new(Some("SHA256:alt".into())) };
+        let l = Login { host: "localhost", user: "mike", password: Some("pw"), vnc_password: None, cert: tls::Pinned::new(Some("SHA256:alt".into())), quality: "balanced" };
         let e = handshake(c, &l).await.err().unwrap();
         assert_eq!(e, DOWNGRADE);
     }

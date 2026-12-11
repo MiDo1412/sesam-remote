@@ -79,6 +79,8 @@ pub struct Connection {
     pub ftp_port: Option<u16>,
     /// FTP-Verschlüsselung: "explicit" (FTPS mit AUTH TLS) | "implicit" (FTPS ab Verbindungsbeginn) | "none".
     pub ftp_security: String,
+    /// VNC-Bildqualität: "balanced" (JPEG 8) | "high" (JPEG 9) | "low" (JPEG 4, stark komprimiert) | "lossless" (kein JPEG).
+    pub vnc_quality: String,
     /// FTP im aktiven Modus (Server verbindet zurück); sonst passiv.
     pub ftp_active: bool,
     /// Bei SSH *und* FTP: womit «Dateien» verbindet ("ssh" | "ftp").
@@ -153,6 +155,7 @@ impl Default for Connection {
             file_transfer: "auto".into(),
             ftp_port: None,
             ftp_security: "explicit".into(),
+            vnc_quality: "balanced".into(),
             ftp_active: false,
             files_via: "ssh".into(),
             ssh_legacy: false,
@@ -215,6 +218,7 @@ impl Connection {
             return Err("Unbekannte Dateiübertragung".into());
         }
         crate::ftp::Security::parse(&self.ftp_security)?;
+        crate::vnc::quality_encodings(&self.vnc_quality)?;
         if !["ssh", "ftp"].contains(&self.files_via.as_str()) {
             return Err("Unbekannter Weg für Dateien".into());
         }
@@ -441,6 +445,7 @@ pub fn merge(target: &mut Connection, source: &Connection) -> Result<Vec<&'stati
     if target.vnc_port.is_none() && source.vnc_port.is_some() {
         target.vnc_port = source.vnc_port;
         target.vnc_credential_id.clone_from(&source.vnc_credential_id);
+        target.vnc_quality.clone_from(&source.vnc_quality);
         taken.push("VNC");
     }
     if target.ssh_port.is_none() && source.ssh_port.is_some() {
