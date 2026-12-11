@@ -236,10 +236,10 @@ mod tests {
         let url = url::Url::parse("https://gw.contoso.ch/KdcProxy").unwrap();
         let req = String::from_utf8(http_request(&url, b"\x30\x03abc", "application/kerberos")).unwrap();
         assert!(req.starts_with("POST /KdcProxy HTTP/1.1\r\nHost: gw.contoso.ch\r\n"));
-        assert!(req.contains("Content-Type: {ctype}\r\n") && req.contains("Content-Length: 5\r\n"));
+        assert!(req.contains("Content-Type: application/kerberos\r\n") && req.contains("Content-Length: 5\r\n"));
         assert!(req.ends_with("\r\n\r\n\x30\x03abc"));
 
-        let ok = b"HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: 3\r\n\r\nxyzJUNK";
+        let ok = b"HTTP/1.1 200 OK\r\nContent-Type: application/kerberos\r\nContent-Length: 3\r\n\r\nxyzJUNK";
         assert_eq!(parse_http_response(ok).unwrap(), b"xyz");
         let chunked = b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n2\r\nab\r\n3;x=y\r\ncde\r\n0\r\n\r\n";
         assert_eq!(parse_http_response(chunked).unwrap(), b"abcde");
