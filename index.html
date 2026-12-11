@@ -40,6 +40,7 @@
             </div>
             <div id="active-sessions" class="active-sessions" hidden></div>
             <div id="grid" class="grid"></div>
+            <section id="recent" class="lib-recent" aria-label="Zuletzt verwendet" hidden></section>
             <table id="conn-table" class="conn-table" role="grid" aria-labelledby="title" aria-readonly="true" hidden>
               <thead>
                 <tr>
@@ -48,6 +49,7 @@
                   <th data-key="services" class="svc-col"><button type="button" class="sort">Dienste</button></th>
                   <th data-key="group"><button type="button" class="sort">Gruppe</button></th>
                   <th data-key="lastUsed" class="date-col"><button type="button" class="sort">Zuletzt verbunden</button></th>
+                  <th class="act-col"><span class="sr-only">Öffnen</span></th>
                 </tr>
               </thead>
               <tbody id="conn-rows"></tbody>

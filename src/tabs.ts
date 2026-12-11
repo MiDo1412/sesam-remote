@@ -10,6 +10,8 @@ import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isMobile, keyLabel } from "./titlebar";
+import { localProfile } from "./terminal";
+import { osIcon } from "./thumbs";
 
 /** Dieses Fenster zeigt abgekoppelte Sitzungen (ohne Bibliothek). */
 export const detachToken: string = (window as unknown as { __SESAM_DETACH__?: string }).__SESAM_DETACH__ ?? new URLSearchParams(location.search).get("detach") ?? "";
@@ -120,7 +122,15 @@ const kindIcon: Record<Kind, string> = { desktop: ICON.desktop, shell: ICON.shel
 const kindName = (k: Kind) => kindLabel[k] ?? k;
 const kindSvg = (k: Kind) => kindIcon[k] ?? ICON.shell;
 const tabTitle = (t: Tab) => t.name || `${t.ctx.conn.name} · ${kindName(t.kind)}`;
-const tabSvg = (t: Tab) => TAB_ICONS[t.icon]?.svg || kindSvg(t.kind);
+/** Standardsymbol: Shells zeigen das System der Gegenseite (Ubuntu, Windows, Raspberry Pi …), lokale Terminals ihr Profil,
+ *  damit man auf einen Blick sieht, was für eine Shell in welchem Tab läuft. */
+const defaultSvg = (conn: Connection, kind: Kind) => {
+  if (kind !== "shell") return kindSvg(kind);
+  const p = localProfile(conn);
+  if (p) return p.icon === "windows" ? small(ICON.osWindows) : p.icon === "linux" ? small(ICON.osLinux) : navigator.userAgent.includes("Mac") ? small(ICON.osMac) : ICON.shell;
+  return osIcon(conn.os) || ICON.shell;
+};
+const tabSvg = (t: Tab) => TAB_ICONS[t.icon]?.svg || defaultSvg(t.ctx.conn, t.kind);
 const colorCss = (c: string | undefined) => (c && GROUP_COLORS[c]?.css) || "";
 const isMenuKey = (e: KeyboardEvent) => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
 const liveGroups = () => [...new Set(tabs.map((t) => t.group).filter((g): g is TabGroup => !!g))];
@@ -271,7 +281,7 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
   min.className = "tab-close tab-min";
   min.innerHTML = ICON.minimize;
   min.title = "Minimieren (läuft weiter)";
-  tabEl.innerHTML = kindSvg(kind);
+  tabEl.innerHTML = defaultSvg(conn, kind);
   tabEl.append(dot, label, min, x);
 
   const tab: Tab = {

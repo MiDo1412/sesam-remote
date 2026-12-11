@@ -11,6 +11,8 @@ const OS: Record<string, { icon: string; color: string; label: string }> = {
   raspberry: { icon: ICON.osPi, color: "#7a2f3a", label: "Raspberry Pi" },
   "": { icon: ICON.osGeneric, color: "#4a5560", label: "Unbekannt" },
 };
+/** Logo des Betriebssystems in kleiner Grösse (Tabs, Listenzeilen); leer, wenn das System unbekannt ist. */
+export const osIcon = (os: string | null | undefined, n = 16) => (os && OS[os] ? OS[os].icon.replace(/width="\d+" height="\d+"/, `width="${n}" height="${n}"`) : "");
 export const OS_CHOICES = Object.entries(OS).map(([value, x]) => ({ value, label: x.label }));
 
 const cache = new Map<string, string | null>();

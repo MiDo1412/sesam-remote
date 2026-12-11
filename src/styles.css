@@ -260,7 +260,7 @@ body.no-sidebar main { margin-left: var(--s-2); }
 #empty .empty-actions { justify-content: center; flex-wrap: wrap; }
 .recent .chip { display: inline-flex; align-items: center; border-radius: var(--r-ctl); }
 /* Karten (Inhalt): Vorschaubild konzentrisch (Radius − Innenabstand 6 px) */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: var(--s-4); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: var(--s-3); }
 .card-wrap { position: relative; }
 .card {
   display: block; width: 100%; height: auto; padding: 6px 6px var(--s-3); border-radius: var(--r-card); text-align: left;
@@ -270,7 +270,7 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .card:hover:not(:disabled) { background: var(--card); transform: translateY(-1px); box-shadow: var(--elev-2); }
 .card:active:not(:disabled) { transform: none; }
 .card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent), var(--elev-1); }
-.card .thumb { height: 112px; border-radius: calc(var(--r-card) - 6px); }
+.card .thumb { height: 96px; border-radius: calc(var(--r-card) - 6px); }
 .card-name { margin: 10px 6px 0; font-size: 13px; font-weight: 600; letter-spacing: -0.005em; }
 .card-sub, .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .card .card-sub { margin: 2px 6px 0; }
@@ -281,6 +281,8 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .card-wrap .card-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 3px; padding-left: 3px; } /* Platz für den Schein des Punkts «erreichbar», sonst links abgeschnitten */
 .thumb { position: relative; display: grid; place-items: center; background: #3d6a8c center / cover; color: rgba(255, 255, 255, 0.85); }
 .thumb.has-image .thumb-os { display: none; }
+/* Ohne Bild: ruhiges Systemlogo auf neutraler Fläche statt einer grossen Farbfläche pro Karte (Runde 17). */
+.thumb:not(.has-image) { background-color: var(--fill-strong) !important; color: var(--muted); }
 .thumb-os { display: inline-flex; }
 .badge { position: absolute; right: var(--s-2); bottom: var(--s-2); padding: 2px var(--s-2); border-radius: var(--r-ctl); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: #fff; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .doors { position: absolute; right: var(--s-3); bottom: var(--s-3); display: flex; gap: 2px; }
@@ -308,6 +310,34 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .conn-table tbody tr[aria-selected=true]:focus-visible { outline-color: var(--on-accent); outline-offset: -3px; }
 .conn-table .svc-col { width: 104px; }
 .conn-table .date-col { width: 160px; font-variant-numeric: tabular-nums; }
+/* Runde 17: ruhige Liste. Systemlogo statt Farbfläche, Türen erst beim Überfahren, Auswahl oder Tastaturfokus. */
+.conn-table .act-col { width: 132px; padding-block: 0; text-align: right; }
+.conn-table td.name { display: flex; align-items: center; gap: 0; }
+.conn-table .row-os { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--s-2); color: var(--muted); }
+.conn-table .row-os svg { width: 16px; height: 16px; }
+.conn-table .row-name { overflow: hidden; text-overflow: ellipsis; }
+.row-doors { display: inline-flex; gap: 2px; visibility: hidden; }
+.conn-table tr:is(:hover, :focus-within, [aria-selected=true]) .row-doors, .row-doors:has(.fav.on) { visibility: visible; }
+.conn-table tr:not(:hover, :focus-within, [aria-selected=true]) .row-doors .door:not(.fav.on) { visibility: hidden; }
+.door.fav.on { color: var(--accent); }
+.door.fav.on svg { fill: currentColor; }
+/* Gegliedert nach Gruppen: die Spalte «Gruppe» wiederholt nur die Überschrift. */
+.conn-table.grouped :is(th, td):nth-child(4) { width: 0; padding-inline: 0; font-size: 0; }
+.conn-table.grouped :is(th, td):nth-child(4) > * { display: none; }
+.grp-row th { padding: 0; background: var(--surface); box-shadow: 0 1px 0 var(--line); position: static; }
+.grp-toggle { --h-ctl: 30px; width: 100%; justify-content: flex-start; gap: var(--s-2); padding: 0 var(--s-3); border-radius: 0; background: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+.grp-toggle:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.grp-toggle svg { width: 12px; height: 12px; transition: transform var(--dur-s) var(--ease); }
+.grp-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
+.grp-toggle .count { margin-left: auto; font-weight: 400; }
+.lib-recent { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.lib-recent[hidden] { display: none; }
+.lib-recent-title { grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.lib-recent-card { height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: var(--r-card); background: var(--card); box-shadow: var(--elev-1); overflow: hidden; text-align: left; font-weight: 600; font-size: 12px; }
+.lib-recent-card .thumb { aspect-ratio: 16 / 6; height: auto; border-radius: 0; }
+.lib-recent-card .lib-recent-name { padding: var(--s-2) var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.lib-recent-card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
+@media (max-width: 760px) { .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .svc-icon { display: inline-flex; margin-right: 6px; vertical-align: -3px; color: var(--muted); }
 .conn-table tr[aria-selected=true] .svc-icon { color: inherit; }
 /* Aktive Sitzungen */
@@ -490,6 +520,8 @@ dialog.palette { width: min(620px, calc(100vw - 48px)); margin-top: 12vh; overfl
 .tab-label { flex: 1; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tab > :not(.tab-label) { flex-shrink: 0; }
 .tab:not([aria-selected=true]):not(:hover):not(:focus-within) .tab-close { display: none; }
+/* Ruhigere Tabs: Minimieren steht im Kontextmenü, nicht als zweiter Knopf in jedem Tab. */
+.tab .tab-close.tab-min { display: none !important; }
 .tab.dragging { opacity: 0.5; }
 .tab.drop-target, .tab-group.drop-target { box-shadow: inset 2px 0 0 var(--accent), inset 0 -2px 0 var(--tab-color, transparent); }
 .tab-group { --h-ctl: 22px; flex-shrink: 0; align-self: center; max-width: 160px; margin: 0 2px; padding: 0 var(--s-2); background: color-mix(in srgb, var(--tab-color) 28%, var(--bg)); color: var(--text); font-size: 12px; font-weight: 600; }
@@ -513,7 +545,7 @@ dialog.palette { width: min(620px, calc(100vw - 48px)); margin-top: 12vh; overfl
 .tools { display: flex; align-items: center; gap: var(--s-2); }
 .tab-tools { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
 .tools .menu-button { --h-ctl: var(--h-md); padding: 0 var(--s-3); font-size: 12px; }
-#session-panes { flex: 1; min-height: 0; position: relative; margin: 0 var(--s-2) var(--s-2); border-radius: var(--r-card); overflow: hidden; background: var(--card); box-shadow: var(--elev-1); }
+#session-panes { flex: 1; min-height: 0; position: relative; margin: 0 var(--s-1) var(--s-1); border-radius: calc(var(--r-card) - 4px); overflow: hidden; background: var(--card); box-shadow: var(--elev-1); }
 .tab-pane { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .tab-pane > .terminal, .tab-pane > .desktop, .tab-pane > .files { flex: 1; min-height: 0; }
 body.one-bar .session-head { display: none; }
@@ -585,7 +617,7 @@ body.mobile .pane-head { --h-ctl: 30px; }
 /* Abstand am xterm-Element, nicht am Host: FitAddon zieht nur dessen Padding ab (border-box), sonst laufen Zeilen unter den Balken.
    Rechts kein Abstand: der Rollbalken liegt am Fensterrand, xterm hält ihm 14px frei. */
 .terminal:not(.xterm) { flex: 1; min-height: 0; }
-.terminal.xterm { padding: var(--s-3) 0 var(--s-3) 14px; }
+.terminal.xterm { padding: var(--s-2) 0 var(--s-2) 10px; }
 .terminal .xterm, .terminal .xterm-viewport { background: transparent !important; }
 /* xterm 6 rollt selbst; der alte native Balken der .xterm-viewport erschien in WebKit als weisse Leiste. */
 .terminal .xterm-viewport { scrollbar-width: none; }

@@ -1645,5 +1645,11 @@
  "Jetzt neu starten": "Restart Now",
  "Sesam unterstützen": "Support Sesam",
  "Später": "Later",
- "Update {} ist bereit.": "Update {} is ready."
+ "Update {} ist bereit.": "Update {} is ready.",
+ "Aus den Favoriten entfernen": "Remove from Favorites",
+ "Erreichbar": "Reachable",
+ "Favoriten": "Favorites",
+ "Zu den Favoriten": "Add to Favorites",
+ "Zuletzt verwendet": "Recently Used",
+ "{}: Favorit": "{}: Favorite"
 }

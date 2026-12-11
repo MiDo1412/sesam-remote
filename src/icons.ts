@@ -26,6 +26,7 @@ import fEdit from "@fluentui/svg-icons/icons/edit_20_regular.svg?raw";
 import fRename from "@fluentui/svg-icons/icons/rename_20_regular.svg?raw";
 import fDocumentAdd from "@fluentui/svg-icons/icons/document_add_20_regular.svg?raw";
 import fFlash from "@fluentui/svg-icons/icons/flash_20_regular.svg?raw";
+import fStar from "@fluentui/svg-icons/icons/star_20_regular.svg?raw";
 import fFolder from "@fluentui/svg-icons/icons/folder_20_regular.svg?raw";
 import fFolderAdd from "@fluentui/svg-icons/icons/folder_add_20_regular.svg?raw";
 import fFullScreenMaximize from "@fluentui/svg-icons/icons/full_screen_maximize_20_regular.svg?raw";
@@ -91,6 +92,7 @@ export const ICON = {
   keyboard: fl(fKeyboard),
   keyboardHide: fl(fKeyboardDock),
   quick: fl(fFlash),
+  star: fl(fStar),
   save: fl(fSave),
   search: fl(fSearch),
   magnify: fl(fZoomIn),
@@ -134,7 +136,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   refresh: "arrow.clockwise", back: "chevron.backward", navBack: "chevron.backward", forward: "chevron.forward", up: "arrow.up", compare: "arrow.left.arrow.right",
   home: "house", detach: "macwindow.on.rectangle", span: "rectangle.split.3x1", screenshot: "camera", typeClipboard: "doc.on.clipboard",
   copy: "doc.on.doc", download: "arrow.down.circle", folder: "folder", newFolder: "folder.badge.plus", fullscreen: "arrow.up.left.and.arrow.down.right",
-  globe: "globe", handTap: "hand.tap", keyboard: "keyboard", keyboardHide: "keyboard.chevron.compact.down", quick: "bolt", save: "square.and.arrow.down", search: "magnifyingglass",
+  globe: "globe", handTap: "hand.tap", keyboard: "keyboard", keyboardHide: "keyboard.chevron.compact.down", quick: "bolt", star: "star", save: "square.and.arrow.down", search: "magnifyingglass",
   magnify: "plus.magnifyingglass", desktop: "display", rename: "pencil", renameItem: "character.cursor.ibeam", newFile: "doc.badge.plus", disconnect: "powerplug", plus: "plus", shell: "terminal",
   font: "textformat", trash: "trash", upload: "arrow.up.circle", close: "xmark", minimize: "minus", splitRight: "rectangle.split.2x1",
   splitDown: "rectangle.split.1x2", screencast: "rectangle.on.rectangle", question: "questionmark.circle", viewGrid: "square.grid.2x2",

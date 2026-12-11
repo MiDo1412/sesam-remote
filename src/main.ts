@@ -23,11 +23,11 @@ import { isTouch } from "./osk";
 import { initQuick } from "./quick";
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
-import { forgetThumb, renderThumb } from "./thumbs";
+import { forgetThumb, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrent as deepLinkCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
-import { openMenu } from "./menu";
+import { ICON_CHEVRON, openMenu } from "./menu";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { enhanceSelect } from "./menu";
@@ -203,7 +203,31 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 let items: Connection[] = [];
 /** Gruppen in der Reihenfolge der Seitenleiste (auch leere). */
 let groups: Group[] = [];
-let filter: { kind: "all" } | { kind: "group"; name: string } = { kind: "all" };
+type Smart = "fav" | "recent" | "online";
+let filter: { kind: "all" } | { kind: "group"; name: string } | { kind: Smart } = { kind: "all" };
+const SMART: Record<Smart, string> = { fav: "Favoriten", recent: "Zuletzt verwendet", online: "Erreichbar" };
+const filterTitle = () => (filter.kind === "all" ? "Alle Verbindungen" : filter.kind === "group" ? filter.name : SMART[filter.kind]);
+// Favoriten je Gerät (lokal gemerkt). shortcut: nicht in der Bibliothek gespeichert, kommt mit dem Bibliotheks-Abgleich dorthin.
+const FAV_KEY = "sesam.favorites";
+let favs = new Set<string>();
+try {
+  favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]"));
+} catch {}
+function toggleFav(id: string) {
+  if (!favs.delete(id)) favs.add(id);
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+  } catch {}
+  render();
+}
+const RECENT_DAYS = 30;
+const recentlyUsed = (c: Connection) => Date.now() - (Date.parse(c.lastUsed ?? "") || 0) < RECENT_DAYS * 864e5;
+const inFilter = (c: Connection) =>
+  filter.kind === "all" ? true
+  : filter.kind === "group" ? c.group === filter.name
+  : filter.kind === "fav" ? favs.has(c.id)
+  : filter.kind === "recent" ? recentlyUsed(c)
+  : !!reachOf.get(c.id);
 // iPhone: Gruppen als Filter-Chips unter der Suche (phoneGroups)
 const phoneGroupBar = Object.assign(document.createElement("div"), { className: "phone-groups", ariaLabel: "Gruppen" });
 phoneGroupBar.setAttribute("role", "toolbar");
@@ -214,12 +238,14 @@ let shown: Connection[] = [];
 // Darstellung «Kacheln / Liste» und Sortierung der Liste, lokal gemerkt.
 type SortKey = "name" | "address" | "services" | "group" | "lastUsed";
 const VIEW_KEY = "sesam.library";
-let prefs: { view: "grid" | "list"; sort: SortKey; desc: boolean; sidebar?: boolean; sidebarPortrait?: boolean; details?: boolean } = { view: "grid", sort: "name", desc: false };
+let prefs: { view: "grid" | "list"; sort: SortKey; desc: boolean; sidebar?: boolean; sidebarPortrait?: boolean; details?: boolean; collapsed?: string[]; listDefault?: boolean } = { view: "list", sort: "name", desc: false };
 try {
   prefs = { ...prefs, ...JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") };
 } catch {
   /* Standard */
 }
+// Runde 17: Liste mit «Zuletzt verwendet» ist neu der Standard; einmal umstellen, danach gilt die eigene Wahl.
+if (!prefs.listDefault) (prefs.view = "list"), (prefs.listDefault = true), queueMicrotask(() => savePrefs());
 const savePrefs = () => {
   try {
     localStorage.setItem(VIEW_KEY, JSON.stringify(prefs));
@@ -345,11 +371,21 @@ function render() {
     return a;
   };
   const all = navItem("Alle", items.length, filter.kind === "all", () => ((filter = { kind: "all" }), render()), "");
+  // Intelligente Ordner: nur zeigen, wenn sie etwas enthalten (Erreichbar nur mit eingeschalteter Prüfung).
+  const smart = (Object.keys(SMART) as Smart[])
+    .map((k) => [k, items.filter((c) => (k === "fav" ? favs.has(c.id) : k === "recent" ? recentlyUsed(c) : !!reachOf.get(c.id))).length] as const)
+    .filter(([k, n]) => n > 0 || filter.kind === k)
+    .map(([k, n]) => {
+      const a = navItem(SMART[k], n, filter.kind === k, () => ((filter = { kind: k }), render()));
+      a.classList.add(`smart-${k}`);
+      return a;
+    });
   all.oncontextmenu = (e) => (e.preventDefault(), groupAction(all, null));
   const header = el("div", { class: "nav-header" }, "Gruppen");
   header.oncontextmenu = (e) => (e.preventDefault(), groupAction(all, null));
   $("nav").replaceChildren(
     all,
+    ...smart,
     ...(groups.length ? [header] : []),
     ...groups.map((g) => {
       const a = navItem(g.name, items.filter((c) => c.group === g.name).length, filter.kind === "group" && filter.name === g.name, () => ((filter = { kind: "group", name: g.name }), render()), g.name, g.color);
@@ -360,14 +396,14 @@ function render() {
     }),
   );
   $("groups").replaceChildren(...groups.map((g) => el("option", { value: g.name })));
-  $("title").textContent = filter.kind === "all" ? "Alle Verbindungen" : filter.name;
+  $("title").textContent = filterTitle();
 
   const q = ($<HTMLInputElement>("search").value || "").toLowerCase();
   const dir = prefs.desc ? -1 : 1;
   const visible = items
-    .filter((c) => filter.kind === "all" || c.group === filter.name)
+    .filter(inFilter)
     .filter((c) => !q || `${c.name} ${c.address} ${c.group}`.toLowerCase().includes(q))
-    .sort(prefs.view === "list" ? (a, b) => SORT[prefs.sort](a, b) * dir || byName(a, b) : byName);
+    .sort(filter.kind === "recent" ? (a, b) => -SORT.lastUsed(a, b) : prefs.view === "list" ? (a, b) => SORT[prefs.sort](a, b) * dir || byName(a, b) : byName);
   shown = visible;
   // Fokus nach dem Neuzeichnen auf der Auswahl halten (Pfeiltasten, Klick).
   const refocus = $("grid").contains(document.activeElement) || $("conn-rows").contains(document.activeElement);
@@ -376,8 +412,9 @@ function render() {
   $("grid").hidden = list;
   $("no-match").hidden = list || !items.length || visible.length > 0;
   $("conn-table").hidden = !list || !items.length;
-  if (list) renderTable(visible);
+  if (list) shown = renderTable(visible);
   else $("conn-rows").replaceChildren();
+  renderRecent(list && filter.kind === "all" && !q && items.length > 6);
 
   $("grid").replaceChildren(
     ...(list ? [] : visible).map((c) => {
@@ -395,20 +432,7 @@ function render() {
       card.ondblclick = () => openPicked(c);
       card.oncontextmenu = (e) => (e.preventDefault(), cardMenu(card, c));
       // Ein Gerät, drei Türen: Desktop, Shell, Dateien als eigene Knöpfe; der Standarddienst ist hervorgehoben.
-      const doors = (
-        [
-          ["desktop", ICON.desktop, "Desktop", !!desktopProtocol(c)],
-          ["shell", ICON.shell, "Shell", !!c.sshPort],
-          ["files", ICON.folder, "Dateien", !!filesProtocol(c)],
-        ] as const
-      )
-        .filter(([, , , on]) => on)
-        .map(([view, icon, label]) => {
-          const b = el("button", { type: "button", class: `door${view === mainView(c) ? " default" : ""}`, title: `${label} öffnen${view === mainView(c) ? ` (${isMobile ? "Doppeltippen" : "Doppelklick"})` : ""}`, "aria-label": `${label} von ${c.name} öffnen` });
-          b.innerHTML = icon;
-          b.onclick = () => open(c, view);
-          return b;
-        });
+      const doors = doorButtons(c);
       return el("div", { class: "card-wrap" }, card, el("div", { class: "doors" }, ...doors));
     }),
   );
@@ -419,34 +443,107 @@ function render() {
   renderDetails();
 }
 
-/** Listenansicht: eine Zeile je Verbindung; nur die ausgewählte (sonst die erste) ist per Tab erreichbar. */
-function renderTable(visible: Connection[]) {
+/** Türen einer Verbindung (Desktop, Shell, Dateien), der Standarddienst hervorgehoben; in Karten und Listenzeilen. */
+function doorButtons(c: Connection) {
+  return (
+    [
+      ["desktop", ICON.desktop, "Desktop", !!desktopProtocol(c)],
+      ["shell", ICON.shell, "Shell", !!c.sshPort],
+      ["files", ICON.folder, "Dateien", !!filesProtocol(c)],
+    ] as const
+  )
+    .filter(([, , , on]) => on)
+    .map(([view, icon, label]) => {
+      const b = el("button", { type: "button", class: `door${view === mainView(c) ? " default" : ""}`, title: `${label} öffnen${view === mainView(c) ? ` (${isMobile ? "Doppeltippen" : "Doppelklick"})` : ""}`, "aria-label": `${label} von ${c.name} öffnen` });
+      b.innerHTML = icon;
+      b.onclick = (e) => (e.stopPropagation(), open(c, view));
+      b.ondblclick = (e) => e.stopPropagation();
+      return b;
+    });
+}
+function favButton(c: Connection) {
+  const on = favs.has(c.id);
+  const b = el("button", { type: "button", class: `door fav${on ? " on" : ""}`, "aria-pressed": String(on), title: on ? "Aus den Favoriten entfernen" : "Zu den Favoriten", "aria-label": `${c.name}: Favorit` });
+  b.innerHTML = ICON.star;
+  b.onclick = (e) => (e.stopPropagation(), toggleFav(c.id));
+  b.ondblclick = (e) => e.stopPropagation();
+  return b;
+}
+
+/** «Zuletzt verwendet»: die vier zuletzt geöffneten Verbindungen mit Vorschaubild über der Liste (nur «Alle», ohne Suche). */
+function renderRecent(on: boolean) {
+  const recent = on ? items.filter((c) => c.lastUsed).sort((a, b) => -SORT.lastUsed(a, b)).slice(0, 4) : [];
+  const box = $("recent");
+  box.hidden = recent.length < 2;
+  box.replaceChildren(
+    ...(box.hidden ? [] : [el("h2", { class: "lib-recent-title" }, "Zuletzt verwendet")]),
+    ...(box.hidden ? [] : recent).map((c) => {
+      const proto = desktopProtocol(c);
+      const b = el("button", { type: "button", class: "lib-recent-card", "aria-pressed": String(c.id === selected), title: `${c.name} · ${ago(c.lastUsed)}` }, thumbEl(c, proto ? proto.toUpperCase() : c.sshPort ? "Shell" : "FTP"), el("span", { class: "lib-recent-name" }, onlineDot(c), c.name));
+      b.onclick = () => pick(c);
+      b.ondblclick = () => openPicked(c);
+      b.oncontextmenu = (e) => (e.preventDefault(), cardMenu(b, c));
+      return b;
+    }),
+  );
+}
+
+/** Listenansicht: eine Zeile je Verbindung, unter «Alle» nach Gruppen gegliedert (einklappbar); nur die ausgewählte
+ *  (sonst die erste) Zeile ist per Tab erreichbar. Gibt die Verbindungen in angezeigter Reihenfolge zurück. */
+function renderTable(visible: Connection[]): Connection[] {
   for (const th of document.querySelectorAll<HTMLElement>("#conn-table th[data-key]"))
     th.setAttribute("aria-sort", th.dataset.key === prefs.sort ? (prefs.desc ? "descending" : "ascending") : "none");
-  const tabId = visible.some((c) => c.id === selected) ? selected : visible[0]?.id;
   const svcIcon: Record<string, string> = { RDP: ICON.desktop, VNC: ICON.screencast, SSH: ICON.shell, FTP: ICON.globe };
   const port: Record<string, (c: Connection) => number | null> = { RDP: (c) => c.rdpPort, VNC: (c) => c.vncPort, SSH: (c) => c.sshPort, FTP: (c) => c.ftpPort };
+  // Gruppiert nur bei «Alle», Sortierung nach Name, mit Gruppen; sonst eine flache Liste.
+  const grouped = filter.kind === "all" && prefs.sort === "name" && groups.length > 0 && !($<HTMLInputElement>("search").value || "").trim();
+  $("conn-table").classList.toggle("grouped", grouped);
+  const collapsed = new Set(prefs.collapsed ?? []);
+  const sections: [string | null, Connection[]][] = grouped
+    ? [...groups.map((g) => [g.name, visible.filter((c) => c.group === g.name)] as [string, Connection[]]), ["", visible.filter((c) => !c.group || !groups.some((g) => g.name === c.group))] as [string, Connection[]]].filter(([, l]) => l.length)
+    : [[null, visible]];
+  const order = sections.flatMap(([g, l]) => (g !== null && collapsed.has(g) ? [] : l));
+  const tabId = order.some((c) => c.id === selected) ? selected : order[0]?.id;
+  const row = (c: Connection) => {
+    const svc = el("td", { class: "svc-col" });
+    for (const s of services(c)) {
+      const i = el("span", { class: "svc-icon", role: "img", "aria-label": s, title: `${s} · Port ${port[s](c)}` });
+      i.innerHTML = svcIcon[s];
+      svc.append(i);
+    }
+    const grp = el("td", {}, ...(c.group ? [groupDot(groups.find((g) => g.name === c.group)?.color ?? ""), c.group] : ["–"]));
+    const date = el("td", { class: "date-col" }, ago(c.lastUsed));
+    if (c.lastUsed) date.title = new Date(c.lastUsed).toLocaleString(locale);
+    const os = el("span", { class: "row-os", "aria-hidden": "true" });
+    os.innerHTML = osIcon(c.os) || ICON.desktop;
+    const name = el("td", { class: "name" }, os, onlineDot(c), el("span", { class: "row-name" }, c.name));
+    const act = el("td", { class: "act-col" }, el("span", { class: "row-doors" }, ...doorButtons(c), favButton(c)));
+    if (favs.has(c.id)) act.classList.add("is-fav");
+    const tr = el("tr", { "aria-selected": String(c.id === selected), "data-id": c.id }, name, el("td", { class: "mono" }, c.address), svc, grp, date, act);
+    tr.tabIndex = c.id === tabId ? 0 : -1;
+    tr.onclick = () => pick(c);
+    tr.onpointerdown = (e) => dragCard(e, tr, c);
+    tr.ondblclick = () => openPicked(c);
+    tr.oncontextmenu = (e) => (e.preventDefault(), cardMenu(tr, c));
+    return tr;
+  };
+  const head = (g: string, n: number) => {
+    const shut = collapsed.has(g);
+    const b = el("button", { type: "button", class: "grp-toggle", "aria-expanded": String(!shut) }, groupDot(groups.find((x) => x.name === g)?.color ?? ""), g || "Ohne Gruppe", el("span", { class: "count" }, String(n)));
+    b.insertAdjacentHTML("afterbegin", ICON_CHEVRON);
+    b.onclick = () => {
+      if (!collapsed.delete(g)) collapsed.add(g);
+      prefs.collapsed = [...collapsed];
+      savePrefs();
+      render();
+    };
+    return el("tr", { class: "grp-row" }, el("th", { colspan: "6", scope: "rowgroup" }, b));
+  };
   $("conn-rows").replaceChildren(
-    ...visible.map((c) => {
-      const svc = el("td", { class: "svc-col" });
-      for (const s of services(c)) {
-        const i = el("span", { class: "svc-icon", role: "img", "aria-label": s, title: `${s} · Port ${port[s](c)}` });
-        i.innerHTML = svcIcon[s];
-        svc.append(i);
-      }
-      const grp = el("td", {}, ...(c.group ? [groupDot(groups.find((g) => g.name === c.group)?.color ?? ""), c.group] : ["–"]));
-      const date = el("td", { class: "date-col" }, ago(c.lastUsed));
-      if (c.lastUsed) date.title = new Date(c.lastUsed).toLocaleString(locale);
-      const tr = el("tr", { "aria-selected": String(c.id === selected) }, el("td", { class: "name" }, c.name), el("td", { class: "mono" }, c.address), svc, grp, date);
-      tr.tabIndex = c.id === tabId ? 0 : -1;
-      tr.onclick = () => pick(c);
-      tr.onpointerdown = (e) => dragCard(e, tr, c);
-      tr.ondblclick = () => openPicked(c);
-      tr.oncontextmenu = (e) => (e.preventDefault(), cardMenu(tr, c));
-      return tr;
-    }),
-    ...(visible.length ? [] : [el("tr", {}, el("td", { class: "empty", colspan: "5" }, "Keine Verbindungen gefunden."))]),
+    ...sections.flatMap(([g, l]) => (g === null ? l.map(row) : [head(g, l.length), ...(collapsed.has(g) ? [] : l.map(row))])),
+    ...(visible.length ? [] : [el("tr", {}, el("td", { class: "empty", colspan: "6" }, "Keine Verbindungen gefunden."))]),
   );
+  return order;
 }
 
 // Liste: Spaltenköpfe sortieren (Knopf: Enter/Leertaste), Pfeiltasten wählen, Enter verbindet.
@@ -460,7 +557,7 @@ for (const th of document.querySelectorAll<HTMLElement>("#conn-table th[data-key
   };
 }
 $("conn-rows").onkeydown = (e) => {
-  const rows = [...$<HTMLTableSectionElement>("conn-rows").rows];
+  const rows = [...$<HTMLTableSectionElement>("conn-rows").rows].filter((r) => r.dataset.id);
   const i = rows.indexOf(document.activeElement as HTMLTableRowElement);
   const c = shown[i];
   if (i < 0 || !c) return;
@@ -604,7 +701,7 @@ function renderDetails() {
   };
   const closeBtn = el("button", { type: "button", class: "detail-close", "aria-label": "Details schliessen", title: "Details schliessen" }) as HTMLButtonElement;
   if (isPhone) closeBtn.setAttribute("aria-label", "Zurück");
-  closeBtn.innerHTML = isPhone ? `${ICON.navBack}<span>${filter.kind === "all" ? "Alle" : filter.name}</span>` : ICON.close;
+  closeBtn.innerHTML = isPhone ? `${ICON.navBack}<span>${filter.kind === "all" ? "Alle" : filterTitle()}</span>` : ICON.close;
   closeBtn.onclick = () => setDetails(false);
   // Grosser Knopf = Standardansicht der Verbindung (sonst die erste, die es gibt); die anderen beiden darunter.
   const wake = reachOf.get(c.id) === null && !!c.mac;
@@ -736,7 +833,8 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     { value: "open:desktop", label: "Desktop öffnen", disabled: !desktopProtocol(c) },
     { value: "open:shell", label: "Shell öffnen", disabled: !c.sshPort },
     { value: "open:files", label: "Dateien öffnen", disabled: !filesProtocol(c) },
-    { value: "edit", label: "Bearbeiten …", separator: true },
+    { value: "fav", label: favs.has(c.id) ? "Aus den Favoriten entfernen" : "Zu den Favoriten", icon: ICON.star, separator: true },
+    { value: "edit", label: "Bearbeiten …" },
     { value: "new", label: "Neue Verbindung …" },
     { value: "same", label: "Neue Verbindung zum gleichen Gerät …" },
     { value: "aid", label: "Erste Hilfe …" },
@@ -758,6 +856,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   const [cmd, arg] = v.split(":");
   if (cmd === "merge") return void mergeInto(c, items.find((x) => x.id === arg)!);
   if (cmd === "open") open(c, arg as Connection["defaultView"]);
+  if (cmd === "fav") toggleFav(c.id);
   if (cmd === "edit") edit(c);
   if (cmd === "new") edit({ ...blank(), group: c.group }, true);
   // Gleiches Gerät: Adresse, Gruppe und Benutzer übernehmen, Dienste wählt man neu.
