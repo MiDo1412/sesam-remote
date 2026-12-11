@@ -133,8 +133,17 @@ export function shellTab(ctx: TabCtx): TabHandle {
     refit();
   };
   applySettings();
-  // Gebündelte Monospace-Schrift lädt erst bei Bedarf: danach Zeichenbreite neu messen.
-  void document.fonts.load("13px 'JetBrains Mono Variable'").then(applySettings);
+  // Gebündelte Monospace-Schrift lädt erst bei Bedarf: danach Zeichengrösse neu messen. Gleiche fontFamily setzen misst
+  // nicht neu (xterm reagiert nur auf Änderungen); mit der Breite der Ersatzschrift waren Zeilen zu viele und die
+  // untersten verschwanden hinter dem Rand, bis man die Fenstergrösse änderte.
+  const remeasure = () => {
+    const f = term.options.fontFamily ?? FONT;
+    term.options.fontFamily = "monospace";
+    term.options.fontFamily = f;
+    refit();
+  };
+  void document.fonts.load("13px 'JetBrains Mono Variable'").then(() => (applySettings(), remeasure()));
+  document.fonts.addEventListener("loadingdone", remeasure);
   addEventListener("sesam:terminal-settings", applySettings);
   const scheme = matchMedia("(prefers-color-scheme: dark)");
   scheme.addEventListener("change", applySettings);
@@ -551,6 +560,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
       scheme.removeEventListener("change", applySettings);
       if (sid && !handedOff) api.shellClose(sid);
       sid = null;
+      document.fonts.removeEventListener("loadingdone", remeasure);
       term.dispose();
     },
     onHide: () => kb.hide(),
