@@ -484,9 +484,9 @@ async function workspaceMenu(anchor: HTMLElement, w: Workspace) {
   const v = await openMenu(anchor, [
     { value: "open", label: "Öffnen", icon: ICON.splitRight },
     { value: "replace", label: "Mit offenen Tabs ersetzen", icon: ICON.save, disabled: !snapshotTabs(w.name) },
-    { value: "link", label: "Link kopieren (für Kurzbefehle)", icon: ICON.copy },
     { value: "rename", label: "Umbenennen …", icon: ICON.rename, separator: true },
-    { value: "delete", label: "Löschen", icon: ICON.trash },
+    { value: "link", label: "Link kopieren (für Kurzbefehle)", icon: ICON.link },
+    { value: "delete", label: "Löschen …", icon: ICON.trash, separator: true },
   ]);
   if (v === "link") void api.clipWrite(`sesam://workspace?name=${encodeURIComponent(w.name)}`);
   if (v === "open") void runWorkspace(w);
@@ -913,28 +913,27 @@ function pointerDrag(
 
 /** Kontextmenü einer Verbindung in der Bibliothek. */
 async function cardMenu(anchor: HTMLElement, c: Connection) {
+  // Aufbau (Runde 17): Öffnen · Verbindung · Hilfe · Neu und Verknüpfungen · Löschen. Nur was geht, jeder Eintrag mit Symbol.
+  const doors: [Connection["defaultView"], string, string, boolean][] = [
+    ["desktop", ICON.desktop, "Desktop", !!desktopProtocol(c)],
+    ["shell", ICON.shell, "Shell", !!c.sshPort],
+    ["files", ICON.folder, "Dateien", !!filesProtocol(c)],
+  ];
+  const usable = doors.filter((d) => d[3]);
+  const same = items.filter((x) => x.id !== c.id && x.address.trim().toLowerCase() === c.address.trim().toLowerCase());
   const v = await openMenu(anchor, [
-    { value: "open:desktop", label: "Desktop öffnen", disabled: !desktopProtocol(c) },
-    { value: "open:shell", label: "Shell öffnen", disabled: !c.sshPort },
-    { value: "open:files", label: "Dateien öffnen", disabled: !filesProtocol(c) },
-    { value: "fav", label: favs.has(c.id) ? "Aus den Favoriten entfernen" : "Zu den Favoriten", icon: ICON.star, separator: true },
-    { value: "edit", label: "Bearbeiten …" },
-    { value: "new", label: "Neue Verbindung …" },
-    { value: "same", label: "Neue Verbindung zum gleichen Gerät …" },
-    { value: "aid", label: "Erste Hilfe …" },
-    ...(c.sshPort && !desktopProtocol(c) ? [{ value: "unlock", label: "Desktop freischalten …" }] : []),
+    ...usable.map(([view, icon, label]) => ({ value: `open:${view}`, label: `${label} öffnen`, icon })),
+    ...(c.sshPort && !desktopProtocol(c) ? [{ value: "unlock", label: "Desktop freischalten …", icon: ICON.key }] : []),
+    { value: "edit", label: "Bearbeiten …", icon: ICON.rename, separator: true },
+    { value: "fav", label: favs.has(c.id) ? "Aus den Favoriten entfernen" : "Zu den Favoriten", icon: ICON.star },
+    { value: "copy", label: "Adresse kopieren", icon: ICON.copy },
+    ...(c.sshPort ? [{ value: "health", label: "Zustand prüfen", icon: ICON.health }] : []),
+    { value: "aid", label: "Erste Hilfe …", icon: ICON.question, separator: true },
+    { value: "same", label: "Neue Verbindung zum gleichen Gerät …", icon: ICON.plus, separator: true },
+    ...same.map((x) => ({ value: `merge:${x.id}`, label: `«${x.name}» hier übernehmen …`, icon: ICON.compare })),
     // Verknüpfungen auf dem Schreibtisch gibt es nur auf Computern.
-    ...(isMobile
-      ? []
-      : [
-          { value: "lnk:desktop", label: "Desktop", section: isMac ? "Verknüpfung auf dem Schreibtisch" : "Verknüpfung auf dem Desktop", disabled: !desktopProtocol(c) },
-          { value: "lnk:shell", label: "Shell", disabled: !c.sshPort },
-          { value: "lnk:files", label: "Dateien", disabled: !filesProtocol(c) },
-        ]),
-    // Ein Gerät, drei Türen: weitere Einträge mit derselben Adresse übernehmen.
-    ...items
-      .filter((x) => x.id !== c.id && x.address.trim().toLowerCase() === c.address.trim().toLowerCase())
-      .map((x, i) => ({ value: `merge:${x.id}`, label: `«${x.name}» hier übernehmen …`, section: i === 0 ? "Gleiches Gerät" : undefined })),
+    ...(isMobile ? [] : usable.map(([view, icon, label], i) => ({ value: `lnk:${view}`, label, icon, section: i === 0 ? (isMac ? "Verknüpfung auf dem Schreibtisch" : "Verknüpfung auf dem Desktop") : undefined }))),
+    { value: "delete", label: "Löschen …", icon: ICON.trash, separator: true },
   ]);
   if (!v) return;
   const [cmd, arg] = v.split(":");
@@ -942,7 +941,9 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   if (cmd === "open") open(c, arg as Connection["defaultView"]);
   if (cmd === "fav") toggleFav(c.id);
   if (cmd === "edit") edit(c);
-  if (cmd === "new") edit({ ...blank(), group: c.group }, true);
+  if (cmd === "copy") void api.clipWrite(c.address);
+  if (cmd === "health") void fleetHealth([c]);
+  if (cmd === "delete") void removeConn(c);
   // Gleiches Gerät: Adresse, Gruppe und Benutzer übernehmen, Dienste wählt man neu.
   if (cmd === "same") edit({ ...blank(), group: c.group, address: c.address, user: c.user, os: c.os, mac: c.mac }, true);
   if (cmd === "aid") firstAid(c, null);
@@ -1349,6 +1350,17 @@ const keyMode = form.elements.namedItem("keyMode") as HTMLSelectElement;
 keyMode.addEventListener("change", () => ($("key-row").hidden = keyMode.value !== "import"));
 $("key-row").querySelector<HTMLButtonElement>(".key-file")!.onclick = () => void pickKeyFile(form.elements.namedItem("key") as HTMLTextAreaElement, $("editor-error"));
 $("editor-cancel").onclick = () => dlg.close();
+
+async function removeConn(c: Connection) {
+  if (!(await ask("Verbindung löschen?", `«${c.name}» und die gespeicherten Zugangsdaten werden entfernt.`, "Löschen"))) return;
+  try {
+    await api.remove(c.id);
+    if (selected === c.id) selected = null;
+    reload();
+  } catch (e) {
+    tell("Nicht gelöscht", String(e));
+  }
+}
 
 $("editor-delete").onclick = async () => {
   if (!editing || !(await ask("Verbindung löschen?", `«${editing.name}» und die gespeicherten Zugangsdaten werden entfernt.`, "Löschen"))) return;

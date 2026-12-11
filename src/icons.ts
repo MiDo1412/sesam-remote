@@ -6,6 +6,9 @@ import fAdd from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
 import fShieldLock from "@fluentui/svg-icons/icons/shield_lock_20_regular.svg?raw";
 import fEye from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
 import fKey from "@fluentui/svg-icons/icons/key_20_regular.svg?raw";
+import fColor from "@fluentui/svg-icons/icons/color_20_regular.svg?raw";
+import fHeartPulse from "@fluentui/svg-icons/icons/heart_pulse_20_regular.svg?raw";
+import fLink from "@fluentui/svg-icons/icons/link_20_regular.svg?raw";
 import fArrowClockwise from "@fluentui/svg-icons/icons/arrow_clockwise_20_regular.svg?raw";
 import fArrowDownload from "@fluentui/svg-icons/icons/arrow_download_20_regular.svg?raw";
 import fArrowLeft from "@fluentui/svg-icons/icons/arrow_left_20_regular.svg?raw";
@@ -123,6 +126,9 @@ export const ICON = {
   permissions: fl(fShieldLock),
   eye: fl(fEye),
   key: fl(fKey),
+  color: fl(fColor),
+  health: fl(fHeartPulse),
+  link: fl(fLink),
   osLinux: logo(linuxLogo, 40),
   osUbuntu: logo(ubuntuLogo, 40),
   osMac: logo(appleLogo, 40),
@@ -142,6 +148,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   splitDown: "rectangle.split.1x2", screencast: "rectangle.on.rectangle", question: "questionmark.circle", viewGrid: "square.grid.2x2",
   viewList: "list.bullet", settings: "gearshape", pin: "pin", windowed: "arrow.down.right.and.arrow.up.left", more: "ellipsis",
   permissions: "lock.shield", eye: "eye", key: "key", sidebar: "sidebar.left", info: "info.circle",
+  color: "paintpalette", health: "waveform.path.ecg", link: "link",
 };
 
 /** macOS: SF Symbols statt Fluent. Das System zeichnet sie (src-tauri/src/sfsymbol.rs); als leeres <svg> mit Maske,

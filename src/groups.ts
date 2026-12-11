@@ -2,6 +2,7 @@
 import { api, type Group } from "./api";
 import { ask, askText, tell } from "./ui";
 import { openMenu } from "./menu";
+import { ICON } from "./icons";
 
 /** Vorgaben (Schlüssel wie in library.rs GROUP_COLORS). */
 export const GROUP_COLORS: Record<string, { label: string; css: string }> = {
@@ -101,20 +102,21 @@ export async function pickGroupColor(anchor: HTMLElement, name: string) {
 
 /** Kontextmenü einer Gruppe. Ergebnis: geänderter Name (nach Umbenennen/Anlegen), "" = sonst geändert, null = nichts. */
 export async function groupMenu(anchor: HTMLElement, g: Group | null, count: number, index: number, total: number): Promise<string | null> {
+  // Gleicher Aufbau wie das Menü einer Verbindung: Neu · Gruppe ändern · Server · Löschen, jeder Eintrag mit Symbol.
   const v = await openMenu(anchor, [
-    { value: "conn", label: "Neue Verbindung …" },
+    { value: "conn", label: "Neue Verbindung …", icon: ICON.plus },
+    { value: "new", label: "Neue Gruppe …", icon: ICON.newFolder },
     ...(g
       ? [
-          { value: "rename", label: "Umbenennen …" },
-          { value: "color", label: "Farbe …" },
-          { value: "up", label: "Nach oben", disabled: index <= 0 },
-          { value: "down", label: "Nach unten", disabled: index >= total - 1 },
+          { value: "rename", label: "Umbenennen …", icon: ICON.rename, separator: true },
+          { value: "color", label: "Farbe …", icon: ICON.color },
+          { value: "up", label: "Nach oben", icon: ICON.up, disabled: index <= 0 },
+          { value: "down", label: "Nach unten", icon: ICON.down, disabled: index >= total - 1 },
         ]
       : []),
-    { value: "health", label: "Zustand prüfen", separator: true },
-    { value: "run", label: "Befehl auf allen ausführen …" },
-    { value: "new", label: "Neue Gruppe …", separator: true },
-    ...(g ? [{ value: "delete", label: "Gruppe löschen …", separator: true }] : []),
+    { value: "health", label: "Zustand prüfen", icon: ICON.health, separator: true },
+    { value: "run", label: "Befehl auf allen ausführen …", icon: ICON.shell },
+    ...(g ? [{ value: "delete", label: "Gruppe löschen …", icon: ICON.trash, separator: true }] : []),
   ]);
   if (v === "conn") return void dispatchEvent(new CustomEvent("sesam:new-connection", { detail: { group: g?.name ?? "" } })), null;
   if (v === "new") return newGroup();

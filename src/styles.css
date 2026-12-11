@@ -196,7 +196,8 @@ html:has(body.material), body.material { background: transparent; }
 .brand img { display: block; }
 @media (max-width: 860px) { .brand span { display: none; } }
 .search input { width: 360px; }
-body.mac header.toolbar .brand { left: 84px; }
+/* Mac: links sitzen die Ampelknöpfe, das Logo steht rechts (Mike, Runde 17). */
+body.mac header.toolbar .brand { left: auto; right: var(--s-4); flex-direction: row-reverse; }
 body.mac header.session-bar { padding-left: 84px; }
 header.toolbar, header.session-bar, .session-head, .session-id, .tools { user-select: none; -webkit-user-select: none; }
 /* Windows: eigene Titelleiste */
