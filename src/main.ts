@@ -1220,6 +1220,8 @@ function edit(c: Connection | null, asNew = false) {
   f.rdpNoNtlm.checked = editing.rdpNoNtlm;
   f.rdpLoginScreen.checked = !!editing.rdpLoginScreen;
   f.rdpWebauthn.checked = editing.rdpWebauthn !== false;
+  // iPad/iPhone: Apps erreichen keine Sicherheitsschlüssel und kein Windows Hello (docs/plattformen.md).
+  f.rdpWebauthn.closest("label")!.hidden = isMobile;
   f.rdpEntra.checked = !!editing.rdpEntra;
   f.rdpKdc.value = editing.rdpKdc;
   f.rdpGateway.value = editing.rdpGateway;

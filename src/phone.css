@@ -110,6 +110,10 @@ body.phone .sheet .segmented svg { display: none; }
 body.phone .sheet-tabs { justify-self: stretch; display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-radius: var(--r-field); }
 @media (orientation: landscape) { body.phone .sheet-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 body.phone .sheet-tabs button { padding: 0 var(--s-2); }
+/* Reiter und «Option suchen» untereinander: nebeneinander passt es auf dem iPhone nicht. */
+body.phone .sheet-find { flex-wrap: wrap; }
+body.phone .sheet-find .sheet-tabs { flex: 1 1 100%; }
+body.phone #editor-search { flex: 1 1 100%; max-width: none; margin-left: 0; }
 @media (orientation: portrait) { body.phone .sheet :is(fieldset:not(.svc), .pair) { grid-template-columns: minmax(0, 1fr); } body.phone .sheet legend small { display: block; margin: 2px 0 0; } }
 body.phone #editor-form > .actions { margin-left: calc(-1 * var(--s-4)); margin-right: calc(-1 * var(--s-4)); padding-left: var(--s-4); padding-right: var(--s-4); }
 
