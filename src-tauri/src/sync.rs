@@ -83,11 +83,17 @@ pub fn merge(base: &Contents, local: &Contents, remote: &Contents) -> Result<Con
     let vals = |x: &dyn erased::Json| x.json();
     let groups = merge_items(&vals(&base.groups)?, &vals(&local.groups)?, &vals(&remote.groups)?, "name");
     let creds = merge_items(&vals(&base.credentials)?, &vals(&local.credentials)?, &vals(&remote.credentials)?, "id");
+    // Ältere Versionen schreiben keine Arbeitsbereiche: dann gilt ihre Seite als unverändert.
+    let lw = local.workspaces.clone().unwrap_or_default();
+    let rw = remote.workspaces.clone().unwrap_or_else(|| lw.clone());
+    let bw = base.workspaces.clone().unwrap_or_else(|| if remote.workspaces.is_none() { lw.clone() } else { Vec::new() });
+    let workspaces = merge_items(&vals(&bw)?, &vals(&lw)?, &vals(&rw)?, "name");
     Ok(Contents {
         connections: merge_items(&base.connections, &local.connections, &remote.connections, "id"),
         groups: groups.into_iter().map(serde_json::from_value).collect::<Result<_, _>>().map_err(|e| e.to_string())?,
         credentials: creds.into_iter().map(serde_json::from_value).collect::<Result<_, _>>().map_err(|e| e.to_string())?,
         secrets: merge_secrets(&base.secrets, &local.secrets, &remote.secrets),
+        workspaces: Some(workspaces.into_iter().map(serde_json::from_value).collect::<Result<_, _>>().map_err(|e| e.to_string())?),
     })
 }
 

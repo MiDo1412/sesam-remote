@@ -461,6 +461,7 @@ async function storeWorkspaces(list: Workspace[]) {
   try {
     await api.workspacesSave(list);
     workspaces = list;
+    dispatchEvent(new Event("sesam:library-changed"));
     render();
   } catch (e) {
     tell("Arbeitsbereich nicht gesichert", String(e));

@@ -16,6 +16,9 @@ pub struct Contents {
     pub credentials: Vec<crate::creds::Cred>,
     /// (Tresor-ID, Art, Geheimnis), Art wie in `kind_name`.
     pub secrets: Vec<(String, String, String)>,
+    /// Arbeitsbereiche; None = Datei einer älteren Version (kennt sie nicht, beim Abgleich nichts löschen).
+    #[serde(default)]
+    pub workspaces: Option<Vec<crate::library::Workspace>>,
 }
 
 impl Drop for Contents {
@@ -73,7 +76,7 @@ mod tests {
 
     #[test]
     fn hin_und_zurueck_nur_mit_richtigem_passwort() {
-        let c = Contents { secrets: vec![("cred-a".into(), "password".into(), "geheim äöü".into())], connections: vec![], groups: vec![], credentials: vec![] };
+        let c = Contents { secrets: vec![("cred-a".into(), "password".into(), "geheim äöü".into())], connections: vec![], groups: vec![], credentials: vec![], workspaces: None };
         let t = encrypt(&c, "lang genug!").unwrap();
         assert!(!t.contains("geheim"));
         assert_eq!(decrypt(&t, "lang genug!").unwrap().secrets, c.secrets);

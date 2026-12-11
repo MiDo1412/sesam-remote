@@ -264,6 +264,7 @@ pub(crate) fn local_contents(path: &LibraryPath) -> Result<backup::Contents, Str
         groups: library::load_groups(&groups_path(path))?,
         credentials: creds,
         secrets,
+        workspaces: Some(library::load_workspaces(&workspaces_path(path))?),
     })
 }
 
@@ -383,9 +384,17 @@ pub(crate) fn backup_import(path: State<LibraryPath>, file: String, password: St
         }
     }
     library::validate_groups(&groups)?;
+    let mut workspaces = library::load_workspaces(&workspaces_path(&path))?;
+    for w in c.workspaces.take().unwrap_or_default() {
+        if !workspaces.iter().any(|x| x.name == w.name) {
+            workspaces.push(w);
+        }
+    }
+    library::validate_workspaces(&workspaces)?;
     library::save(&path.0, &conns)?;
     creds::save(&creds_path(&path), &creds)?;
     library::save(&groups_path(&path), &groups)?;
+    library::save(&workspaces_path(&path), &workspaces)?;
     let note = if unlinked > 0 { format!(" {unlinked} Zuweisung(en) zu Zugangsdaten, die nicht in der Sicherung stehen, wurden entfernt; bitte bei Bedarf neu zuweisen.") } else { String::new() };
     Ok(format!("{} Verbindungen und {} Zugangsdaten übernommen; Bestehendes blieb unverändert.{note}", added.0, added.1))
 }
@@ -641,6 +650,8 @@ fn sync_apply(path: &LibraryPath, folder: &std::path::Path, password: &str) -> R
         creds::validate(cr)?;
     }
     library::validate_groups(&merged.groups)?;
+    let workspaces = merged.workspaces.clone().unwrap_or_default();
+    library::validate_workspaces(&workspaces)?;
     // Geheimnisse: setzen, was neu oder anders ist, löschen, was es nicht mehr gibt.
     let mut changed = 0;
     for (id, kind, v) in &merged.secrets {
@@ -663,6 +674,10 @@ fn sync_apply(path: &LibraryPath, folder: &std::path::Path, password: &str) -> R
         library::save(&path.0, &conns)?;
         creds::save(&creds_path(path), &merged.credentials)?;
         library::save(&groups_path(path), &merged.groups)?;
+    }
+    if merged.workspaces != local.workspaces {
+        changed += 1;
+        library::save(&workspaces_path(path), &workspaces)?;
     }
     Ok(if changed > 0 { (format!("Abgeglichen: {} Verbindungen, {} Zugangsdaten.", conns.len(), merged.credentials.len()), true) } else { ("Abgeglichen, keine Änderungen.".into(), false) })
 }
