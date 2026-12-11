@@ -1,6 +1,6 @@
 /** Sitzungen als Tabs. «Bibliothek» und «Minimieren» lassen sie im Hintergrund weiterlaufen; erst «Trennen» beendet sie. */
 import { tr } from "./i18n";
-import { desktopProtocol, filesProtocol, type Connection } from "./api";
+import { desktopProtocol, filesProtocol, type Connection, type Workspace } from "./api";
 import type { Command } from "./palette";
 import { ICON, onApple } from "./icons";
 import { openMenu, setFallbackAnchor } from "./menu";
@@ -10,7 +10,7 @@ import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isMobile, keyLabel } from "./titlebar";
-import { localProfile } from "./terminal";
+import { localProfile, openTerminal } from "./terminal";
 import { osIcon } from "./thumbs";
 
 /** Dieses Fenster zeigt abgekoppelte Sitzungen (ohne Bibliothek). */
@@ -247,6 +247,51 @@ export function tabCommands(): Command[] {
   }));
 }
 
+/** Offene Tabs (ohne minimierte) als Arbeitsbereich; null = keine Tabs. Schnelle Verbindungen gehören nicht dazu. */
+export function snapshotTabs(name: string): Workspace | null {
+  const list = tabs.filter((t) => !t.minimized && !t.ctx.conn.id.startsWith("quick-"));
+  if (!list.length) return null;
+  const at = (t: Tab | null | undefined) => (t ? list.indexOf(t) : -1);
+  const sp = split && at(split.a) >= 0 && at(split.b) >= 0 ? { a: at(split.a), b: at(split.b), dir: split.dir, ratio: split.ratio } : null;
+  return { name, tabs: list.map((t) => ({ conn: t.ctx.conn.id, kind: t.kind })), split: sp, active: Math.max(0, at(active)) };
+}
+
+/** Arbeitsbereich öffnen: fehlende Tabs dazu (offene werden wiederverwendet), Teilung und aktiver Tab wie gesichert.
+ *  Liefert die Namen der Verbindungen, die es nicht mehr gibt. */
+export async function openWorkspace(ws: Workspace, find: (id: string) => Connection | undefined): Promise<string[]> {
+  const missing: string[] = [];
+  const opened: (Tab | null)[] = [];
+  const used = new Set<Tab>();
+  for (const it of ws.tabs) {
+    // Lokales Terminal: Profil neu starten (Pseudo-Verbindung gibt es nur, solange es offen ist).
+    if (it.conn.startsWith("local:")) {
+      await openTerminal(it.conn.slice(6));
+    } else {
+      const c = find(it.conn);
+      if (!c) {
+        missing.push(it.conn);
+        opened.push(null);
+        continue;
+      }
+      // Zweimal dieselbe Verbindung und Art: der zweite Tab ist ein neuer.
+      const open = tabs.find((t) => t.ctx.conn.id === c.id && t.kind === it.kind && t.state !== "closed" && !used.has(t));
+      if (open) activate(open);
+      else openTab(c, it.kind, true);
+    }
+    opened.push(active && !used.has(active) ? active : null);
+    if (active) used.add(active);
+  }
+  const a = ws.split && opened[ws.split.a];
+  const b = ws.split && opened[ws.split.b];
+  if (ws.split && a && b && a !== b) {
+    split = { a, b, dir: ws.split.dir, ratio: clampRatio(ws.split.ratio) };
+    a.minimized = b.minimized = false;
+  }
+  const act = opened[ws.active] ?? opened.find(Boolean);
+  if (act) (showSession(), activate(act));
+  return missing;
+}
+
 /** Befehlspalette: von der aktiven Sitzung zu den anderen Ansichten desselben Rechners. */
 export function jumpCommands(): Command[] {
   const t = active;
@@ -375,6 +420,7 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
       ...(inSplit(tab) ? [{ value: "unsplit", label: SPLIT.end, icon: ICON.close, separator: true }]
         : active && active !== tab ? [{ value: "split", label: `Neben «${tabTitle(active)}» zeigen`, icon: autoDir() === "right" ? ICON.splitRight : ICON.splitDown, separator: true }] : []),
       ...(isMobile ? [] : [{ value: "detach", label: detachedWindow ? "Ins Hauptfenster zurück" : "In eigenem Fenster öffnen", icon: ICON.detach, separator: true }]),
+      ...(detachedWindow ? [] : [{ value: "workspace", label: "Tabs als Arbeitsbereich sichern …", icon: ICON.save }]),
       { value: "min", label: "Minimieren", icon: ICON.minimize, disabled: detachedWindow },
       ...(tab.handle.reconnect ? [{ value: "reconnect", label: "Neu verbinden", icon: ICON.refresh, shortcut: keyLabel("Strg+R") }] : []),
       { value: "close", label: "Trennen", icon: ICON.disconnect },
@@ -384,6 +430,7 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
     if (v === "dup") openTab(conn, kind, true);
     if (v === "detach") detachTab(tab);
     if (v === "min") minimizeTab(tab);
+    if (v === "workspace") dispatchEvent(new Event("sesam:save-workspace"));
     if (v === "close") closeTab(tab);
     if (v === "rename") renameTab(tab);
     if (v === "color") pickTabColor(tab);

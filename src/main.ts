@@ -1,12 +1,12 @@
 import "./i18n"; // zuerst: übersetzt alles, was danach ins DOM kommt
 import { deText, locale, tr } from "./i18n";
-import { api, CERT_CHANGED, CERT_UNKNOWN, desktopProtocol, filesProtocol, ftpLabel, type Connection, type Group } from "./api";
+import { api, CERT_CHANGED, CERT_UNKNOWN, desktopProtocol, filesProtocol, ftpLabel, type Connection, type Group, type Workspace } from "./api";
 import { ICON } from "./icons";
 import { groupDot, groupMenu, initGroups, moveGroupBefore } from "./groups";
 import { shellTab } from "./shell";
 import { desktopTab } from "./desktop";
 import { filesTab } from "./files";
-import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
+import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, openWorkspace, snapshotTabs, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
 import { ask, askPassword, askText, choose, tell } from "./ui";
 import { openImport } from "./importer";
 import { openHelp, topicFor, topics } from "./help";
@@ -203,6 +203,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 let items: Connection[] = [];
 /** Gruppen in der Reihenfolge der Seitenleiste (auch leere). */
 let groups: Group[] = [];
+let workspaces: Workspace[] = [];
 type Smart = "fav" | "recent" | "online";
 let filter: { kind: "all" } | { kind: "group"; name: string } | { kind: Smart } = { kind: "all" };
 const SMART: Record<Smart, string> = { fav: "Favoriten", recent: "Zuletzt verwendet", online: "Erreichbar" };
@@ -327,7 +328,7 @@ async function wakeAndOpen(c: Connection) {
 
 async function reload() {
   try {
-    [items, groups] = await Promise.all([api.list(), api.groupsList()]);
+    [items, groups, workspaces] = await Promise.all([api.list(), api.groupsList(), api.workspacesList().catch(() => [])]);
   } catch (e) {
     tell("Bibliothek nicht lesbar", String(e));
   }
@@ -383,9 +384,18 @@ function render() {
   all.oncontextmenu = (e) => (e.preventDefault(), groupAction(all, null));
   const header = el("div", { class: "nav-header" }, "Gruppen");
   header.oncontextmenu = (e) => (e.preventDefault(), groupAction(all, null));
+  // Arbeitsbereiche: ein Klick öffnet die gesicherte Anordnung von Tabs.
+  const wsItems = workspaces.map((w) => {
+    const a = el("button", { type: "button", class: "nav-item nav-ws", title: `${w.tabs.length} Tabs öffnen · Rechtsklick: bearbeiten` }, el("span", {}, w.name), el("span", { class: "count" }, String(w.tabs.length)));
+    a.firstElementChild!.insertAdjacentHTML("afterbegin", ICON.splitRight);
+    a.onclick = () => (isPhone && ((phone.side = false), panels()), void runWorkspace(w));
+    a.oncontextmenu = (e) => (e.preventDefault(), void workspaceMenu(a, w));
+    return a;
+  });
   $("nav").replaceChildren(
     all,
     ...smart,
+    ...(wsItems.length ? [el("div", { class: "nav-header" }, "Arbeitsbereiche"), ...wsItems] : []),
     ...(groups.length ? [header] : []),
     ...groups.map((g) => {
       const a = navItem(g.name, items.filter((c) => c.group === g.name).length, filter.kind === "group" && filter.name === g.name, () => ((filter = { kind: "group", name: g.name }), render()), g.name, g.color);
@@ -442,6 +452,48 @@ function render() {
   if (refocus) $(list ? "conn-rows" : "grid").querySelector<HTMLElement>(list ? "tr[tabindex='0']" : ".card[aria-pressed=true]")?.focus();
   renderDetails();
 }
+
+async function runWorkspace(w: Workspace) {
+  const missing = await openWorkspace(w, (id) => items.find((c) => c.id === id));
+  if (missing.length) tell("Arbeitsbereich unvollständig", `${missing.length} Verbindung(en) aus «${w.name}» gibt es nicht mehr in der Bibliothek. Rechtsklick auf den Arbeitsbereich › «Mit offenen Tabs ersetzen» sichert den aktuellen Stand.`);
+}
+async function storeWorkspaces(list: Workspace[]) {
+  try {
+    await api.workspacesSave(list);
+    workspaces = list;
+    render();
+  } catch (e) {
+    tell("Arbeitsbereich nicht gesichert", String(e));
+  }
+}
+/** Offene Tabs unter einem Namen sichern (gleicher Name = ersetzen). */
+async function saveWorkspace(replace?: Workspace) {
+  const name = replace?.name ?? (await askText("Arbeitsbereich sichern", "Sesam merkt sich die offenen Tabs, ihre Reihenfolge und die geteilte Ansicht. Ein Klick in der Seitenleiste öffnet sie später wieder. Name:", "Sichern"))?.trim();
+  if (!name) return;
+  const ws = snapshotTabs(name);
+  if (!ws) return tell("Keine Tabs offen", "Öffne zuerst die Verbindungen, die zum Arbeitsbereich gehören sollen.");
+  const i = workspaces.findIndex((w) => w.name === name);
+  if (i >= 0 && !replace && !(await ask("Arbeitsbereich ersetzen?", `«${name}» gibt es schon. Mit den offenen Tabs ersetzen?`, "Ersetzen", "Abbrechen"))) return;
+  await storeWorkspaces(i >= 0 ? workspaces.map((w, j) => (j === i ? ws : w)) : [...workspaces, ws]);
+}
+async function workspaceMenu(anchor: HTMLElement, w: Workspace) {
+  const v = await openMenu(anchor, [
+    { value: "open", label: "Öffnen", icon: ICON.splitRight },
+    { value: "replace", label: "Mit offenen Tabs ersetzen", icon: ICON.save, disabled: !snapshotTabs(w.name) },
+    { value: "link", label: "Link kopieren (für Kurzbefehle)", icon: ICON.copy },
+    { value: "rename", label: "Umbenennen …", icon: ICON.rename, separator: true },
+    { value: "delete", label: "Löschen", icon: ICON.trash },
+  ]);
+  if (v === "link") void api.clipWrite(`sesam://workspace?name=${encodeURIComponent(w.name)}`);
+  if (v === "open") void runWorkspace(w);
+  if (v === "replace") void saveWorkspace(w);
+  if (v === "rename") {
+    const name = (await askText("Arbeitsbereich umbenennen", "Neuer Name:", "Umbenennen", w.name))?.trim();
+    if (name && name !== w.name) void storeWorkspaces(workspaces.map((x) => (x === w ? { ...w, name } : x)));
+  }
+  if (v === "delete" && (await ask("Arbeitsbereich löschen?", `«${w.name}» wird entfernt. Verbindungen und offene Tabs bleiben.`, "Löschen", "Abbrechen"))) void storeWorkspaces(workspaces.filter((x) => x !== w));
+}
+addEventListener("sesam:save-workspace", () => void saveWorkspace());
 
 /** Türen einer Verbindung (Desktop, Shell, Dateien), der Standarddienst hervorgehoben; in Karten und Listenzeilen. */
 function doorButtons(c: Connection) {
@@ -911,6 +963,11 @@ function handleLink(url: string) {
     if (u.protocol !== "sesam:") return;
     // Dock-Menü, Sprungliste: sesam://new, sesam://quick
     if (u.host === "new" || u.host === "quick") return command(u.host);
+    // Arbeitsbereich aus Dock-Menü, Sprungliste oder Kurzbefehl: sesam://workspace?name=…
+    if (u.host === "workspace") {
+      const w = workspaces.find((x) => x.name === u.searchParams.get("name"));
+      return w ? void runWorkspace(w) : tell("Arbeitsbereich nicht gefunden", "Die Verknüpfung zeigt auf einen Arbeitsbereich, den es nicht mehr gibt.");
+    }
     const id = u.searchParams.get("id");
     const view = (u.searchParams.get("view") ?? "") as Connection["defaultView"];
     const c = items.find((x) => x.id === id);
@@ -1466,6 +1523,8 @@ const palette = initPalette(() => [
   { label: "Bibliothek anzeigen", keywords: "übersicht verbindungen", run: () => runTool("Bibliothek") },
   { label: "Vorheriger Tab", keywords: "sitzung wechseln", run: () => runTool("Vorheriger Tab") },
   { label: "Nächster Tab", keywords: "sitzung wechseln", run: () => runTool("Nächster Tab") },
+  ...workspaces.map((w) => ({ label: `Arbeitsbereich: ${w.name}`, hint: `${w.tabs.length} Tabs`, keywords: "workspace anordnung öffnen", run: () => void runWorkspace(w) })),
+  { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },
   { label: "Alle Tabs …", hint: keyLabel("Strg+Umschalt+A"), keywords: "sitzungen übersicht suchen wechseln", run: () => setTimeout(() => palette.open(tabCommands, "Tab suchen …")) },
   { label: "Vollbild", hint: "F11", keywords: "ansicht", run: () => runTool("Vollbild") },
   ...(isMobile ? [] : [{ label: "Sitzung in eigenem Fenster öffnen", keywords: "abkoppeln", run: () => runTool("Abkoppeln") }]),

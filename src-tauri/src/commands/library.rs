@@ -227,6 +227,22 @@ pub(crate) fn groups_save(path: State<LibraryPath>, groups: Vec<library::Group>)
     library::save(&groups_path(&path), &groups)
 }
 
+pub(crate) fn workspaces_path(path: &LibraryPath) -> PathBuf {
+    path.0.with_file_name("workspaces.json")
+}
+
+#[tauri::command]
+pub(crate) fn workspaces_list(path: State<LibraryPath>) -> Result<Vec<library::Workspace>, String> {
+    library::load_workspaces(&workspaces_path(&path))
+}
+
+#[tauri::command]
+pub(crate) fn workspaces_save(path: State<LibraryPath>, workspaces: Vec<library::Workspace>) -> Result<(), String> {
+    library::validate_workspaces(&workspaces)?;
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    library::save(&workspaces_path(&path), &workspaces)
+}
+
 pub(crate) const SECRET_KINDS: [(Kind, &str); 5] =
     [(Kind::Password, "password"), (Kind::VncPassword, "vnc"), (Kind::RdpPassword, "rdp"), (Kind::GatewayPassword, "gateway"), (Kind::SshKey, "sshkey")];
 

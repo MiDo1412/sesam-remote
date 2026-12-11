@@ -92,6 +92,14 @@ export interface Cred {
 }
 
 /** Gruppe der Seitenleiste (Reihenfolge, Farbe); Mitglieder über `Connection.group`. */
+/** Benannte Anordnung offener Tabs (src-tauri/src/library.rs `Workspace`). */
+export interface Workspace {
+  name: string;
+  tabs: { conn: string; kind: "desktop" | "shell" | "files" }[];
+  split?: { a: number; b: number; dir: "right" | "down"; ratio: number } | null;
+  active: number;
+}
+
 export interface Group {
   name: string;
   /** "" oder eine Vorgabe aus GROUP_COLORS (groups.ts) */
@@ -168,6 +176,8 @@ export const api = {
     invoke<[string, number][]>("rdp_ports", { host, port, user, password, id, trust }),
   groupsList: () => invoke<Group[]>("groups_list"),
   groupsSave: (groups: Group[]) => invoke<void>("groups_save", { groups }),
+  workspacesList: () => invoke<Workspace[]>("workspaces_list"),
+  workspacesSave: (workspaces: Workspace[]) => invoke<void>("workspaces_save", { workspaces }),
   groupRename: (from: string, to: string) => invoke<void>("group_rename", { from, to }),
   groupDelete: (name: string) => invoke<void>("group_delete", { name }),
   /** Zugangsdaten mit den Namen der Verbindungen, die sie nutzen. */

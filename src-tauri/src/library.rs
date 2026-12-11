@@ -318,6 +318,66 @@ pub fn load_groups(path: &Path) -> Result<Vec<Group>, String> {
     }
 }
 
+/// Arbeitsbereich: benannte Anordnung offener Tabs (welche Verbindung, welche Art, geteilte Ansicht).
+/// Liegt in `workspaces.json` neben der Bibliothek; Name, Farbe und Gruppe der Tabs merkt sich die Tab-Leiste selbst.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Workspace {
+    pub name: String,
+    pub tabs: Vec<WorkspaceTab>,
+    /// Geteilte Ansicht: Positionen in `tabs`, Richtung "right"/"down", Anteil des ersten Teils.
+    pub split: Option<WorkspaceSplit>,
+    pub active: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WorkspaceTab {
+    pub conn: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WorkspaceSplit {
+    pub a: usize,
+    pub b: usize,
+    pub dir: String,
+    pub ratio: f64,
+}
+
+pub fn validate_workspaces(list: &[Workspace]) -> Result<(), String> {
+    if list.len() > 200 {
+        return Err("Zu viele Arbeitsbereiche".into());
+    }
+    for (i, w) in list.iter().enumerate() {
+        validate_group_name(&w.name).map_err(|_| "Name des Arbeitsbereichs fehlt, ist zu lang oder hat Steuerzeichen".to_string())?;
+        if list[..i].iter().any(|x| x.name == w.name) {
+            return Err(format!("Arbeitsbereich «{}» doppelt", w.name));
+        }
+        if w.tabs.is_empty() || w.tabs.len() > 50 || w.active >= w.tabs.len() {
+            return Err(format!("Arbeitsbereich «{}» ist ungültig", w.name));
+        }
+        if w.tabs.iter().any(|t| t.conn.is_empty() || t.conn.len() > 200 || !["desktop", "shell", "files"].contains(&t.kind.as_str())) {
+            return Err(format!("Arbeitsbereich «{}» enthält einen ungültigen Tab", w.name));
+        }
+        if let Some(s) = &w.split {
+            if s.a == s.b || s.a >= w.tabs.len() || s.b >= w.tabs.len() || !["right", "down"].contains(&s.dir.as_str()) || !(0.0..=1.0).contains(&s.ratio) {
+                return Err(format!("Arbeitsbereich «{}»: Teilung ungültig", w.name));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn load_workspaces(path: &Path) -> Result<Vec<Workspace>, String> {
+    match std::fs::read_to_string(path) {
+        Ok(s) => serde_json::from_str(&s).map_err(|e| format!("Arbeitsbereiche sind beschädigt: {e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// Gespeicherte Gruppen in ihrer Reihenfolge, dahinter alphabetisch die, die nur in Verbindungen vorkommen.
 pub fn merged_groups(mut stored: Vec<Group>, items: &[Connection]) -> Vec<Group> {
     let mut extra: Vec<&str> = items.iter().map(|c| c.group.as_str()).filter(|g| !g.is_empty() && !stored.iter().any(|s| s.name == *g)).collect();
@@ -415,6 +475,20 @@ pub fn merge(target: &mut Connection, source: &Connection) -> Result<Vec<&'stati
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn workspaces_pruefen() {
+        use super::*;
+        let tab = |k: &str| WorkspaceTab { conn: "a".into(), kind: k.into() };
+        let mut w = Workspace { name: "Morgen".into(), tabs: vec![tab("shell"), tab("files")], split: Some(WorkspaceSplit { a: 0, b: 1, dir: "right".into(), ratio: 0.5 }), active: 1 };
+        assert!(validate_workspaces(std::slice::from_ref(&w)).is_ok());
+        assert!(validate_workspaces(&[w.clone(), w.clone()]).is_err());
+        w.split.as_mut().unwrap().b = 2;
+        assert!(validate_workspaces(std::slice::from_ref(&w)).is_err());
+        w.split = None;
+        w.tabs[0].kind = "x".into();
+        assert!(validate_workspaces(std::slice::from_ref(&w)).is_err());
+    }
+
     #[test]
     fn zusammenfuehren_uebernimmt_fehlende_dienste() {
         use super::{Connection, merge};

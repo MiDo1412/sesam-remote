@@ -9,10 +9,23 @@ pub const MAX: usize = 8;
 pub const NEW: (&str, &str) = ("Neue Verbindung …", "sesam://new");
 pub const QUICK: (&str, &str) = ("Schnelle Verbindung …", "sesam://quick");
 
+/// Alles ausser [A-Za-z0-9-_] prozentkodieren.
+fn pct(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
 pub fn open_url(id: &str) -> String {
-    // IDs sind UUIDs; sicherheitshalber alles ausser [A-Za-z0-9-_] prozentkodieren.
-    let id: String = id.bytes().map(|b| if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    format!("sesam://open?id={id}")
+    format!("sesam://open?id={}", pct(id))
+}
+
+/// Arbeitsbereich öffnen (Name prozentkodiert).
+pub fn workspace_url(name: &str) -> String {
+    format!("sesam://workspace?name={}", pct(name))
+}
+
+/// Namen der Arbeitsbereiche neben der Bibliothek `library` (höchstens `MAX`).
+pub fn workspaces(library: &Path) -> Vec<String> {
+    crate::library::load_workspaces(&library.with_file_name("workspaces.json")).unwrap_or_default().into_iter().take(MAX).map(|w| w.name).collect()
 }
 
 /// Zuletzt verbundene zuerst (RFC 3339 sortiert sich als Text richtig), höchstens `MAX`.
@@ -25,9 +38,10 @@ pub fn recent(items: &[Connection]) -> Vec<&Connection> {
 
 /// Nach jedem Speichern der Bibliothek (library::save): Sprungliste bzw. Widget-Daten nachführen.
 pub fn changed(path: &Path) {
-    if path.file_name().is_none_or(|n| n != "library.json") {
+    if path.file_name().is_none_or(|n| n != "library.json" && n != "workspaces.json") {
         return;
     }
+    let path = &path.with_file_name("library.json");
     #[cfg(windows)]
     win::refresh(path.to_path_buf());
     #[cfg(target_os = "ios")]
@@ -85,6 +99,14 @@ pub mod dock {
                 item(menu, &c.name, &super::open_url(&c.id));
             }
             if !super::recent(&items).is_empty() {
+                let sep: *mut AnyObject = msg_send![class!(NSMenuItem), separatorItem];
+                let _: () = msg_send![menu, addItem: sep];
+            }
+            let ws = crate::LIBRARY_FILE.get().map(|p| super::workspaces(p)).unwrap_or_default();
+            for name in &ws {
+                item(menu, name, &super::workspace_url(name));
+            }
+            if !ws.is_empty() {
                 let sep: *mut AnyObject = msg_send![class!(NSMenuItem), separatorItem];
                 let _: () = msg_send![menu, addItem: sep];
             }
@@ -181,6 +203,14 @@ mod win {
             }
             if !super::recent(&items).is_empty() {
                 list.AppendCategory(&HSTRING::from("Zuletzt verwendet"), &recent.cast::<IObjectArray>()?)?;
+            }
+            let ws = super::workspaces(path);
+            if !ws.is_empty() {
+                let col: IObjectCollection = CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
+                for name in &ws {
+                    col.AddObject(&link(&exe, name, &super::workspace_url(name))?)?;
+                }
+                list.AppendCategory(&HSTRING::from("Arbeitsbereiche"), &col.cast::<IObjectArray>()?)?;
             }
             let tasks: IObjectCollection = CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
             for (t, u) in [super::NEW, super::QUICK] {

@@ -270,6 +270,8 @@ pub fn run() {
             library_delete,
             groups_list,
             groups_save,
+            workspaces_list,
+            workspaces_save,
             group_rename,
             group_delete,
             shell_open,
