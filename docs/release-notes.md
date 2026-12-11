@@ -18,6 +18,39 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ## In Arbeit
 
+## 26.12.1 — 2026-12-11
+
+Runde 17: neues Aussehen, Arbeitsbereiche, Serverzustand, Befehle auf mehreren Servern, Shell-Gedächtnis, «Erklären» und Anmeldung mit Passkeys, Sicherheitsschlüsseln und Entra ID.
+
+### Neu
+
+- **Arbeitsbereiche:** Offene Tabs samt Teilung als Arbeitsbereich sichern und mit einem Klick wieder öffnen. Auch über das Dock-Menü, die Sprungliste und den Link `sesam://workspace?name=…`.
+- **Zustand der Server:** Sesam prüft per SSH Last, Speicher, Platte, Updates, Neustart, fehlgeschlagene Dienste und das TLS-Zertifikat. Server mit Handlungsbedarf erscheinen im Ordner «Braucht Aufmerksamkeit».
+- **Befehl auf mehreren Servern:** Einen Befehl auf allen Servern einer Gruppe ausführen. Gleiche Ausgaben werden zusammengefasst, Abweichungen hervorgehoben.
+- **Shell-Gedächtnis:** Auf Wunsch merkt sich Sesam die Shell-Ausgaben verschlüsselt auf diesem Gerät und durchsucht sie später.
+- **Erklären:** Markierte Terminal-Zeilen per Rechtsklick erklären lassen, mit dem eigenen Anthropic-Schlüssel oder einem lokalen Modell (Ollama, LM Studio).
+- **Sicherheitsschlüssel für SSH:** FIDO2-Schlüssel (sk-ecdsa, sk-ed25519) für die SSH-Anmeldung.
+- **Passkeys im Remotedesktop:** Windows Hello oder der Sicherheitsschlüssel an diesem Gerät melden auf dem Remotecomputer an (zurzeit, wenn Sesam unter Windows läuft).
+- **Anmeldung mit Entra ID:** Für PCs, die mit Entra ID verbunden sind: Anmeldung im Microsoft-Fenster mit MFA statt Passwort.
+- **Windows-Anmeldebildschirm:** RDP ohne Vorab-Anmeldung, direkt auf den Anmeldebildschirm von Windows.
+- **Schnelle Verbindung sichern:** Mit Zugangsdaten in die Bibliothek übernehmen.
+- **VNC-Bildqualität:** Pro Verbindung wählbar: Ausgewogen, Hoch, Wenig Bandbreite, Verlustfrei.
+
+### Verbessert
+
+- **Bibliothek:** Liste als Standard mit «Zuletzt verwendet», ruhige Zeilen mit runder Markierung, Knöpfe in festen Plätzen; Kontextmenüs einheitlich geordnet mit Symbolen.
+- **Verbindungsblatt:** Reiter mit «Option suchen», geänderte Einstellungen mit grünem Punkt.
+- **Einstellungen:** Seitenleiste mit Symbolen wie im Hauptfenster.
+- **Mac:** Logo rechts in der Titelleiste.
+
+### Behoben
+
+- **Markieren im Terminal:** Die Markierung verschwand beim Überfahren eines Links.
+- **Abgeschnittene Terminalzeilen:** Die letzten Zeilen fehlten bis zur nächsten Grössenänderung.
+- **Tab ziehen:** Öffnete manchmal das Umbenennen.
+- **Mauszeiger unter Windows:** Bei Skalierung zu gross und unscharf.
+- **Kontextmenü:** Ragte in kleinen Fenstern unten hinaus.
+
 ## 26.11.17 — 2026-11-27
 
 ### Behoben
