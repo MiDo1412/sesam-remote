@@ -300,7 +300,10 @@ pub(crate) fn ai_key(set: bool, key: Option<String>) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub(crate) async fn ai_explain(text: String, os: String, lang: String, model: String) -> Result<String, String> {
+pub(crate) async fn ai_explain(text: String, os: String, lang: String, model: String, url: Option<String>) -> Result<String, String> {
+    if let Some(u) = url.filter(|u| !u.trim().is_empty()) {
+        return crate::assist::explain_local(&u, &model, &text, &os, &lang).await;
+    }
     let key = zeroize::Zeroizing::new(vault::get(AI_VAULT, Kind::Password)?.ok_or("Kein API-Schlüssel gespeichert (Einstellungen › Shell)")?);
     diag::add_secret(&key);
     crate::assist::explain(&key, &model, &text, &os, &lang).await

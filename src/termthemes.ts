@@ -232,6 +232,8 @@ export interface TermSettings {
   memoryExclude?: string[];
   /** Modell für «Erklären» (leer = Standard). */
   aiModel?: string;
+  /** OpenAI-kompatibles lokales Modell (Ollama, LM Studio); leer = Claude. */
+  aiUrl?: string;
 }
 
 const KEY = "sesam.terminal";

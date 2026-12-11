@@ -48,14 +48,15 @@ export function suggested(answer: string): string | null {
 
 /** Markierten Text erklären lassen; liefert den Befehl, falls der Nutzer ihn übernehmen will. */
 export async function explain(text: string, os: string): Promise<string | null> {
-  const has = await invoke<boolean>("ai_key", { set: false }).catch(() => false);
+  const url = termSettings().aiUrl ?? "";
+  const has = url || (await invoke<boolean>("ai_key", { set: false }).catch(() => false));
   if (!has) {
-    await tell("Erklären einrichten", "Für «Erklären» braucht Sesam deinen eigenen API-Schlüssel von console.anthropic.com. Hinterlege ihn unter Einstellungen › Shell › Fehler erklären.");
+    await tell("Erklären einrichten", "Für «Erklären» braucht Sesam deinen eigenen API-Schlüssel von console.anthropic.com oder die Adresse eines lokalen Modells. Beides unter Einstellungen › Shell › Fehler erklären.");
     return null;
   }
   let answer: string;
   try {
-    answer = await invoke<string>("ai_explain", { text, os, lang: lang === "en" ? "en" : "de", model: termSettings().aiModel ?? "" });
+    answer = await invoke<string>("ai_explain", { text, os, lang: lang === "en" ? "en" : "de", model: termSettings().aiModel ?? "", url });
   } catch (e) {
     await tell("Erklären nicht möglich", String(e));
     return null;

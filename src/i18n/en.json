@@ -1815,5 +1815,12 @@
  "noch {} Tage": "{} days left",
  "Zertifikat abgelaufen": "Certificate expired",
  "Zertifikat (443)": "Certificate (443)",
- "abgelaufen": "expired"
+ "abgelaufen": "expired",
+ "Adresse mit «{}» wird nicht unterstützt": "Address with “{}” is not supported",
+ "Adresse ohne Port": "Address without port",
+ "Adresse prüfen": "Check address",
+ "Bitte eine Adresse mit http:// oder https:// eingeben, zum Beispiel http://localhost:11434.": "Please enter an address with http:// or https://, for example http://localhost:11434.",
+ "Für «Erklären» braucht Sesam deinen eigenen API-Schlüssel von console.anthropic.com oder die Adresse eines lokalen Modells. Beides unter Einstellungen › Shell › Fehler erklären.": "For “Explain”, Sesam needs your own API key from console.anthropic.com or the address of a local model. Both under Settings › Shell › Explain errors.",
+ "Lokales Modell (Adresse)": "Local model (address)",
+ "Statt Claude ein Modell auf deinem eigenen Rechner oder Server nutzen, zum Beispiel Ollama oder LM Studio (OpenAI-kompatible Schnittstelle). Dann verlässt nichts dein Netz. Trage oben bei «Modell» den Namen ein, etwa «llama3.2». Leer lassen für Claude.": "Use a model on your own computer or server instead of Claude, for example Ollama or LM Studio (OpenAI-compatible interface). Then nothing leaves your network. Enter its name under “Model” above, such as “llama3.2”. Leave empty for Claude."
 }

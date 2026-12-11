@@ -176,6 +176,13 @@ export async function openSettings(tab = "general") {
   const showAi = (has: boolean) => ((aiState.textContent = has ? tr("Schlüssel ist im Schlüsselbund gespeichert.") : tr("Kein Schlüssel gespeichert.")), ($("settings-ai-remove").hidden = !has));
   aiModel.value = t.aiModel ?? "";
   aiModel.onchange = () => saveTermSettings({ ...termSettings(), aiModel: aiModel.value.trim() });
+  const aiUrl = $<HTMLInputElement>("settings-ai-url");
+  aiUrl.value = t.aiUrl ?? "";
+  aiUrl.onchange = () => {
+    const v = aiUrl.value.trim();
+    if (v && !/^https?:\/\/[^\s/]+/i.test(v)) return void tell("Adresse prüfen", "Bitte eine Adresse mit http:// oder https:// eingeben, zum Beispiel http://localhost:11434.");
+    saveTermSettings({ ...termSettings(), aiUrl: v });
+  };
   void invoke<boolean>("ai_key", { set: false }).then(showAi, () => {});
   $("settings-ai-save").onclick = () => void invoke<boolean>("ai_key", { set: true, key: aiKey.value }).then((h) => ((aiKey.value = ""), showAi(h)), (e) => tell("Nicht gesichert", String(e)));
   $("settings-ai-remove").onclick = () => void invoke<boolean>("ai_key", { set: true, key: "" }).then(showAi, (e) => tell("Nicht entfernt", String(e)));

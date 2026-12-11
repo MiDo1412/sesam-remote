@@ -116,15 +116,23 @@ pub async fn post_form(url: &str, form: &str) -> Result<(u16, Vec<u8>), String> 
     post(url, "application/x-www-form-urlencoded", "", form.as_bytes(), Duration::from_secs(30)).await
 }
 
-/// HTTPS-POST (strenge Zertifikatsprüfung, Port 443). `headers`: weitere Kopfzeilen, je mit «\r\n» abgeschlossen.
+/// POST: https mit strenger Zertifikatsprüfung, http (nur für ein lokales Modell, src/assist.rs) unverschlüsselt.
+/// Port aus der Adresse, sonst 443/80. `headers`: weitere Kopfzeilen, je mit «\r\n» abgeschlossen.
 pub async fn post(url: &str, ctype: &str, headers: &str, body: &[u8], wait: Duration) -> Result<(u16, Vec<u8>), String> {
     let url = url::Url::parse(url).map_err(|e| e.to_string())?;
-    let host = url.host_str().ok_or("Adresse ohne Host")?.to_string();
-    let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host.as_str(), 443))).await.map_err(|_| format!("{host}: Zeitüberschreitung"))?.map_err(|e| format!("{host}: {e}"))?;
-    let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::Strict).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
+    let host = url.host_str().ok_or("Adresse ohne Host")?.trim_matches(['[', ']']).to_string();
+    let port = url.port_or_known_default().ok_or("Adresse ohne Port")?;
+    let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host.as_str(), port))).await.map_err(|_| format!("{host}: Zeitüberschreitung"))?.map_err(|e| format!("{host}: {e}"))?;
     let req = http_request(&url, body, ctype, headers);
-    let raw = tokio::time::timeout(wait, exchange(tls, &req)).await.map_err(|_| format!("{host}: keine Antwort"))??;
-    parse_http(&raw)
+    let raw = match url.scheme() {
+        "https" => {
+            let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::Strict).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
+            tokio::time::timeout(wait, exchange(tls, &req)).await
+        }
+        "http" => tokio::time::timeout(wait, exchange(tcp, &req)).await,
+        s => return Err(format!("Adresse mit «{s}» wird nicht unterstützt")),
+    };
+    parse_http(&raw.map_err(|_| format!("{host}: keine Antwort"))??)
 }
 
 fn http_request(url: &url::Url, body: &[u8], ctype: &str, headers: &str) -> Vec<u8> {
