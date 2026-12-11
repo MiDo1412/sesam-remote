@@ -700,24 +700,32 @@ pub async fn connect(t: &Target) -> Result<Handle<Client>, String> {
 
 /// Einen Befehl ausführen und die Ausgabe zurückgeben (nur für einfache, lesende Abfragen).
 pub async fn exec(t: &Target, cmd: &str) -> Result<String, String> {
+    let (status, out) = run(t, cmd, usize::MAX, false).await?;
+    if status != 0 {
+        return Err(format!("Befehl fehlgeschlagen (Code {status})"));
+    }
+    Ok(out)
+}
+
+/// Befehl ausführen: Exit-Code und Ausgabe (höchstens `max` Bytes, Rest abgeschnitten; mit `stderr` auch die
+/// Fehlerausgabe). Exit-Code 255 = Programm ohne Code beendet (Signal).
+pub async fn run(t: &Target, cmd: &str, max: usize, stderr: bool) -> Result<(u32, String), String> {
     let h = connect(t).await?;
     let mut ch = h.channel_open_session().await.map_err(|e| e.to_string())?;
     ch.exec(true, cmd.as_bytes()).await.map_err(|e| e.to_string())?;
     let mut out = Vec::new();
-    let mut status = 0;
+    let mut status = 255;
     while let Some(m) = ch.wait().await {
         match m {
-            ChannelMsg::Data { data } => out.extend_from_slice(&data),
+            ChannelMsg::Data { data } => out.extend_from_slice(&data[..data.len().min(max.saturating_sub(out.len()))]),
+            ChannelMsg::ExtendedData { data, .. } if stderr => out.extend_from_slice(&data[..data.len().min(max.saturating_sub(out.len()))]),
             ChannelMsg::ExitStatus { exit_status } => status = exit_status,
             ChannelMsg::Close => break,
             _ => {}
         }
     }
     let _ = h.disconnect(russh::Disconnect::ByApplication, "", "de").await;
-    if status != 0 {
-        return Err(format!("Befehl fehlgeschlagen (Code {status})"));
-    }
-    Ok(String::from_utf8_lossy(&out).into_owned())
+    Ok((status, String::from_utf8_lossy(&out).into_owned()))
 }
 
 /// Zeilen «benutzer port» aus /etc/sesam-rdp/ports (Setup-Script); Unbrauchbares wird übersprungen.

@@ -15,6 +15,7 @@ mod forward;
 mod unlock;
 mod entra;
 mod fido;
+mod health;
 mod ftp;
 mod library;
 mod perms;
@@ -271,6 +272,8 @@ pub fn run() {
             groups_list,
             groups_save,
             workspaces_list,
+            server_health,
+            ssh_run,
             workspaces_save,
             group_rename,
             group_delete,

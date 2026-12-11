@@ -111,11 +111,14 @@ export async function groupMenu(anchor: HTMLElement, g: Group | null, count: num
           { value: "down", label: "Nach unten", disabled: index >= total - 1 },
         ]
       : []),
+    { value: "health", label: "Zustand prüfen", separator: true },
+    { value: "run", label: "Befehl auf allen ausführen …" },
     { value: "new", label: "Neue Gruppe …", separator: true },
     ...(g ? [{ value: "delete", label: "Gruppe löschen …", separator: true }] : []),
   ]);
   if (v === "conn") return void dispatchEvent(new CustomEvent("sesam:new-connection", { detail: { group: g?.name ?? "" } })), null;
   if (v === "new") return newGroup();
+  if (v === "health" || v === "run") return void dispatchEvent(new CustomEvent("sesam:fleet", { detail: { action: v, group: g?.name ?? null } })), null;
   if (!g) return null;
   if (v === "rename") return renameGroup(g.name);
   const ok =

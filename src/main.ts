@@ -23,6 +23,7 @@ import { isTouch } from "./osk";
 import { initQuick } from "./quick";
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
+import { checkHealth, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
 import { forgetThumb, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
 import { invoke } from "@tauri-apps/api/core";
@@ -204,9 +205,9 @@ let items: Connection[] = [];
 /** Gruppen in der Reihenfolge der Seitenleiste (auch leere). */
 let groups: Group[] = [];
 let workspaces: Workspace[] = [];
-type Smart = "fav" | "recent" | "online";
+type Smart = "fav" | "recent" | "online" | "attention";
 let filter: { kind: "all" } | { kind: "group"; name: string } | { kind: Smart } = { kind: "all" };
-const SMART: Record<Smart, string> = { fav: "Favoriten", recent: "Zuletzt verwendet", online: "Erreichbar" };
+const SMART: Record<Smart, string> = { fav: "Favoriten", recent: "Zuletzt verwendet", online: "Erreichbar", attention: "Braucht Aufmerksamkeit" };
 const filterTitle = () => (filter.kind === "all" ? "Alle Verbindungen" : filter.kind === "group" ? filter.name : SMART[filter.kind]);
 // Favoriten je Gerät (lokal gemerkt). shortcut: nicht in der Bibliothek gespeichert, kommt mit dem Bibliotheks-Abgleich dorthin.
 const FAV_KEY = "sesam.favorites";
@@ -228,6 +229,7 @@ const inFilter = (c: Connection) =>
   : filter.kind === "group" ? c.group === filter.name
   : filter.kind === "fav" ? favs.has(c.id)
   : filter.kind === "recent" ? recentlyUsed(c)
+  : filter.kind === "attention" ? needsAttention(c.id)
   : !!reachOf.get(c.id);
 // iPhone: Gruppen als Filter-Chips unter der Suche (phoneGroups)
 const phoneGroupBar = Object.assign(document.createElement("div"), { className: "phone-groups", ariaLabel: "Gruppen" });
@@ -374,7 +376,7 @@ function render() {
   const all = navItem("Alle", items.length, filter.kind === "all", () => ((filter = { kind: "all" }), render()), "");
   // Intelligente Ordner: nur zeigen, wenn sie etwas enthalten (Erreichbar nur mit eingeschalteter Prüfung).
   const smart = (Object.keys(SMART) as Smart[])
-    .map((k) => [k, items.filter((c) => (k === "fav" ? favs.has(c.id) : k === "recent" ? recentlyUsed(c) : !!reachOf.get(c.id))).length] as const)
+    .map((k) => [k, items.filter((c) => (k === "fav" ? favs.has(c.id) : k === "recent" ? recentlyUsed(c) : k === "attention" ? needsAttention(c.id) : !!reachOf.get(c.id))).length] as const)
     .filter(([k, n]) => n > 0 || filter.kind === k)
     .map(([k, n]) => {
       const a = navItem(SMART[k], n, filter.kind === k, () => ((filter = { kind: k }), render()));
@@ -496,6 +498,32 @@ async function workspaceMenu(anchor: HTMLElement, w: Workspace) {
 }
 addEventListener("sesam:save-workspace", () => void saveWorkspace());
 
+/** Hinweis neben dem Namen, wenn die letzte Zustandsprüfung etwas gefunden hat. */
+function attnBadge(c: Connection) {
+  const a = healthOf(c.id)?.h?.attention ?? [];
+  if (!a.length) return [];
+  return [el("span", { class: "attn", role: "img", "aria-label": a.map(tr).join(" · "), title: a.map(tr).join(" · ") }, String(a.length))];
+}
+let healthBusy = false;
+async function fleetHealth(list: Connection[]) {
+  if (healthBusy) return;
+  healthBusy = true;
+  try {
+    await checkHealth(list, render);
+  } finally {
+    healthBusy = false;
+  }
+  if (list.length > 1 && list.some((c) => needsAttention(c.id))) ((filter = { kind: "attention" }), render());
+}
+/** Verbindungen einer Gruppe (null = alle) mit SSH. */
+const sshIn = (group: string | null) => items.filter((c) => c.sshPort && (group === null || c.group === group));
+addEventListener("sesam:fleet", (e) => {
+  const d = (e as CustomEvent<{ action: "health" | "run"; group: string | null }>).detail;
+  const list = sshIn(d.group);
+  if (d.action === "health") void fleetHealth(list);
+  else openMulti(list, d.group ? `Befehl auf «${d.group}»` : "Befehl auf allen Servern");
+});
+
 /** Türen einer Verbindung (Desktop, Shell, Dateien), der Standarddienst hervorgehoben; in Karten und Listenzeilen. */
 function doorButtons(c: Connection) {
   return (
@@ -569,7 +597,7 @@ function renderTable(visible: Connection[]): Connection[] {
     if (c.lastUsed) date.title = new Date(c.lastUsed).toLocaleString(locale);
     const os = el("span", { class: "row-os", "aria-hidden": "true" });
     os.innerHTML = osIcon(c.os) || ICON.desktop;
-    const name = el("td", { class: "name" }, os, onlineDot(c), el("span", { class: "row-name" }, c.name));
+    const name = el("td", { class: "name" }, os, onlineDot(c), el("span", { class: "row-name" }, c.name), ...attnBadge(c));
     const act = el("td", { class: "act-col" }, el("span", { class: "row-doors" }, ...doorButtons(c), favButton(c)));
     if (favs.has(c.id)) act.classList.add("is-fav");
     const tr = el("tr", { "aria-selected": String(c.id === selected), "data-id": c.id }, name, el("td", { class: "mono" }, c.address), svc, grp, date, act);
@@ -781,11 +809,13 @@ function renderDetails() {
       fact("Dateien", filesProtocol(c) === "ftp" ? `${ftpLabel(c)} · ${c.ftpPort}` : c.sshPort ? `SFTP · ${c.sshPort}` : "aus"),
       fact("Anmeldung", c.hasPassword || c.hasKey || c.hasVncPassword || c.hasRdpPassword || c.credentialId || c.rdpCredentialId || c.vncCredentialId ? "Im Tresor" : "Keine gespeichert"),
       fact("Schlüssel", c.hasKey ? "Im Tresor" : "–"),
+      ...healthFacts(c.id).map(([k, v]) => fact(k, v)),
     ),
     ...(wake ? [btn("Aufwecken und verbinden", "primary", () => void wakeAndOpen(c))] : []),
     door(main, true),
     el("div", { class: "pair" }, ...VIEWS.filter((v) => v !== main).map((v) => door(v, false))),
     btn(isPhone ? "Bearbeiten" : "Bearbeiten …", "plain detail-edit", () => edit(c)),
+    ...(c.sshPort ? [btn(healthOf(c.id) ? "Zustand erneut prüfen" : "Zustand prüfen", "plain", () => void fleetHealth([c]))] : []),
     // Das Setup-Script richtet GNOME Remote Desktop ein: nur für Linux-Ziele oder unbekanntes System anbieten.
     ...(c.sshPort && desktopProtocol(c) && !["windows", "macos"].includes(c.os ?? "") ? [btn("RDP auf Zielrechner einrichten …", "plain", () => runOnTarget(c))] : []),
   );
@@ -1525,6 +1555,8 @@ const palette = initPalette(() => [
   { label: "Vorheriger Tab", keywords: "sitzung wechseln", run: () => runTool("Vorheriger Tab") },
   { label: "Nächster Tab", keywords: "sitzung wechseln", run: () => runTool("Nächster Tab") },
   ...workspaces.map((w) => ({ label: `Arbeitsbereich: ${w.name}`, hint: `${w.tabs.length} Tabs`, keywords: "workspace anordnung öffnen", run: () => void runWorkspace(w) })),
+  { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
+  { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },
   { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },
   { label: "Alle Tabs …", hint: keyLabel("Strg+Umschalt+A"), keywords: "sitzungen übersicht suchen wechseln", run: () => setTimeout(() => palette.open(tabCommands, "Tab suchen …")) },
   { label: "Vollbild", hint: "F11", keywords: "ansicht", run: () => runTool("Vollbild") },

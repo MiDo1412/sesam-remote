@@ -983,3 +983,22 @@ dialog.text-editor .text-diff[hidden], dialog.text-editor textarea[hidden] { dis
 .text-diff .del { background: color-mix(in srgb, var(--danger) 18%, transparent); }
 .text-diff .gap { color: var(--muted); }
 dialog.text-editor .actions .note { margin-right: auto; }
+
+/* Zustand und Befehle für mehrere Server (src/fleet.ts) */
+.attn { flex: none; display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: var(--s-2); padding: 0 5px; border-radius: 9px; background: var(--warn); color: var(--card); font-size: 11px; font-weight: 700; }
+dialog.multi .sheet { width: min(760px, calc(100vw - 48px)); display: flex; flex-direction: column; gap: var(--s-3); }
+dialog.multi .multi-targets { margin: 0; overflow-wrap: anywhere; }
+dialog.multi .multi-cmd { width: 100%; resize: vertical; min-height: 64px; font-size: 13px; }
+dialog.multi .multi-results { display: flex; flex-direction: column; gap: var(--s-2); max-height: 50vh; overflow: auto; }
+dialog.multi .multi-results:empty { display: none; }
+.multi-group { border-radius: var(--r-field); box-shadow: inset 0 0 0 1px var(--line); }
+.multi-group summary { padding: var(--s-2) var(--s-3); cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.multi-group summary::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: var(--ok); }
+.multi-group.differs { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent); }
+.multi-group.differs summary::before { background: var(--warn); }
+.multi-group.failed { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); }
+.multi-group.failed summary::before { background: var(--danger); }
+.multi-group pre { margin: 0; padding: var(--s-2) var(--s-3) var(--s-3); max-height: 240px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.multi-error { margin: 0; color: var(--danger); overflow-wrap: anywhere; }
+dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
+dialog.multi .multi-hint { flex: 1; margin: 0; }

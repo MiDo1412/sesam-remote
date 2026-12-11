@@ -185,6 +185,30 @@ pub(crate) async fn conn_diagnose(path: State<'_, LibraryPath>, id: String, serv
     Ok(())
 }
 
+/// Zustand eines Servers (nur lesen, über SSH): Last, Platz, Updates, Neustart nötig …
+#[tauri::command]
+pub(crate) async fn server_health(path: State<'_, LibraryPath>, id: String, trust: Option<String>) -> Result<crate::health::Health, String> {
+    let c = find(&path, &id)?;
+    let t = ssh_target(&c, trust)?;
+    let (_, out) = tokio::time::timeout(std::time::Duration::from_secs(40), ssh::run(&t, crate::health::SCRIPT, 64 * 1024, false))
+        .await
+        .map_err(|_| "Keine Antwort innerhalb von 40 Sekunden".to_string())??;
+    Ok(crate::health::parse(&out))
+}
+
+/// Befehl auf einem Server ausführen (Befehle für mehrere Server): Exit-Code und Ausgabe samt Fehlerausgabe.
+#[tauri::command]
+pub(crate) async fn ssh_run(path: State<'_, LibraryPath>, id: String, command: String, trust: Option<String>) -> Result<(u32, String), String> {
+    if command.trim().is_empty() || command.len() > 16 * 1024 {
+        return Err("Befehl fehlt oder ist zu lang".into());
+    }
+    let c = find(&path, &id)?;
+    let t = ssh_target(&c, trust)?;
+    tokio::time::timeout(std::time::Duration::from_secs(300), ssh::run(&t, &command, 256 * 1024, true))
+        .await
+        .map_err(|_| "Nach 5 Minuten abgebrochen".to_string())?
+}
+
 /// «Desktop freischalten», Schritt 1: System per SSH erkennen (nur lesen) und den Plan zeigen.
 #[tauri::command]
 pub(crate) async fn desktop_detect(path: State<'_, LibraryPath>, id: String, trust: Option<String>) -> Result<unlock::Plan, String> {
