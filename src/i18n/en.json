@@ -1651,5 +1651,8 @@
  "Favoriten": "Favorites",
  "Zu den Favoriten": "Add to Favorites",
  "Zuletzt verwendet": "Recently Used",
- "{}: Favorit": "{}: Favorite"
+ "{}: Favorit": "{}: Favorite",
+ "Diese schnelle Verbindung ist nicht mehr bekannt. Bitte neu verbinden und dann sichern.": "This quick connection is no longer known. Please connect again, then save it.",
+ "In Bibliothek sichern": "Save to Library",
+ "Sesam übernimmt Adresse, Benutzer, Port und die eingegebenen Zugangsdaten von {}. Name in der Bibliothek:": "Sesam takes over the address, user, port and the credentials you entered for {}. Name in the library:"
 }

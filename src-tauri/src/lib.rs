@@ -357,6 +357,7 @@ pub fn run() {
             save_bytes,
             certs_list,
             quick_register,
+            quick_save,
             read_key_file,
             creds_list,
             cred_test,

@@ -1464,7 +1464,21 @@ function closeCommand() {
   } else if (!$("session").hidden) runTool("Trennen") || runTool("Schliessen");
   else void import("@tauri-apps/api/window").then((w) => w.getCurrentWindow().close());
 }
-addEventListener("sesam:save-quick", (e) => quick.saveAs((e as CustomEvent<Connection>).detail));
+// Schnelle Verbindung in die Bibliothek: Name abfragen, Passwort bzw. Schlüssel kommen mit (Tab läuft weiter).
+addEventListener("sesam:save-quick", async (e) => {
+  const c = (e as CustomEvent<Connection>).detail;
+  const name = await askText("In Bibliothek sichern", `Sesam übernimmt Adresse, Benutzer, Port und die eingegebenen Zugangsdaten von ${c.address}. Name in der Bibliothek:`, "Sichern", c.address);
+  if (name === null) return;
+  try {
+    const saved = await api.quickSave(c.id, crypto.randomUUID(), name, filter.kind === "group" ? filter.name : "");
+    await reload();
+    selected = saved.id;
+    render();
+    dispatchEvent(new CustomEvent("sesam:quick-saved", { detail: c.id }));
+  } catch (err) {
+    tell("Nicht gesichert", String(err));
+  }
+});
 // Menübefehle gehen an alle Fenster; nur das aktive reagiert.
 listen<string>("cmd", (e) => document.hasFocus() && ((!detachedWindow && !settingsWindow) || e.payload === "settings" || (settingsWindow && e.payload === "close")) && command(e.payload));
 listen<string>("tool", (e) => document.hasFocus() && runTool(e.payload));

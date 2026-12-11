@@ -469,6 +469,24 @@ pub(crate) fn read_key_file(path: String) -> Result<String, String> {
 }
 
 pub(crate) static QUICK: Mutex<Vec<Connection>> = Mutex::new(Vec::new());
+
+/// Laufende schnelle Verbindung in die Bibliothek übernehmen, samt Passwort bzw. Schlüssel (vom Arbeitsspeicher in den
+/// Schlüsselbund bzw. Tresor). `id` ist die neue ID aus der Oberfläche; die schnelle Verbindung läuft unverändert weiter.
+#[tauri::command]
+pub(crate) fn quick_save(path: State<LibraryPath>, quick_id: String, id: String, name: String, group: String) -> Result<Connection, String> {
+    if id.trim().is_empty() || id.starts_with("quick-") {
+        return Err("Ungültige ID".into());
+    }
+    let mut c = QUICK.lock().unwrap().iter().find(|c| c.id == quick_id).cloned().ok_or("Diese schnelle Verbindung ist nicht mehr bekannt. Bitte neu verbinden und dann sichern.")?;
+    let password = vault::get(&quick_id, Kind::Password)?;
+    let key = vault::get(&quick_id, Kind::SshKey)?;
+    c.id = id;
+    c.name = if name.trim().is_empty() { c.address.clone() } else { name.trim().to_string() };
+    c.group = group.trim().to_string();
+    c.has_password = false;
+    c.has_key = false;
+    library_save(path, c, password, None, None, None, key)
+}
 pub(crate) const QUICK_MAX: usize = 20;
 
 /// Schnelle Verbindung anlegen (nichts wird gespeichert). Gibt die ID zurück.

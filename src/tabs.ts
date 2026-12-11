@@ -400,6 +400,12 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
   tab.ctx.setState("connecting");
   activate(tab);
   tab.handle = factories[kind](tab.ctx);
+  // Schnelle Verbindung: sichtbar «In Bibliothek sichern» (vorher nur im Kontextmenü des Tabs versteckt).
+  if (conn.id.startsWith("quick-")) {
+    const save = toolButton(ICON.save, "In Bibliothek sichern", () => dispatchEvent(new CustomEvent("sesam:save-quick", { detail: conn })), { text: true });
+    toolbar.prepend(save);
+    addEventListener("sesam:quick-saved", (e) => (e as CustomEvent<string>).detail === conn.id && save.remove());
+  }
   // «Abkoppeln» und «Minimieren» vor «Trennen» in jeder Werkzeugleiste (auch für das Menü «Sitzung»).
   // iPad: keine weiteren Fenster, also kein Abkoppeln.
   const extraBtns = isMobile ? [] : [toolButton(ICON.detach, detachedWindow ? "Andocken" : "Abkoppeln", () => detachTab(tab), { shortcut: detachedWindow ? "zurück ins Hauptfenster" : "eigenes Fenster", secondary: true })];

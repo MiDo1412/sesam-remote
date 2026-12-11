@@ -183,6 +183,7 @@ export const api = {
   credDelete: (id: string) => invoke<void>("cred_delete", { id }),
   credFromConnection: (id: string, credId: string, name: string) => invoke<Cred>("cred_from_connection", { id, credId, name }),
   readKeyFile: (path: string) => invoke<string>("read_key_file", { path }),
+  quickSave: (quickId: string, id: string, name: string, group: string) => invoke<Connection>("quick_save", { quickId, id, name, group }),
   quickRegister: (connection: Connection, password?: string, keyFile?: string) => invoke<string>("quick_register", { connection, password, keyFile }),
   shellOpen: (id: string, cols: number, rows: number, trust: string | null, onEvent: (e: ShellEvent) => void, slot = 0) => {
     const ch = new Channel<ShellEvent>();
