@@ -1810,5 +1810,10 @@
  "Shell-Gedächtnis durchsuchen …": "Search shell memory …",
  "verlauf ausgabe befehl suchen history erinnern": "history output command search remember",
  "Vorschlag: {}": "Suggestion: {}",
- "{} · {} · {}": "{} · {} · {}"
+ "{} · {} · {}": "{} · {} · {}",
+ "Zertifikat läuft in {} Tagen ab": "Certificate expires in {} days",
+ "noch {} Tage": "{} days left",
+ "Zertifikat abgelaufen": "Certificate expired",
+ "Zertifikat (443)": "Certificate (443)",
+ "abgelaufen": "expired"
 }

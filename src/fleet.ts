@@ -14,6 +14,7 @@ export interface Health {
   updates: number | null;
   failed: number | null;
   uptime: number | null;
+  certDays: number | null;
   attention: string[];
 }
 type Entry = { at: number; h?: Health; error?: string };
@@ -68,6 +69,7 @@ export function healthFacts(id: string): [string, string][] {
     ...(h.mem != null ? [["Speicher", `${h.mem} % belegt`] as [string, string]] : []),
     ...(h.updates != null ? [["Updates", h.updates ? `${h.updates} ausstehend` : "keine"] as [string, string]] : []),
     ...(days != null ? [["Läuft seit", days === 1 ? "1 Tag" : `${days} Tagen`] as [string, string]] : []),
+    ...(h.certDays != null ? [["Zertifikat (443)", h.certDays < 0 ? "abgelaufen" : `noch ${h.certDays} Tage`] as [string, string]] : []),
     ["Geprüft", when],
   ];
 }

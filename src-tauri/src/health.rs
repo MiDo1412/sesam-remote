@@ -14,6 +14,7 @@ df -P / 2>/dev/null | awk 'NR==2{sub("%","",$5); print "disk=" $5}'
 [ -x /usr/lib/update-notifier/apt-check ] && echo "updates=$(/usr/lib/update-notifier/apt-check 2>&1 | cut -d';' -f1)"
 command -v systemctl >/dev/null 2>&1 && echo "failed=$(systemctl --failed --no-legend --plain 2>/dev/null | grep -c .)"
 [ -r /proc/uptime ] && echo "uptime=$(cut -d' ' -f1 /proc/uptime)"
+if command -v openssl >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then e=$(echo | timeout 5 openssl s_client -connect 127.0.0.1:443 -servername "$(hostname -f 2>/dev/null || hostname)" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2); [ -n "$e" ] && echo "certend=$(date -d "$e" +%s 2>/dev/null)"; fi
 true"#;
 
 #[derive(Debug, Default, Serialize, PartialEq)]
@@ -30,11 +31,17 @@ pub struct Health {
     /// Ausgefallene systemd-Dienste.
     pub failed: Option<u32>,
     pub uptime: Option<u64>,
+    /// Tage bis zum Ablauf des TLS-Zertifikats auf Port 443 (negativ = abgelaufen); None = kein Webserver.
+    pub cert_days: Option<i64>,
     /// Was Aufmerksamkeit braucht, als kurze Sätze; leer = alles gut.
     pub attention: Vec<String>,
 }
 
 pub fn parse(text: &str) -> Health {
+    parse_at(text, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))
+}
+
+fn parse_at(text: &str, now: i64) -> Health {
     let mut h = Health::default();
     for line in text.lines() {
         let Some((k, v)) = line.split_once('=') else { continue };
@@ -48,6 +55,7 @@ pub fn parse(text: &str) -> Health {
             "reboot" => h.reboot = v == "1",
             "updates" => h.updates = v.parse().ok(),
             "failed" => h.failed = v.parse().ok(),
+            "certend" => h.cert_days = v.parse::<i64>().ok().filter(|t| *t > 0).map(|t| (t - now).div_euclid(86400)),
             "uptime" => h.uptime = v.parse::<f64>().ok().map(|s| s as u64),
             _ => {}
         }
@@ -72,6 +80,11 @@ fn attention(h: &Health) -> Vec<String> {
     {
         a.push(format!("Hohe Last ({l:.1} bei {c} Kernen)"));
     }
+    match h.cert_days {
+        Some(d) if d < 0 => a.push("Zertifikat abgelaufen".to_string()),
+        Some(d) if d < 14 => a.push(format!("Zertifikat läuft in {d} Tagen ab")),
+        _ => {}
+    }
     if let Some(m) = h.mem.filter(|m| *m >= 95) {
         a.push(format!("Arbeitsspeicher zu {m} % belegt"));
     }
@@ -86,6 +99,9 @@ mod tests {
         assert_eq!(h.os, "Ubuntu 26.04 LTS");
         assert_eq!((h.cpus, h.disk, h.updates, h.uptime), (Some(4), Some(93), Some(12), Some(12345)));
         assert_eq!(h.attention, ["Neustart nötig", "Platte zu 93 % voll", "Hohe Last (7.5 bei 4 Kernen)"]);
+        let c = super::parse_at("certend=1000000\n", 1000000 - 5 * 86400);
+        assert_eq!((c.cert_days, c.attention.as_slice()), (Some(5), ["Zertifikat läuft in 5 Tagen ab".to_string()].as_slice()));
+        assert_eq!(super::parse_at("certend=100\n", 100 + 86400).attention, ["Zertifikat abgelaufen"]);
         // macOS: nur ein Teil der Werte, nichts zu beanstanden
         let m = super::parse("os=Darwin 25.0.0\nload=1.2\ncpus=8\ndisk=40\n");
         assert!(m.attention.is_empty() && m.updates.is_none() && !m.reboot);
