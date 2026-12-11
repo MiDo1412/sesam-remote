@@ -932,7 +932,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     { value: "same", label: "Neue Verbindung zum gleichen Gerät …", icon: ICON.plus, separator: true },
     ...same.map((x) => ({ value: `merge:${x.id}`, label: `«${x.name}» hier übernehmen …`, icon: ICON.compare })),
     // Verknüpfungen auf dem Schreibtisch gibt es nur auf Computern.
-    ...(isMobile ? [] : usable.map(([view, icon, label], i) => ({ value: `lnk:${view}`, label, icon, section: i === 0 ? (isMac ? "Verknüpfung auf dem Schreibtisch" : "Verknüpfung auf dem Desktop") : undefined }))),
+    ...(isMobile || !usable.length ? [] : [{ value: "lnk", label: isMac ? "Verknüpfung auf dem Schreibtisch …" : "Verknüpfung auf dem Desktop …", icon: ICON.link }]),
     { value: "delete", label: "Löschen …", icon: ICON.trash, separator: true },
   ]);
   if (!v) return;
@@ -948,10 +948,14 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   if (cmd === "same") edit({ ...blank(), group: c.group, address: c.address, user: c.user, os: c.os, mac: c.mac }, true);
   if (cmd === "aid") firstAid(c, null);
   if (cmd === "unlock") unlock(c);
-  if (cmd === "lnk")
-    invoke<string>("create_shortcut", { id: c.id, view: arg })
+  if (cmd === "lnk") {
+    // Ein Eintrag im Hauptmenü, die Dienste erst danach: hält das Menü kurz genug für kleine Fenster.
+    const view = usable.length === 1 ? usable[0][0] : await openMenu(anchor, usable.map(([v, icon, label]) => ({ value: v!, label, icon })));
+    if (!view) return;
+    invoke<string>("create_shortcut", { id: c.id, view })
       .then((p) => tell("Verknüpfung erstellt", p))
       .catch((e) => tell("Verknüpfung nicht erstellt", String(e)));
+  }
 }
 
 /** Desktop auf einem Gerät mit nur SSH einschalten; danach Bibliothek neu laden und auf Wunsch gleich öffnen. */

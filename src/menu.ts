@@ -71,8 +71,10 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], opts: { checked
     ctxPoint = null;
     const a = pt ? new DOMRect(pt.x, pt.y, 0, 0) : anchor.getBoundingClientRect();
     const m = menu.getBoundingClientRect();
-    const below = innerHeight - a.bottom - 8 >= m.height || a.top < m.height + 8;
-    const top = below ? a.bottom + 4 : a.top - m.height - 4;
+    // Passt es weder darunter noch darüber, wird das Menü wie unter macOS ins Fenster geschoben (nie über den Rand).
+    const fitsBelow = innerHeight - a.bottom - 8 >= m.height;
+    const below = fitsBelow || a.top < m.height + 8;
+    const top = fitsBelow ? a.bottom + 4 : below ? Math.max(8, innerHeight - m.height - 8) : a.top - m.height - 4;
     const left = Math.max(8, Math.min(a.left, innerWidth - m.width - 8));
     menu.style.top = `${top}px`;
     menu.style.left = `${left}px`;
