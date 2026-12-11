@@ -64,6 +64,12 @@ body.phone #details button:not(.detail-close, .detail-edit) { min-height: 44px; 
 body.phone #details .detail-edit { position: absolute; top: calc(var(--sa-t) + var(--s-1)); right: calc(var(--sa-r) + 4px); height: var(--h-ctl); min-height: var(--h-ctl); padding: 0 var(--s-3); background: transparent; font-size: 15px; font-weight: 400; }
 body.phone #new { background: transparent; color: var(--accent); }
 body.phone #new svg { width: 22px; height: 22px; }
+/* Schnell und Neu: ein Paar in einer Glaskapsel wie die Leistenknöpfe von iOS 26, beide Symbole gleich gross
+   (vorher Blitz 16 px und Plus 22 px ohne gemeinsame Fläche: wirkte schief). */
+body.phone :is(.quick-btn, #new) { width: 44px; height: var(--h-md); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--elev-1), inset 0 0.5px 0 var(--glass-edge); color: var(--accent); }
+body.phone .quick-btn { border-radius: var(--r-ctl) 0 0 var(--r-ctl); margin-right: calc(-1 * var(--s-2)); padding-left: 4px; }
+body.phone #new { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; padding-right: 4px; }
+body.phone :is(.quick-btn, #new) svg { width: 20px; height: 20px; }
 
 /* Sitzung: oben Zurück, Tabs, Teilen; darunter die Werkzeuge über die ganze Breite (Titel steht im Tab) */
 body.phone .session-bar { gap: var(--s-1); padding: 0 var(--s-2); }

@@ -183,7 +183,7 @@ input[type=search]:focus-visible { background: var(--card) !important; box-shado
 .sheet-tabs button[aria-selected=true] { background: var(--card); color: var(--text); box-shadow: var(--elev-1); font-weight: 600; }
 
 /* ---------- Glas (Bedienebene): eine Rezeptur ---------- */
-.glass, .menu, .popover, .quality-pop, .scheme-pop, .reconnect-bar, .fs-bar, .conn-hint, .tab-pane.tab-desktop > .status:not(:empty) {
+.glass, .menu, .popover, .quality-pop, .scheme-pop, .reconnect-bar, .fs-bar, .conn-hint, .tab-pane:is(.tab-desktop, .tab-shell) > .status:not(:empty) {
   background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: var(--elev-2), inset 0 0.5px 0 var(--glass-edge); color: var(--text);
 }
@@ -535,10 +535,12 @@ body.compact.one-bar .tab { flex: 0 0 auto; min-width: 140px; max-width: 260px; 
 .status.sticky::after { content: "  ×"; opacity: 0.7; }
 .status:not(:empty) { animation: status-in 160ms ease-out; }
 @keyframes status-in { from { opacity: 0; } }
-.tab-pane.tab-shell .status { background: transparent; color: var(--term-fg, inherit); }
 .tab-pane.tab-files .status { background: var(--surface); box-shadow: 0 -1px 0 var(--line); }
 /* Desktop: Status schwebt über dem Bild (sonst verbindet Sesam mit einer zu kleinen Fläche) */
 .tab-pane.tab-desktop .status { position: absolute; left: 50%; bottom: var(--s-3); transform: translateX(-50%); max-width: calc(100% - 48px); padding: 6px var(--s-3); border-radius: min(var(--r-ctl), 15px); text-align: center; pointer-events: none; z-index: 5; }
+/* Shell: ebenso schwebend, rechts unten. Eine Statuszeile unter dem Terminal machte es eine Zeile kürzer: das löschte
+   die Markierung (xterm leert sie bei jeder Änderung der Zeilenzahl) und liess Text springen. */
+.tab-pane.tab-shell .status { position: absolute; right: var(--s-4); bottom: var(--s-3); max-width: calc(100% - 48px); padding: 6px var(--s-3); border-radius: min(var(--r-ctl), 15px); pointer-events: none; z-index: 5; }
 .reconnect-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: var(--s-3); padding: 6px 6px 6px 14px; border-radius: min(var(--r-ctl), 20px); font-size: 13px; white-space: nowrap; }
 .reconnect-bar button { --h-ctl: 28px; }
 /* Im Vollbild rutscht die Leiste «Getrennt» unter die eingeblendete Verbindungsleiste statt dahinter. */

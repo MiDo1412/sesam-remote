@@ -68,6 +68,41 @@ export function desktopTab(ctx: TabCtx): TabHandle {
   ctx.pane.prepend(wrap);
   // Frisches Canvas pro Sitzung, damit keine alten Ereignis-Handler übrig bleiben.
   const canvas = document.createElement("canvas");
+  // Zeigerbild vom Server in Pixeln der Gegenseite. Als CSS-Zeiger gilt 1 Bildpixel = 1 CSS-Pixel: auf Retina oder bei
+  // einem Windows mit 150–200 % war der Zeiger dadurch doppelt so gross und unscharf. Deshalb auf die angezeigte Grösse
+  // des Bildes umrechnen und in voller Bildschirmauflösung (image-set) liefern.
+  let lastCursor: { hx: number; hy: number; w: number; h: number; px: Uint8ClampedArray<ArrayBuffer> } | null = null;
+  const applyCursor = () => {
+    if (!lastCursor || !canvas.width || !canvas.clientWidth) return;
+    const { hx, hy, w, h, px } = lastCursor;
+    const k = canvas.clientWidth / canvas.width; // CSS-Pixel je Pixel der Gegenseite
+    const dpr = devicePixelRatio || 1;
+    const cw = Math.max(1, Math.min(128, Math.round(w * k))); // Browser zeigen Zeiger bis 128 CSS-Pixel
+    const ch = Math.max(1, Math.min(128, Math.round(h * k)));
+    const key = `${hx},${hy},${w},${h},${cw},${ch},${dpr},${cursorHash(px)}`;
+    // Gleiche Zeiger kommen immer wieder (Textcursor, Pfeil): Data-URL merken statt neu zu zeichnen.
+    let url = cursorCache.get(key);
+    if (url) cursorCache.delete(key);
+    else {
+      const src = document.createElement("canvas");
+      [src.width, src.height] = [w, h];
+      src.getContext("2d")!.putImageData(new ImageData(px, w, h), 0, 0);
+      const c2 = document.createElement("canvas");
+      [c2.width, c2.height] = [Math.round(cw * dpr), Math.round(ch * dpr)];
+      const g = c2.getContext("2d")!;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(src, 0, 0, c2.width, c2.height);
+      url = c2.toDataURL();
+      if (cursorCache.size >= 16) cursorCache.delete(cursorCache.keys().next().value!);
+    }
+    cursorCache.set(key, url); // zuletzt benutzt ans Ende (LRU)
+    const x = Math.min(cw - 1, Math.round((hx * cw) / w));
+    const y = Math.min(ch - 1, Math.round((hy * ch) / h));
+    // shortcut: ohne image-set (sehr alte WebViews) bliebe der Zeiger dpr-mal zu gross; WebView2, WKWebView und WebKitGTK können es.
+    canvas.style.cursor = `url(${url}) ${x} ${y}, default`;
+    canvas.style.cursor = `image-set(url(${url}) ${dpr}x) ${x} ${y}, default`;
+    if (!canvas.style.cursor.includes("image-set")) canvas.style.cursor = `-webkit-image-set(url(${url}) ${dpr}x) ${x} ${y}, default`;
+  };
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", "Entfernter Bildschirm");
   canvas.style.visibility = "hidden"; // bis zur ersten Bildgrösse, sonst eine leere schwarze Fläche
@@ -107,7 +142,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
     }, 300);
   };
 
-  const ro = new ResizeObserver(() => (layout(), requestSize()));
+  const ro = new ResizeObserver(() => (layout(), requestSize(), applyCursor()));
   ro.observe(wrap);
 
   const radios = [...ctx.toolbar.querySelectorAll<HTMLInputElement>(`[name=viewMode-${ctx.id}]`)];
@@ -640,23 +675,12 @@ export function desktopTab(ctx: TabCtx): TabHandle {
         const [hx, hy, w, h] = [v.getUint16(1), v.getUint16(3), v.getUint16(5), v.getUint16(7)];
         if (!w || !h) {
           // 0×0: unsichtbar; mit hx = 1 der Standardzeiger (RDP).
+          lastCursor = null;
           canvas.style.cursor = hx === 1 ? "default" : "none";
           break;
         }
-        // Gleiche Zeiger kommen immer wieder (Textcursor, Pfeil): Data-URL merken statt neu zu zeichnen.
-        const px = new Uint8ClampedArray(buf, o + 9, w * h * 4);
-        const key = `${hx},${hy},${w},${h},${cursorHash(px)}`;
-        let url = cursorCache.get(key);
-        if (url) cursorCache.delete(key);
-        else {
-          const c2 = document.createElement("canvas");
-          [c2.width, c2.height] = [w, h];
-          c2.getContext("2d")!.putImageData(new ImageData(px, w, h), 0, 0);
-          url = c2.toDataURL();
-          if (cursorCache.size >= 16) cursorCache.delete(cursorCache.keys().next().value!);
-        }
-        cursorCache.set(key, url); // zuletzt benutzt ans Ende (LRU)
-        canvas.style.cursor = `url(${url}) ${hx} ${hy}, default`;
+        lastCursor = { hx, hy, w, h, px: new Uint8ClampedArray(buf, o + 9, w * h * 4).slice() };
+        applyCursor();
         break;
       }
     }

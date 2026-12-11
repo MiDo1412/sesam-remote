@@ -326,7 +326,8 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
       void menu();
     }
   };
-  label.ondblclick = () => void renameTab(tab);
+  // Klick und gleich danach Ziehen zählt der Browser als Doppelklick: dann nicht umbenennen.
+  label.ondblclick = () => !dragging && Date.now() - draggedAt > 500 && void renameTab(tab);
   dragTab(tab);
   min.onclick = (e) => {
     e.stopPropagation();
@@ -1016,6 +1017,7 @@ function moveTab(tab: Tab, before: Tab | null, group: TabGroup | undefined) {
 }
 
 // ---------- Ziehen (Zeiger); Tastatur-Alternative ist das Kontextmenü ----------
+let draggedAt = 0; // Ende des letzten Ziehens (Doppelklick danach ist kein Umbenennen)
 let dragging: Tab | null = null;
 const dropTargets = new WeakMap<HTMLElement, (x: number) => { before: Tab | null; group: TabGroup | undefined }>();
 
@@ -1047,6 +1049,7 @@ function dragTab(tab: Tab) {
     if (!dragging) {
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
       dragging = tab;
+      draggedAt = Date.now();
       tab.tabEl.setPointerCapture(e.pointerId);
       tab.tabEl.classList.add("dragging");
     }
@@ -1066,6 +1069,7 @@ function dragTab(tab: Tab) {
     tab.tabEl.classList.remove("dragging");
     const d = target ? dropTargets.get(target)!(e.clientX) : null;
     dragging = null;
+    draggedAt = Date.now();
     if (zone && active) splitWith(split && inSplit(tab) ? (split.a === tab ? split.b : split.a) : active, tab, zone);
     else if (d) moveTab(tab, d.before, d.group);
     // Freie Fläche der Leiste: ans Ende, ohne Gruppe.

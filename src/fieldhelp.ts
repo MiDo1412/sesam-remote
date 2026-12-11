@@ -16,6 +16,9 @@ export function initFieldHelp(root: HTMLElement) {
     b.innerHTML = ICON.question;
     const name = label.firstChild?.textContent?.trim() ?? "";
     b.setAttribute("aria-label", `Hilfe zu ${name}`);
+    // Nicht in der Tab-Reihenfolge: Tab geht von Feld zu Feld. Die Hilfe liest der Bildschirmleser am Feld vor, F1 zeigt sie.
+    b.tabIndex = -1;
+    label.querySelector("input, select, textarea")?.setAttribute("aria-description", label.dataset.tip ?? "");
     const show = () => {
       if (open?.dataset.for === name) return;
       close();
@@ -55,6 +58,11 @@ addEventListener("pointerdown", (e) => {
   if (open && !(e.target as HTMLElement).closest(".tip-btn, .popover")) close();
 });
 addEventListener("keydown", (e) => {
+  // F1 im Feld: dessen Hilfe zeigen (der «?»-Knopf ist nicht mehr per Tab erreichbar).
+  if (e.key === "F1") {
+    const b = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-tip]")?.querySelector<HTMLButtonElement>(".tip-btn");
+    if (b) return void (e.preventDefault(), b.click());
+  }
   if (e.key === "Escape" && open) {
     e.stopPropagation();
     close();
