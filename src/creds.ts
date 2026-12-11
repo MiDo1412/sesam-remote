@@ -207,9 +207,9 @@ export function initCreds() {
   void initSync();
 }
 
-/** Abgleich über einen Ordner einrichten, auslösen, ausschalten (src-tauri/src/sync.rs). iPad/iPhone: noch nicht. */
+/** Abgleich über einen Ordner einrichten, auslösen, ausschalten (src-tauri/src/sync.rs). iPad/iPhone: Ordner aus «Dateien»
+ *  (etwa iCloud Drive), gemerkt als Lesezeichen. */
 async function initSync() {
-  if (isMobile) return void ($("sync-block").hidden = true);
   const state = $("sync-state");
   const show = async (msg = "") => {
     const folder = await invoke<string | null>("sync_status");
@@ -228,10 +228,11 @@ async function initSync() {
     }
   };
   $("sync-setup").onclick = async () => {
-    const folder = await openDialog({ directory: true, multiple: false });
+    const picked = isMobile ? await api.folderPick().catch((e) => (tell("Ordner nicht verfügbar", String(e)), null)) : null;
+    const folder = isMobile ? picked?.path : await openDialog({ directory: true, multiple: false });
     if (typeof folder !== "string") return;
     const password = await askPassword("Passwort für den Abgleich", "Auf allen Geräten dasselbe Passwort (mindestens 8 Zeichen). Ohne dieses Passwort lässt sich die Datei im Ordner nicht öffnen.", "Weiter");
-    if (password) await run(() => invoke<string>("sync_setup", { folder, password }));
+    if (password) await run(() => invoke<string>("sync_setup", { folder, password, bookmark: picked?.bookmark ?? null }));
   };
   $("sync-run").onclick = () => void run(async () => (await invoke<[string, boolean] | null>("sync_now"))?.[0] ?? "");
   $("sync-off").onclick = async () => {

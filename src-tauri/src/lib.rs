@@ -15,6 +15,8 @@ mod forward;
 mod unlock;
 mod assist;
 mod entra;
+#[cfg(target_os = "ios")]
+mod entra_ios;
 mod fido;
 mod health;
 mod memory;

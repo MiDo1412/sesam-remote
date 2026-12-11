@@ -83,9 +83,9 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | RDP-Ton | ✓ | ✓ | ✓ | ✓ |
 | RDP auf den Windows-Anmeldebildschirm (ohne NLA) | ✓ | ✓ | ✓ | ✓ |
 | Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA) | … geplant (CTAP2 über USB samt PIN) | ✓ Windows Hello und Sicherheitsschlüssel (webauthn.dll; mit echtem Server noch ungeprüft) | … geplant | ✗ kein freier Zugriff auf Sicherheitsschlüssel |
-| RDP mit Microsoft Entra ID (RDSAAD) | ✓ Anmeldefenster von Microsoft (mit echtem Entra-PC noch ungeprüft) | ✓ (ungeprüft) | ✓ (ungeprüft) | … geplant (kein zweites Fenster; braucht ASWebAuthenticationSession) |
+| RDP mit Microsoft Entra ID (RDSAAD) | ✓ Anmeldefenster von Microsoft (mit echtem Entra-PC noch ungeprüft) | ✓ (ungeprüft) | ✓ (ungeprüft) | ✓ Anmeldeseite als Blatt über der App (eigener WKWebView, ungeprüft; Passkeys im Blatt nicht, MFA per App/SMS ja) |
 | Arbeitsbereiche (Tabs mit Teilung sichern, Seitenleiste, Befehlspalette, sesam://workspace-Link) | ✓ + Dock-Menü | ✓ + Sprungliste | ✓ | ✓ (Link für Kurzbefehle) |
-| Abgleich nimmt Arbeitsbereiche mit | ✓ | ✓ | ✓ | … Abgleich auf iPad noch nicht gebaut (Ordnerzugriff) |
+| Abgleich nimmt Arbeitsbereiche mit | ✓ | ✓ | ✓ | ✓ Ordner aus «Dateien» (z. B. iCloud Drive) als Lesezeichen; Abgleich beim Start und beim Zurückkehren in die App (ungeprüft) |
 | Server-Zustand ohne Agent + Ordner «Braucht Aufmerksamkeit» | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
 | Befehl auf mehreren Servern mit Vergleich | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
 | Shell-Gedächtnis (verschlüsselt, durchsuchbar) | ✓ | ✓ | ✓ | ✓ (ungeprüft) |

@@ -592,6 +592,10 @@ fn sync_conf(path: &LibraryPath) -> PathBuf {
 
 fn sync_folder(path: &LibraryPath) -> Option<PathBuf> {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(sync_conf(path)).ok()?).ok()?;
+    // iPad/iPhone: Ordner aus «Dateien» nur über sein Lesezeichen erreichbar (Pfad und Zugriff können wechseln).
+    if let Some(b) = v.get("bookmark").and_then(|b| b.as_str()) {
+        return crate::folders::open(b).ok().map(|f| PathBuf::from(f.path));
+    }
     v.get("folder")?.as_str().map(PathBuf::from)
 }
 
@@ -603,12 +607,12 @@ pub(crate) fn sync_status(path: State<LibraryPath>) -> Option<String> {
 
 /// Abgleich einrichten (`folder` + `password`, gleich auf allen Geräten) und gleich abgleichen, oder mit `None` ausschalten.
 #[tauri::command]
-pub(crate) async fn sync_setup(path: State<'_, LibraryPath>, folder: Option<String>, password: Option<String>) -> Result<String, String> {
+pub(crate) async fn sync_setup(path: State<'_, LibraryPath>, folder: Option<String>, password: Option<String>, bookmark: Option<String>) -> Result<String, String> {
     let path = LibraryPath(path.0.clone());
-    tauri::async_runtime::spawn_blocking(move || sync_setup_blocking(&path, folder, password)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || sync_setup_blocking(&path, folder, password, bookmark)).await.map_err(|e| e.to_string())?
 }
 
-fn sync_setup_blocking(path: &LibraryPath, folder: Option<String>, password: Option<String>) -> Result<String, String> {
+fn sync_setup_blocking(path: &LibraryPath, folder: Option<String>, password: Option<String>, bookmark: Option<String>) -> Result<String, String> {
     let Some(folder) = folder else {
         let _ = std::fs::remove_file(sync_conf(path));
         let _ = std::fs::remove_file(path.0.with_file_name("sync-base.sesam"));
@@ -622,7 +626,7 @@ fn sync_setup_blocking(path: &LibraryPath, folder: Option<String>, password: Opt
     }
     let (msg, _) = sync_apply(path, std::path::Path::new(&folder), &password)?;
     vault::set(SYNC_VAULT, Kind::Password, &password)?;
-    std::fs::write(sync_conf(path), serde_json::json!({ "folder": folder }).to_string()).map_err(|e| e.to_string())?;
+    std::fs::write(sync_conf(path), serde_json::json!({ "folder": folder, "bookmark": bookmark }).to_string()).map_err(|e| e.to_string())?;
     Ok(msg)
 }
 

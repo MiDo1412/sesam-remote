@@ -1497,8 +1497,10 @@ const syncSoon = (ms = 8000) => {
     }
   }, ms);
 };
-if (!detachedWindow && !settingsWindow && !isMobile) {
+if (!detachedWindow && !settingsWindow) {
   syncSoon(1500);
+  // iPad/iPhone: beim Zurückkehren in den Vordergrund gleich abgleichen (im Hintergrund läuft nichts).
+  if (isMobile) document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncSoon(500));
   for (const ev of ["sesam:library-changed", "sesam:creds-changed"]) addEventListener(ev, () => syncSoon());
   setInterval(() => syncSoon(0), 5 * 60_000);
 }

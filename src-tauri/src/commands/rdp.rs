@@ -34,14 +34,7 @@ async fn entra_login(app: &AppHandle, url: url::Url) -> Result<String, String> {
         .inner_size(480.0, 680.0)
         .center()
         .on_navigation(move |u| {
-            if !u.as_str().starts_with(crate::entra::REDIRECT) {
-                return true;
-            }
-            let q: HashMap<String, String> = u.query_pairs().into_owned().collect();
-            let r = q.get("code").cloned().ok_or_else(|| match q.get("error_description") {
-                Some(d) => format!("Anmeldung mit Entra ID: {}", d.lines().next().unwrap_or(d)),
-                None => "Anmeldung abgebrochen.".into(),
-            });
+            let Some(r) = crate::entra::redirect_code(u) else { return true };
             if let Some(tx) = nav.lock().unwrap().take() {
                 let _ = tx.send(r);
             }
@@ -61,8 +54,16 @@ async fn entra_login(app: &AppHandle, url: url::Url) -> Result<String, String> {
     r
 }
 
-/// shortcut: iPad/iPhone haben keine weiteren Fenster; Anmeldung über ASWebAuthenticationSession nachrüsten.
-#[cfg(mobile)]
+/// iPad/iPhone: keine weiteren Fenster, die Anmeldeseite kommt als Blatt über die App (src/entra_ios.rs).
+#[cfg(target_os = "ios")]
+async fn entra_login(app: &AppHandle, url: url::Url) -> Result<String, String> {
+    let win = app.get_webview_window("main").ok_or("Hauptfenster fehlt")?;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    win.with_webview(move |w| unsafe { crate::entra_ios::present(w.inner() as *mut objc2::runtime::AnyObject, url.as_str(), tx) }).map_err(|e| e.to_string())?;
+    rx.await.unwrap_or_else(|_| Err("Anmeldung abgebrochen.".into()))
+}
+
+#[cfg(all(mobile, not(target_os = "ios")))]
 async fn entra_login(_: &AppHandle, _: url::Url) -> Result<String, String> {
     Err("Die Anmeldung mit Entra ID gibt es auf diesem Gerät noch nicht.".into())
 }

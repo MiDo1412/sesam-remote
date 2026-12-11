@@ -15,6 +15,18 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// Client-ID aus den Beispielen der Spezifikation ([MS-RDPBCGR] 4.11.4), wie bei anderen freien RDP-Clients.
 const CLIENT_ID: &str = "81ec77fa-8ec7-4901-bf69-f1130545991d";
 pub const REDIRECT: &str = "https://login.microsoftonline.com/common/oauth2/nativeclient";
+
+/// Weiterleitung nach der Anmeldung: `Some(code)` oder `Some(Fehler)`; `None` für jede andere Seite.
+pub fn redirect_code(u: &url::Url) -> Option<Result<String, String>> {
+    if !u.as_str().starts_with(REDIRECT) {
+        return None;
+    }
+    let q: std::collections::HashMap<String, String> = u.query_pairs().into_owned().collect();
+    Some(q.get("code").cloned().ok_or_else(|| match q.get("error_description") {
+        Some(d) => format!("Anmeldung mit Entra ID: {}", d.lines().next().unwrap_or(d)),
+        None => "Anmeldung abgebrochen.".into(),
+    }))
+}
 const AUTHORITY: &str = "https://login.microsoftonline.com/organizations/oauth2";
 
 /// Schlüssel und Token für einen Rechner; gilt bis kurz vor Ablauf des Tokens.
@@ -145,6 +157,14 @@ fn sign(key: &RsaPrivateKey, header: &Value, payload: &Value) -> Result<String, 
 mod tests {
     use super::*;
     use rsa::signature::Verifier;
+
+    #[test]
+    fn weiterleitung_lesen() {
+        let u = |s: &str| url::Url::parse(s).unwrap();
+        assert!(super::redirect_code(&u("https://login.microsoftonline.com/common/oauth2/authorize?x=1")).is_none());
+        assert_eq!(super::redirect_code(&u(&format!("{}?code=abc&state=s", super::REDIRECT))).unwrap().unwrap(), "abc");
+        assert!(super::redirect_code(&u(&format!("{}?error=access_denied&error_description=Nein%0Amehr", super::REDIRECT))).unwrap().unwrap_err().ends_with("Nein"));
+    }
 
     #[test]
     fn assertion_signatur_und_fingerabdruck() {

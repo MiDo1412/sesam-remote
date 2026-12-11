@@ -112,6 +112,8 @@ objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
 # Face ID/Touch ID vor dem Anzeigen gespeicherter Passwörter (src/auth.rs), schon im Baum
 block2 = "0.6"
+# Entra-Anmeldung als Blatt (src/entra_ios.rs): CGRect für WKWebView
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
 
 # Windows-Zwischenablage für RDP (Text, Bilder, Dateien)
 [target.'cfg(windows)'.dependencies]
