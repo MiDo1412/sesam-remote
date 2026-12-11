@@ -6,7 +6,7 @@ import { groupDot, groupMenu, initGroups, moveGroupBefore } from "./groups";
 import { shellTab } from "./shell";
 import { desktopTab } from "./desktop";
 import { filesTab } from "./files";
-import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
+import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
 import { ask, askPassword, askText, choose, tell } from "./ui";
 import { openImport } from "./importer";
 import { openHelp, topicFor, topics } from "./help";
@@ -959,7 +959,7 @@ sectionTabs.setAttribute("role", "tablist");
       n.hidden = true; // Titel steckt im Reiter
     } else if (sec && !n.matches(".actions, #editor-error")) n.dataset.sec = sec;
   }
-  form.querySelector("h2")!.after(sectionTabs);
+  document.getElementById("editor-nav")!.replaceWith(sectionTabs); // Reiter und «Option suchen» in einer Leiste
 }
 function showSection(name: string) {
   for (const b of sectionTabs.children) b.setAttribute("aria-selected", String((b as HTMLElement).dataset.sec === name));
@@ -1149,8 +1149,48 @@ function edit(c: Connection | null, asNew = false) {
   $("key-row").hidden = true;
   $("editor-delete").hidden = isNew;
   $("editor-error").textContent = "";
+  ($("editor-search") as HTMLInputElement).value = "";
+  findOption("");
+  markChanged();
   dlg.showModal();
 }
+
+const sections = [...form.querySelectorAll<HTMLElement>("h3.sec")];
+
+/** «Option suchen»: sucht über alle Reiter; zeigt die Treffer unter ihren Bereichstiteln, alles andere aus. */
+function findOption(q: string) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = form.querySelectorAll<HTMLElement>(":scope > label, :scope > .row, :scope > details, fieldset label, fieldset .row, fieldset details");
+  for (const el of items) el.classList.toggle("find-hide", !!words.length && !words.every((w) => (el.textContent ?? "").toLowerCase().includes(w)));
+  for (const fs of form.querySelectorAll<HTMLElement>("fieldset")) {
+    // Trifft der Titel des Dienstes, bleibt alles darin sichtbar.
+    const head = words.length && words.every((w) => (fs.querySelector("legend")?.textContent ?? "").toLowerCase().includes(w));
+    if (head) for (const el of fs.querySelectorAll(".find-hide")) el.classList.remove("find-hide");
+    fs.classList.toggle("find-hide", !!words.length && !head && !fs.querySelector("label:not(.find-hide), .row:not(.find-hide)"));
+  }
+  for (const h of sections) {
+    let any = false;
+    for (let el = h.nextElementSibling; el && !el.matches("h3.sec, .actions, #editor-error"); el = el.nextElementSibling)
+      any ||= !el.classList.contains("find-hide") && !(el as HTMLElement).hidden && !el.matches("datalist");
+    h.hidden = !words.length || !any;
+  }
+  form.classList.toggle("finding", !!words.length);
+  $("editor-nofind").hidden = !words.length || sections.some((h) => !h.hidden);
+}
+$("editor-search").addEventListener("input", (e) => findOption((e.target as HTMLInputElement).value));
+
+/** Grüner Punkt an Schaltern und Auswahlen, die vom Standard einer neuen Verbindung abweichen. */
+function markChanged() {
+  const base = blank() as unknown as Record<string, unknown>;
+  for (const el of form.querySelectorAll<HTMLElement>("label.option, .row")) {
+    const inp = el.querySelector<HTMLInputElement>("input[name]");
+    const k = inp?.name;
+    if (!inp || !k || !(k in base)) continue;
+    const v = inp.type === "checkbox" ? inp.checked !== !!base[k] : inp.type === "radio" ? (form.querySelector<HTMLInputElement>(`[name=${k}]:checked`)?.value ?? "") !== String(base[k] ?? "") : false;
+    el.classList.toggle("changed", v);
+  }
+}
+form.addEventListener("change", markChanged);
 
 /** Gespeicherte Passwörter, die beim Sichern entfernt werden (Feldname). */
 const clearing = new Set<string>();
@@ -1420,6 +1460,7 @@ const palette = initPalette(() => [
   { label: "Bibliothek anzeigen", keywords: "übersicht verbindungen", run: () => runTool("Bibliothek") },
   { label: "Vorheriger Tab", keywords: "sitzung wechseln", run: () => runTool("Vorheriger Tab") },
   { label: "Nächster Tab", keywords: "sitzung wechseln", run: () => runTool("Nächster Tab") },
+  { label: "Alle Tabs …", hint: keyLabel("Strg+Umschalt+A"), keywords: "sitzungen übersicht suchen wechseln", run: () => setTimeout(() => palette.open(tabCommands, "Tab suchen …")) },
   { label: "Vollbild", hint: "F11", keywords: "ansicht", run: () => runTool("Vollbild") },
   ...(isMobile ? [] : [{ label: "Sitzung in eigenem Fenster öffnen", keywords: "abkoppeln", run: () => runTool("Abkoppeln") }]),
   { label: "Sitzung ins Hauptfenster zurück", keywords: "andocken", run: () => runTool("Andocken") },
@@ -1448,7 +1489,8 @@ const palette = initPalette(() => [
     keywords: "verlauf kopieren einfügen",
     run: () => void api.clipWrite(t),
   })),
-]);
+], tabCommands);
+addEventListener("sesam:all-tabs", () => palette.open(tabCommands, "Tab suchen …"));
 initClipHistory();
 initFieldHelp(document.getElementById("editor-form")!);
 initFieldHelp(document.getElementById("quick-form")!);

@@ -237,6 +237,16 @@ export function sameHost(conn: Connection, kind: Kind, all: Connection[] = libra
   return all.find((c) => c.id !== conn.id && c.address.trim().toLowerCase() === host && can(c)) ?? null;
 }
 
+/** «Alle Tabs»: jede offene Sitzung, auch minimierte und eingeklappte, durchsuchbar. */
+export function tabCommands(): Command[] {
+  return tabs.map((t) => ({
+    label: tabTitle(t),
+    hint: [t.group?.name, t.minimized ? "minimiert" : t === active ? "aktiv" : "", t.state === "closed" ? "getrennt" : ""].filter(Boolean).join(" · ") || t.ctx.conn.address,
+    keywords: `${t.ctx.conn.name} ${t.ctx.conn.address} ${KIND_LABEL[t.kind]}`,
+    run: () => (showSession(), activate(t)),
+  }));
+}
+
 /** Befehlspalette: von der aktiven Sitzung zu den anderen Ansichten desselben Rechners. */
 export function jumpCommands(): Command[] {
   const t = active;
@@ -331,6 +341,7 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
   tabEl.onkeydown = (e) => {
     if (e.target !== tabEl) return;
     if (e.key === "Enter" || e.key === " ") activate(tab);
+    else if (e.key === "F2") (e.preventDefault(), renameTab(tab));
     else if (isMenuKey(e)) {
       e.preventDefault();
       void menu();
@@ -393,6 +404,12 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
       const sg = saved.groups[gn];
       tab.group = liveGroups().find((g) => g.name === gn) ?? makeGroup(gn, str(sg?.color), sg?.collapsed === true);
     }
+  }
+  // Zweiter Tab derselben Verbindung: beide rücken in eine Gruppe mit ihrem Namen (Tab-Leiste bleibt übersichtlich).
+  const sib = !tab.group && tabs.find((t) => t.ctx.conn.id === conn.id && !t.minimized);
+  if (sib) {
+    if (!sib.group) setGroup(sib, liveGroups().find((g) => g.name === conn.name) ?? makeGroup(conn.name, freeColor()));
+    tab.group = sib.group;
   }
   const after = tab.group ? lastIndex(tabs, (t) => t.group === tab.group) : -1;
   tabs.splice(after < 0 ? tabs.length : after + 1, 0, tab);
@@ -879,6 +896,9 @@ function layoutTabs() {
     want.push(t.tabEl);
   }
   const box = $("tabs");
+  const all = $("tabs-all");
+  all.hidden = tabs.length < 4;
+  if (!all.innerHTML) (all.innerHTML = ICON.search), (all.onclick = () => dispatchEvent(new Event("sesam:all-tabs")));
   // Mausrad scrollt die Tab-Leiste waagrecht (wie in Edge und Windows Terminal).
   box.onwheel ??= (e: WheelEvent) => {
     if (!e.deltaY || box.scrollWidth <= box.clientWidth) return;
@@ -961,12 +981,35 @@ async function groupMenu(g: TabGroup) {
   remember(...members());
 }
 
-async function renameTab(tab: Tab) {
-  const v = await askText("Tab umbenennen", "Leer lassen für den automatischen Namen.", "Umbenennen", tab.name);
-  if (v === null) return;
-  tab.name = v;
-  paintTab(tab);
-  remember(tab);
+/** Direkt im Tab umbenennen: Enter oder Wegklicken übernimmt, Esc bricht ab, leer = automatischer Name. */
+function renameTab(tab: Tab) {
+  const label = tab.tabEl.querySelector<HTMLElement>(".tab-label")!;
+  if (label.querySelector("input")) return;
+  const before = tabTitle(tab);
+  const input = Object.assign(document.createElement("input"), { className: "tab-rename", value: before, placeholder: tab.ctx.conn.name, spellcheck: false });
+  input.setAttribute("aria-label", "Tab umbenennen");
+  label.replaceChildren(input);
+  input.select();
+  let done = false;
+  const finish = (save: boolean) => {
+    if (done) return;
+    done = true;
+    const v = input.value.trim();
+    if (save && v !== before) {
+      tab.name = v;
+      remember(tab);
+    }
+    paintTab(tab);
+    if (document.activeElement === input || document.activeElement === document.body) tab.tabEl.focus();
+  };
+  input.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") finish(true);
+    else if (e.key === "Escape") finish(false);
+  };
+  input.onblur = () => finish(true);
+  // Klicks und Ziehen im Feld gehören dem Text, nicht dem Tab.
+  for (const ev of ["pointerdown", "click", "dblclick"] as const) input.addEventListener(ev, (e) => e.stopPropagation());
 }
 
 async function pickTabColor(tab: Tab) {
@@ -989,6 +1032,12 @@ async function pickTabIcon(tab: Tab) {
   remember(tab);
 }
 
+/** Nächste noch freie Gruppenfarbe (wie Edge): sonst sieht man nicht, welche Tabs dazugehören. */
+function freeColor() {
+  const used = new Set(liveGroups().map((x) => x.color));
+  return Object.keys(GROUP_COLORS).find((k) => k && !used.has(k)) ?? Object.keys(GROUP_COLORS).find(Boolean) ?? "";
+}
+
 async function addToGroup(tab: Tab) {
   const gs = liveGroups().filter((g) => g !== tab.group);
   const v = await openMenu(tab.tabEl, [
@@ -1000,9 +1049,7 @@ async function addToGroup(tab: Tab) {
   if (v === "new") {
     const name = await askText("Neue Gruppe", "Name der Tab-Gruppe. Danach wählst du die Farbe.", "Weiter");
     if (!name) return;
-    // Ohne gewählte Farbe die nächste freie nehmen (wie Edge): sonst sieht man nicht, welche Tabs dazugehören.
-    const used = new Set(liveGroups().map((x) => x.color));
-    const auto = Object.keys(GROUP_COLORS).find((k) => k && !used.has(k)) ?? Object.keys(GROUP_COLORS).find(Boolean) ?? "";
+    const auto = freeColor();
     g = liveGroups().find((x) => x.name === name) ?? makeGroup(name, (await colorMenu(tab.tabEl, auto)) ?? auto); // «Keine» bleibt möglich
   }
   if (g) setGroup(tab, g);

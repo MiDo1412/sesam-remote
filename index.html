@@ -79,6 +79,7 @@
       <header class="session-bar">
         <button id="session-back" type="button" class="plain" title="Zurück zur Bibliothek; Sitzungen laufen weiter">‹ Bibliothek</button>
         <div id="tabs" role="tablist" aria-label="Sitzungen"></div>
+        <button type="button" id="tabs-all" class="tool" title="Alle Tabs (Strg+Umschalt+A)" aria-label="Alle Tabs" hidden></button>
         <button type="button" id="split-btn" class="tool split-toggle" aria-pressed="false" title="Zweite Sitzung daneben zeigen" aria-label="Geteilte Ansicht"></button>
         <span class="split-btn term-btns"><button type="button" id="term-new" class="tool" title="Neues Terminal (Strg+T)" aria-label="Neues Terminal">+</button><button type="button" id="term-pick" class="tool" title="Terminal-Profil wählen" aria-label="Terminal-Profil wählen">▾</button></span>
       </header>
@@ -95,6 +96,11 @@
     <dialog id="editor" aria-labelledby="editor-title">
       <form id="editor-form" method="dialog" class="sheet">
         <h2 id="editor-title">Verbindung bearbeiten</h2>
+        <div class="sheet-find span">
+          <nav id="editor-nav" aria-label="Bereiche"></nav>
+          <input type="search" id="editor-search" placeholder="Option suchen" aria-label="Option suchen" autocomplete="off" />
+        </div>
+        <p id="editor-nofind" class="note span" role="status" hidden>Keine passende Option. Optionen von Diensten, die diese Verbindung nicht benutzt, erscheinen erst, wenn der Dienst eingeschaltet ist.</p>
 
         <h3 class="sec span">Allgemein</h3>
         <label data-tip="Frei wählbar, erscheint in der Bibliothek. Beispiel: «Büro-PC». Pflichtfeld.">Name<input name="name" required /></label>

@@ -368,20 +368,21 @@ export function shellTab(ctx: TabCtx): TabHandle {
       if (e.key === "Escape") (e.stopPropagation(), closePop());
     };
     document.body.append(pop);
-    const r = schemeBtn.getBoundingClientRect();
+    // Steht «Darstellung» im Menü «…», hängt das Fenster an «…».
+    const r = (schemeBtn.offsetParent ? schemeBtn : (ctx.toolbar.querySelector('[data-tool="Weitere Aktionen"]') ?? schemeBtn)).getBoundingClientRect();
     pop.style.top = `${r.bottom + 6}px`;
     pop.style.right = `${Math.max(8, innerWidth - r.right)}px`;
     addEventListener("pointerdown", outside, true);
     gallery.querySelector<HTMLElement>("[aria-checked=true]")?.focus();
-  });
+  }, { secondary: true });
   // Bildschirmtastatur: xterm-Eingabefeld plus Zusatztasten (Esc, Strg, Pfeile, F-Tasten).
   const snipBtn = toolButton(ICON.typeClipboard, "Textbausteine", () => void snippets(), { secondary: true });
   const kb = createKeyboard({ pane: ctx.pane, input: term.textarea!, press: (k, m) => term.input(termSequence(k, m, term.modes.applicationCursorKeysMode)) });
   ctx.toolbar.append(
-    toolButton(ICON.plus, "Neue Shell", () => ctx.openTab("shell", true), { shortcut: "Strg+Umschalt+T" }),
+    toolButton(ICON.plus, "Neue Shell", () => ctx.openTab("shell", true), { shortcut: "Strg+Umschalt+T", secondary: true }),
     toolSep(),
     toolButton(ICON.copy, "Kopieren", copy, { shortcut: "Strg+Umschalt+C" }),
-    toolButton(ICON.typeClipboard, "Einfügen", paste, { shortcut: "Strg+Umschalt+V" }),
+    toolButton(ICON.typeClipboard, "Einfügen", paste, { shortcut: "Strg+Umschalt+V", secondary: true }),
     toolButton(ICON.search, "Suchen", find, { shortcut: "Strg+Umschalt+F" }),
     broadcastBtn,
     snipBtn,

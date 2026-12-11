@@ -370,7 +370,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
 .sheet > label > :is(input, select, textarea), fieldset input, details.more input, #extra-creds input { font-weight: 400; color: var(--text); font-size: 13px; }
 .sheet small { font-weight: 400; color: var(--muted); }
 .sheet .note, .note { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0; }
-.sheet h3.sec { margin: 6px 0 -6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+/* Verbindungsblatt: Sprungleiste zu den Bereichen und «Option suchen» (bleibt beim Scrollen oben). */
+.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); margin: 0 calc(-1 * var(--s-5)); padding: var(--s-2) var(--s-5); background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.sheet-find .sheet-tabs { flex-shrink: 0; }
+#editor-search { flex: 1; min-width: 120px; max-width: 220px; margin-left: auto; }
+/* Beim Suchen: Treffer aller Reiter zeigen, Reiter selbst ruhen. */
+.sheet.finding .sheet-tabs { opacity: 0.4; pointer-events: none; }
+.find-hide { display: none !important; }
+.sheet :is(label.option.changed b, .row.changed > span:first-child)::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.sheet h3.sec { scroll-margin-top: 52px; margin: 6px 0 -6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .span, .sheet hr, .sheet .row { grid-column: 1 / -1; }
 .sheet hr { width: 100%; border: 0; height: 1px; background: var(--line); margin: 0; }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: center; font-weight: 600; }
@@ -440,7 +448,7 @@ fieldset.adv .adv-fields > :is(label.span, .span, label.option, .pair) { grid-co
 /* Blatt «Verbindung»: Reiter oben, Höhe nach Inhalt, Knopfleiste bleibt beim Scrollen sichtbar (gleiche Fläche) */
 #editor[open] { overflow: hidden; display: flex; }
 #editor-form { width: min(800px, calc(100vw - 48px)); max-height: calc(100vh - 48px); column-gap: var(--s-5); overflow-y: auto; align-content: start; }
-#editor-form .sec-hidden { display: none !important; }
+#editor-form:not(.finding) .sec-hidden { display: none !important; }
 #editor-form > .actions { position: sticky; bottom: calc(-1 * var(--s-5)); margin: var(--s-2) calc(-1 * var(--s-5)) calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5) var(--s-5); background: var(--card); z-index: 1; }
 #editor-delete[hidden] { display: inline-flex !important; visibility: hidden; }
 .thumb-mini { width: 56px; height: 34px; flex-shrink: 0; border-radius: var(--r-row); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); background: var(--fill) center / cover; }
@@ -521,11 +529,19 @@ dialog.palette { width: min(620px, calc(100vw - 48px)); margin-top: 12vh; overfl
 .session-bar h1 { margin: 0; font-size: 13px; }
 #session-back { flex-shrink: 0; padding: 0 var(--s-3); font-weight: 500; }
 #tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.tab { flex: 0 1 240px; min-width: 96px; max-width: 240px; display: flex; align-items: center; gap: 6px; height: var(--h-ctl); padding: 0 6px 0 var(--s-3); border-radius: var(--r-ctl); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: default; box-shadow: inset 0 -2px 0 var(--tab-color, transparent); transition: background-color var(--dur-s) var(--ease); }
+.tab { container-type: inline-size; flex: 0 1 240px; min-width: 40px; max-width: 240px; display: flex; align-items: center; gap: 6px; height: var(--h-ctl); padding: 0 6px 0 var(--s-3); border-radius: var(--r-ctl); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: default; box-shadow: inset 0 -2px 0 var(--tab-color, transparent); transition: background-color var(--dur-s) var(--ease); }
 .tab:hover { background: var(--fill); }
 .tab[aria-selected=true] { background: var(--card); color: var(--text); box-shadow: var(--elev-1), inset 0 -2px 0 var(--tab-color, transparent); }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tab-label { flex: 1; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Viele Tabs: bis aufs Symbol schrumpfen (Name im Tooltip und in «Alle Tabs»). */
+@container (max-width: 84px) {
+  .tab-label, .tab > .dot, .tab-close { display: none; }
+}
+.tab-rename {
+  width: 100%; min-width: 6em; font: inherit; color: inherit; padding: 1px 4px; margin: -2px 0;
+  border: 1px solid var(--accent); border-radius: 4px; background: var(--bg); outline: none;
+}
 .tab > :not(.tab-label) { flex-shrink: 0; }
 .tab:not([aria-selected=true]):not(:hover):not(:focus-within) .tab-close { display: none; }
 /* Ruhigere Tabs: Minimieren steht im Kontextmenü, nicht als zweiter Knopf in jedem Tab. */

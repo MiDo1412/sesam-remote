@@ -1670,5 +1670,13 @@
  "Sicherheitsschlüssel: ECDSA-Signatur nicht lesbar": "Security key: ECDSA signature unreadable",
  "Sicherheitsschlüssel: keine Signatur": "Security key: no signature",
  "Sicherheitsschlüssel: {}": "Security key: {}",
- "Verbindung unterbrochen": "Connection interrupted"
+ "Verbindung unterbrochen": "Connection interrupted",
+ "Alle Tabs": "All Tabs",
+ "Alle Tabs (Strg+Umschalt+A)": "All Tabs (Ctrl+Shift+A)",
+ "Alle Tabs …": "All Tabs…",
+ "Option suchen": "Search options",
+ "Strg+Umschalt+A": "Ctrl+Shift+A",
+ "Tab suchen …": "Search tabs…",
+ "sitzungen übersicht suchen wechseln": "sessions overview search switch",
+ "Keine passende Option. Optionen von Diensten, die diese Verbindung nicht benutzt, erscheinen erst, wenn der Dienst eingeschaltet ist.": "No matching option. Options for services this connection doesn't use only appear once the service is turned on."
 }

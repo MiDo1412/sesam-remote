@@ -24,7 +24,7 @@ export function score(cmd: Command, query: string): number {
   return s;
 }
 
-export function initPalette(commands: () => Command[]) {
+export function initPalette(commands: () => Command[], tabSource?: () => Command[]) {
   const dlg = document.createElement("dialog");
   dlg.className = "palette";
   dlg.setAttribute("aria-label", "Befehlspalette");
@@ -33,10 +33,11 @@ export function initPalette(commands: () => Command[]) {
   const input = dlg.querySelector("input")!;
   const list = dlg.querySelector("ul")!;
   let shown: Command[] = [];
+  let source = commands;
   let sel = 0;
   const draw = () => {
     const q = input.value.trim();
-    shown = commands()
+    shown = source()
       .map((c) => [c, score(c, q)] as const)
       .filter(([, s]) => s > 0)
       .sort((a, b) => b[1] - a[1])
@@ -78,8 +79,11 @@ export function initPalette(commands: () => Command[]) {
     }
   };
   dlg.onclick = (e) => e.target === dlg && dlg.close(); // Klick neben die Palette schliesst
-  const open = () => {
+  /** Ohne Angabe alle Befehle; sonst nur `only` (z. B. «Alle Tabs») mit eigenem Platzhalter. */
+  const open = (only?: () => Command[], placeholder = "Verbindung oder Befehl suchen …") => {
     if (document.querySelector("dialog[open]")) return;
+    source = only ?? commands;
+    input.placeholder = placeholder;
     input.value = "";
     sel = 0;
     draw();
@@ -87,10 +91,12 @@ export function initPalette(commands: () => Command[]) {
     input.focus();
   };
   addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "p") {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (k === "p" || (k === "a" && tabSource))) {
       if ((document.activeElement as HTMLElement | null)?.closest(".desktop")) return; // Desktop behält die Tastatur
       e.preventDefault();
-      open();
+      if (k === "a") open(tabSource!, "Tab suchen …");
+      else open();
     }
   });
   return { open };
