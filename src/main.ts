@@ -561,7 +561,7 @@ function renderRecent(on: boolean) {
     ...(box.hidden ? [] : [el("h2", { class: "lib-recent-title" }, "Zuletzt verwendet")]),
     ...(box.hidden ? [] : recent).map((c) => {
       const proto = desktopProtocol(c);
-      const b = el("button", { type: "button", class: "lib-recent-card", "aria-pressed": String(c.id === selected), title: `${c.name} · ${ago(c.lastUsed)}` }, thumbEl(c, proto ? proto.toUpperCase() : c.sshPort ? "Shell" : "FTP"), el("span", { class: "lib-recent-name" }, onlineDot(c), c.name));
+      const b = el("button", { type: "button", class: "lib-recent-card", "aria-pressed": String(c.id === selected), title: `${c.name} · ${ago(c.lastUsed)}` }, thumbEl(c, ""), el("span", { class: "lib-recent-text" }, el("span", { class: "lib-recent-name" }, onlineDot(c), c.name), el("span", { class: "lib-recent-sub" }, `${proto ? proto.toUpperCase() : c.sshPort ? "Shell" : "FTP"} · ${ago(c.lastUsed)}`)));
       b.onclick = () => pick(c);
       b.ondblclick = () => openPicked(c);
       b.oncontextmenu = (e) => (e.preventDefault(), cardMenu(b, c));

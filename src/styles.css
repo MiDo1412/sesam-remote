@@ -331,7 +331,7 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .grp-toggle svg { width: 12px; height: 12px; transition: transform var(--dur-s) var(--ease); }
 .grp-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
 .grp-toggle .count { margin-left: auto; font-weight: 400; }
-.lib-recent { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.lib-recent { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
 .lib-recent[hidden] { display: none; }
 .lib-recent-title { grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 .lib-recent-card { height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: var(--r-card); background: var(--card); box-shadow: var(--elev-1); overflow: hidden; text-align: left; font-weight: 600; font-size: 12px; }
@@ -339,6 +339,51 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .lib-recent-card .lib-recent-name { padding: var(--s-2) var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .lib-recent-card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
 @media (max-width: 760px) { .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Runde 17b: Liste wie eine Mac-Liste. Keine Kachel und keine Linien je Zeile, Zeilen mit runder Markierung,
+   Gruppen als ruhige Überschrift statt grauem Balken. Zellen tragen den Hintergrund, damit die Ecken rund bleiben. */
+.conn-table { background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.conn-table th { background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); padding: 8px var(--s-3); }
+/* Der Name bekommt den Platz: Adresse und Gruppe fest, der Rest für den Namen. */
+.conn-table th[data-key=address] { width: 23%; }
+.conn-table th[data-key=group] { width: 18%; }
+.conn-table .svc-col { width: 84px; }
+.conn-table .date-col { width: 140px; }
+.conn-table .act-col { width: 100px; }
+/* Schmale Liste (Details offen, kleines Fenster): Dienste-Spalte und überzählige «Zuletzt»-Kacheln weglassen. */
+.list { container-type: inline-size; }
+@container (max-width: 780px) {
+  .conn-table :is(th, td):nth-child(3) { width: 0; padding-inline: 0; font-size: 0; }
+  .conn-table :is(th, td):nth-child(3) > * { display: none; }
+  .conn-table .date-col { width: 120px; }
+  .lib-recent-card:nth-of-type(n+4) { display: none; }
+  .lib-recent { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 560px) {
+  .lib-recent-card:nth-of-type(n+3) { display: none; }
+  .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.conn-table td { border-top: 0; padding: 9px var(--s-3); }
+.conn-table tbody tr:hover, .conn-table tbody tr[aria-selected=true] { background: none; }
+.conn-table tbody tr:hover td { background: var(--fill); }
+.conn-table tbody tr[aria-selected=true] td { background: var(--accent); color: var(--on-accent); }
+.conn-table tbody td:first-child { border-radius: var(--r-row) 0 0 var(--r-row); }
+.conn-table tbody td:last-child { border-radius: 0 var(--r-row) var(--r-row) 0; }
+.conn-table td:nth-child(2) { color: var(--muted); }
+.conn-table tr[aria-selected=true] td:nth-child(2), .conn-table tr[aria-selected=true] .row-os { color: inherit; }
+.conn-table .row-os { width: 26px; height: 26px; margin-right: 10px; border-radius: 7px; background: var(--fill); }
+.grp-row th { background: none; box-shadow: none; padding: var(--s-4) 0 var(--s-1); }
+.grp-row:first-child th { padding-top: var(--s-2); }
+.grp-toggle { --h-ctl: 26px; padding: 0 var(--s-2); border-radius: var(--r-row); font-size: 13px; font-weight: 700; color: var(--text); }
+.grp-toggle .count { color: var(--muted); font-weight: 500; }
+/* «Zuletzt verwendet»: kompakte Kacheln mit kleinem Bild, Art und Zeit statt grosser grauer Vorschauflächen. */
+.lib-recent-card { flex-direction: row; align-items: center; gap: var(--s-3); padding: var(--s-2); border-radius: var(--r-card); }
+.lib-recent-card:hover:not(:disabled) { background: var(--card); box-shadow: var(--elev-2); }
+.lib-recent-card .thumb { flex: none; width: 44px; height: 44px; aspect-ratio: auto; border-radius: 10px; }
+.lib-recent-card .thumb .badge { display: none; }
+.lib-recent-card .thumb-os svg { width: 22px; height: 22px; }
+.lib-recent-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lib-recent-card .lib-recent-name { padding: 0; font-size: 13px; }
+.lib-recent-sub { font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .svc-icon { display: inline-flex; margin-right: 6px; vertical-align: -3px; color: var(--muted); }
 .conn-table tr[aria-selected=true] .svc-icon { color: inherit; }
 /* Aktive Sitzungen */
@@ -372,7 +417,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
 .sheet small { font-weight: 400; color: var(--muted); }
 .sheet .note, .note { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0; }
 /* Verbindungsblatt: Sprungleiste zu den Bereichen und «Option suchen» (bleibt beim Scrollen oben). */
-.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); margin: 0 calc(-1 * var(--s-5)); padding: var(--s-2) var(--s-5); background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); margin: 0 calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5); background: var(--card); box-shadow: 0 1px 0 var(--line); }
 .sheet-find .sheet-tabs { flex-shrink: 0; }
 #editor-search { flex: 1; min-width: 120px; max-width: 220px; margin-left: auto; }
 /* Beim Suchen: Treffer aller Reiter zeigen, Reiter selbst ruhen. */
@@ -1003,3 +1048,4 @@ dialog.multi .multi-results:empty { display: none; }
 dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
 dialog.multi .multi-hint { flex: 1; margin: 0; }
 dialog.recall .multi-group summary::before { display: none; }
+.conn-table tr[aria-selected=true] .door { color: var(--on-accent); }
