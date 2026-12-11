@@ -309,7 +309,7 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .conn-table tbody tr:hover { background: var(--fill); }
 .conn-table tbody tr[aria-selected=true] { background: var(--accent); color: var(--on-accent); }
 .conn-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.conn-table tbody tr[aria-selected=true]:focus-visible { outline-color: var(--on-accent); outline-offset: -3px; }
+.conn-table tbody tr[aria-selected=true]:focus-visible { outline-color: var(--accent); outline-offset: -2px; }
 .conn-table .svc-col { width: 104px; }
 .conn-table .date-col { width: 160px; font-variant-numeric: tabular-nums; }
 /* Runde 17: ruhige Liste. Systemlogo statt Farbfläche, Türen erst beim Überfahren, Auswahl oder Tastaturfokus. */
@@ -349,7 +349,10 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .conn-table th[data-key=group] { width: 18%; }
 .conn-table .svc-col { width: 84px; }
 .conn-table .date-col { width: 140px; }
-.conn-table .act-col { width: 100px; }
+/* Türen in festen Plätzen (Desktop, Shell, Dateien, Favorit): gleiche Dienste stehen in jeder Zeile untereinander. */
+.conn-table .act-col { width: 152px; padding-inline: var(--s-2); }
+.conn-table .row-doors { display: inline-grid; grid-template-columns: repeat(3, 30px) 40px; gap: 2px; }
+.row-doors .door-desktop { grid-column: 1; } .row-doors .door-shell { grid-column: 2; } .row-doors .door-files { grid-column: 3; } .row-doors .fav { grid-column: 4; justify-self: end; }
 /* Schmale Liste (Details offen, kleines Fenster): Dienste-Spalte und überzählige «Zuletzt»-Kacheln weglassen. */
 .list { container-type: inline-size; }
 @container (max-width: 780px) {
@@ -363,14 +366,16 @@ body.no-sidebar main { margin-left: var(--s-2); }
   .lib-recent-card:nth-of-type(n+3) { display: none; }
   .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.conn-table td { border-top: 0; padding: 9px var(--s-3); }
+.conn-table td { border-top: 0; padding: 11px var(--s-3); }
+/* Luft zwischen den Zeilen: Überfahren und Auswahl sind getrennte runde Flächen (Mike: «zu eng»). */
+.conn-table { border-spacing: 0 3px; }
 .conn-table tbody tr:hover, .conn-table tbody tr[aria-selected=true] { background: none; }
 .conn-table tbody tr:hover td { background: var(--fill); }
-.conn-table tbody tr[aria-selected=true] td { background: var(--accent); color: var(--on-accent); }
+.conn-table tbody tr[aria-selected=true] td { background: var(--select); color: var(--text); }
 .conn-table tbody td:first-child { border-radius: var(--r-row) 0 0 var(--r-row); }
 .conn-table tbody td:last-child { border-radius: 0 var(--r-row) var(--r-row) 0; }
 .conn-table td:nth-child(2) { color: var(--muted); }
-.conn-table tr[aria-selected=true] td:nth-child(2), .conn-table tr[aria-selected=true] .row-os { color: inherit; }
+.conn-table tr[aria-selected=true] .row-os { color: var(--accent); background: var(--card); }
 .conn-table .row-os { width: 26px; height: 26px; margin-right: 10px; border-radius: 7px; background: var(--fill); }
 .grp-row th { background: none; box-shadow: none; padding: var(--s-4) 0 var(--s-1); }
 .grp-row:first-child th { padding-top: var(--s-2); }
@@ -1056,4 +1061,4 @@ dialog.multi .multi-results:empty { display: none; }
 dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
 dialog.multi .multi-hint { flex: 1; margin: 0; }
 dialog.recall .multi-group summary::before { display: none; }
-.conn-table tr[aria-selected=true] .door { color: var(--on-accent); }
+

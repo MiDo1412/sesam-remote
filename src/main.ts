@@ -537,7 +537,7 @@ function doorButtons(c: Connection) {
   )
     .filter(([, , , on]) => on)
     .map(([view, icon, label]) => {
-      const b = el("button", { type: "button", class: `door${view === mainView(c) ? " default" : ""}`, title: `${label} öffnen${view === mainView(c) ? ` (${isMobile ? "Doppeltippen" : "Doppelklick"})` : ""}`, "aria-label": `${label} von ${c.name} öffnen` });
+      const b = el("button", { type: "button", class: `door door-${view}${view === mainView(c) ? " default" : ""}`, title: `${label} öffnen${view === mainView(c) ? ` (${isMobile ? "Doppeltippen" : "Doppelklick"})` : ""}`, "aria-label": `${label} von ${c.name} öffnen` });
       b.innerHTML = icon;
       b.onclick = (e) => (e.stopPropagation(), open(c, view));
       b.ondblclick = (e) => e.stopPropagation();
