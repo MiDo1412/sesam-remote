@@ -98,6 +98,7 @@ pub(crate) async fn rdp_open(
         kdc: kdc::kdc_url(&c.rdp_kdc)?,
         no_ntlm: c.rdp_no_ntlm,
         login_screen: c.rdp_login_screen,
+        webauthn: None,
         gateway,
         mic: None,
     };
@@ -110,6 +111,9 @@ pub(crate) async fn rdp_open(
     }
     if c.rdp_microphone {
         target.mic = Some(tx.clone());
+    }
+    if c.rdp_webauthn {
+        target.webauthn = Some(tx.clone());
     }
     let seen: rdp::SeenCert = Default::default();
     let on_event = relay::Relay::new(on_event);

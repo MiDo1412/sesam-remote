@@ -35,6 +35,7 @@ export interface Connection {
   /** RDP nur mit Kerberos. */
   rdpNoNtlm: boolean;
   rdpLoginScreen?: boolean;
+  rdpWebauthn?: boolean;
   /** KDC oder KDC-Proxy-URL; leer = per DNS. */
   rdpKdc: string;
   /** RD-Gateway host[:port]; leer = direkt. */

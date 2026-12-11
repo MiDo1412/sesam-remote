@@ -58,6 +58,8 @@ pub struct Target {
     pub no_ntlm: bool,
     /// Ohne NLA (nur TLS): Windows zeigt seinen Anmeldebildschirm, z. B. für Windows Hello, Smartcard oder anderen Benutzer.
     pub login_screen: bool,
+    /// Passkeys weiterreichen: Eingaben der Sitzung, über die die Antworten des WebAuthn-Kanals gehen.
+    pub webauthn: Option<UnboundedSender<Input>>,
     /// Über ein RD-Gateway verbinden.
     pub gateway: Option<Gateway>,
     /// Mikrofon weitergeben: Eingaben der Sitzung, über die der Mikrofon-Kanal sendet.
@@ -366,6 +368,30 @@ fn device_scale(scale: u32) -> u32 {
     }
 }
 
+/// Passkeys über RDP (MS-RDPEWA): Windows meldet sich auf dem Remotecomputer mit Windows Hello oder dem
+/// Sicherheitsschlüssel hier an (wie mstsc). Windows öffnet den Kanal je Anfrage neu, darum ein Listener.
+#[cfg(windows)]
+fn webauthn_channel(d: ironrdp_dvc::DrdynvcClient, tx: UnboundedSender<Input>) -> ironrdp_dvc::DrdynvcClient {
+    use ironrdp_rdpewa::{RdpewaClient, RdpewaClientListener};
+    use ironrdp_rdpewa_native::{WindowsRdpewaBackend, WindowsRdpewaSessionState};
+    let state = Arc::new(WindowsRdpewaSessionState::default());
+    d.with_listener(RdpewaClientListener::new(move || {
+        let hwnd = unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() }.0 as isize;
+        let tx = tx.clone();
+        RdpewaClient::new(Box::new(WindowsRdpewaBackend::new_with_session_state(hwnd, state.clone()))).with_write_callback(move |_, msgs| {
+            let _ = tx.send(Input::Dvc(msgs));
+            Ok(())
+        })
+    }))
+}
+
+/// shortcut: Mac/Linux reichen noch keine Passkeys weiter (bräuchte CTAP2 samt PIN-Protokoll über USB), nachrüsten
+/// mit src/fido.rs, sobald Windows im Alltag bestätigt ist.
+#[cfg(not(windows))]
+fn webauthn_channel(d: ironrdp_dvc::DrdynvcClient, _: UnboundedSender<Input>) -> ironrdp_dvc::DrdynvcClient {
+    d
+}
+
 fn connector_config(t: &Target) -> ironrdp_connector::Config {
     use ironrdp_pdu::rdp::capability_sets::{MajorPlatformType, client_codecs_capabilities};
     ironrdp_connector::Config {
@@ -600,6 +626,9 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
         .with_dynamic_channel(GraphicsPipelineClient::new(Box::new(NoGfxCallbacks), crate::h264::decoder()));
     if let Some(tx) = &t.mic {
         drdynvc = drdynvc.with_dynamic_channel(crate::rdpmic::client(tx.clone()));
+    }
+    if let Some(tx) = &t.webauthn {
+        drdynvc = webauthn_channel(drdynvc, tx.clone());
     }
     if t.audio {
         // Neuere Server nehmen den dynamischen Kanal, ältere den statischen; je ein eigener Ausgang.
@@ -1567,7 +1596,7 @@ mod tests {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false,
+            login_screen: false, webauthn: None,
             gateway: None,
             mic: None,
         };
@@ -1679,7 +1708,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false,
+            login_screen: false, webauthn: None,
             gateway: None,
             mic: None,
         };
@@ -1821,7 +1850,7 @@ mod probe {
         let t = Target {
             host: host.into(), server_name: host.into(), port: port.parse().unwrap(), user, domain, password: pw,
             expected_cert: std::env::var("SESAM_RDP_TRUST").ok().or_else(|| pins.get(&addr).cloned()), skip_cert_check: false, width: 1024, height: 768, scale: 100,
-            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, gateway: None, mic: None,
+            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, webauthn: None, gateway: None, mic: None,
         };
         println!("Ergebnis: {:?}", check_login(t, Default::default()).await);
     }
@@ -1848,7 +1877,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false,
+            login_screen: false, webauthn: None,
             gateway: None,
             mic: None,
         };

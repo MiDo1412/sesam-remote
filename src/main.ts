@@ -1001,6 +1001,7 @@ const blank = (): Connection => ({
   persistShell: "",
   rdpNoNtlm: false,
   rdpLoginScreen: false,
+  rdpWebauthn: true,
   rdpKdc: "",
   rdpGateway: "",
   rdpGatewayUser: "",
@@ -1119,6 +1120,7 @@ function edit(c: Connection | null, asNew = false) {
   showSection("Allgemein");
   f.rdpNoNtlm.checked = editing.rdpNoNtlm;
   f.rdpLoginScreen.checked = !!editing.rdpLoginScreen;
+  f.rdpWebauthn.checked = editing.rdpWebauthn !== false;
   f.rdpKdc.value = editing.rdpKdc;
   f.rdpGateway.value = editing.rdpGateway;
   f.rdpGatewayUser.value = editing.rdpGatewayUser;
@@ -1306,6 +1308,7 @@ form.onsubmit = async (ev) => {
     customThumb: pendingThumb ? true : clearThumb ? false : editing.customThumb,
     rdpNoNtlm: fd.get("rdpNoNtlm") !== null,
     rdpLoginScreen: fd.get("rdpLoginScreen") !== null,
+    rdpWebauthn: fd.get("rdpWebauthn") !== null,
     rdpKdc: s("rdpKdc"),
     rdpGateway: s("rdpGateway"),
     rdpGatewayUser: s("rdpGatewayUser"),

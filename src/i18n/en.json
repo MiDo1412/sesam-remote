@@ -1678,5 +1678,7 @@
  "Strg+Umschalt+A": "Ctrl+Shift+A",
  "Tab suchen …": "Search tabs…",
  "sitzungen übersicht suchen wechseln": "sessions overview search switch",
- "Keine passende Option. Optionen von Diensten, die diese Verbindung nicht benutzt, erscheinen erst, wenn der Dienst eingeschaltet ist.": "No matching option. Options for services this connection doesn't use only appear once the service is turned on."
+ "Keine passende Option. Optionen von Diensten, die diese Verbindung nicht benutzt, erscheinen erst, wenn der Dienst eingeschaltet ist.": "No matching option. Options for services this connection doesn't use only appear once the service is turned on.",
+ "Passkeys und Sicherheitsschlüssel weiterreichen": "Pass through passkeys and security keys",
+ "Anmeldungen auf dem Remotecomputer (Browser, Apps, Microsoft-Konto) benutzen Windows Hello oder den Sicherheitsschlüssel an diesem Gerät. Zurzeit nur, wenn Sesam unter Windows läuft.": "Sign-ins on the remote computer (browser, apps, Microsoft account) use Windows Hello or the security key on this device. Currently only when Sesam runs on Windows."
 }

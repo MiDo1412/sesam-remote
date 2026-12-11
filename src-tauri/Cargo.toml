@@ -117,6 +117,9 @@ ironrdp-cliprdr-native = "0.9"
 windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_Networking_WindowsWebServices", "Win32_System_Com", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_System_WinRT", "Security_Credentials_UI", "Foundation"] }
 # Windows Hello (src/auth.rs): Ergebnis der WinRT-Abfrage; schon im Baum über windows
 windows-future = "0.3"
+# Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA, Kanal «WebAuthN_Channel»): Windows Hello bzw. webauthn.dll
+ironrdp-rdpewa = "0.3"
+ironrdp-rdpewa-native = "0.3"
 
 # SF Symbols (src/sfsymbol.rs) und Tastatur-Tap; dieselben Pakete und Versionen, die Tauri schon mitbringt
 [target.'cfg(target_os = "macos")'.dependencies]
