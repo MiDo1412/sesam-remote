@@ -84,6 +84,12 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | RDP auf den Windows-Anmeldebildschirm (ohne NLA) | ✓ | ✓ | ✓ | ✓ |
 | Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA) | … geplant (CTAP2 über USB samt PIN) | ✓ Windows Hello und Sicherheitsschlüssel (webauthn.dll; mit echtem Server noch ungeprüft) | … geplant | ✗ kein freier Zugriff auf Sicherheitsschlüssel |
 | RDP mit Microsoft Entra ID (RDSAAD) | ✓ Anmeldefenster von Microsoft (mit echtem Entra-PC noch ungeprüft) | ✓ (ungeprüft) | ✓ (ungeprüft) | … geplant (kein zweites Fenster; braucht ASWebAuthenticationSession) |
+| Arbeitsbereiche (Tabs mit Teilung sichern, Seitenleiste, Befehlspalette, sesam://workspace-Link) | ✓ + Dock-Menü | ✓ + Sprungliste | ✓ | ✓ (Link für Kurzbefehle) |
+| Abgleich nimmt Arbeitsbereiche mit | ✓ | ✓ | ✓ | … Abgleich auf iPad noch nicht gebaut (Ordnerzugriff) |
+| Server-Zustand ohne Agent + Ordner «Braucht Aufmerksamkeit» | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
+| Befehl auf mehreren Servern mit Vergleich | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
+| Shell-Gedächtnis (verschlüsselt, durchsuchbar) | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
+| «Erklären» mit eigenem Claude-Schlüssel | ✓ | ✓ | ✓ | ✓ (ungeprüft) |
 | SSH mit FIDO2-Sicherheitsschlüssel (`ed25519-sk`, `ecdsa-sk`) | ✓ USB (Sesam fragt PIN, Hinweis zum Berühren; ungeprüft mit echtem Schlüssel) | ✓ über Windows (webauthn.dll, eigenes Systemfenster; ungeprüft mit echtem Schlüssel) | ✓ USB (braucht Zugriff auf hidraw, udev-Regel wie bei libfido2) | ✗ Apps haben keinen USB-HID-Zugang; über den SSH-Agenten eines anderen Geräts nicht möglich |
 
 ## iPad: Grenzen von iPadOS
