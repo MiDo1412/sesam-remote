@@ -1002,6 +1002,7 @@ const blank = (): Connection => ({
   rdpNoNtlm: false,
   rdpLoginScreen: false,
   rdpWebauthn: true,
+  rdpEntra: false,
   rdpKdc: "",
   rdpGateway: "",
   rdpGatewayUser: "",
@@ -1121,6 +1122,7 @@ function edit(c: Connection | null, asNew = false) {
   f.rdpNoNtlm.checked = editing.rdpNoNtlm;
   f.rdpLoginScreen.checked = !!editing.rdpLoginScreen;
   f.rdpWebauthn.checked = editing.rdpWebauthn !== false;
+  f.rdpEntra.checked = !!editing.rdpEntra;
   f.rdpKdc.value = editing.rdpKdc;
   f.rdpGateway.value = editing.rdpGateway;
   f.rdpGatewayUser.value = editing.rdpGatewayUser;
@@ -1309,6 +1311,7 @@ form.onsubmit = async (ev) => {
     rdpNoNtlm: fd.get("rdpNoNtlm") !== null,
     rdpLoginScreen: fd.get("rdpLoginScreen") !== null,
     rdpWebauthn: fd.get("rdpWebauthn") !== null,
+    rdpEntra: fd.get("rdpEntra") !== null,
     rdpKdc: s("rdpKdc"),
     rdpGateway: s("rdpGateway"),
     rdpGatewayUser: s("rdpGatewayUser"),

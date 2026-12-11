@@ -4,6 +4,69 @@ use crate::*;
 
 // ---------- RDP ----------
 
+/// Entra-Tokens je Rechner, solange gültig: erneutes Verbinden fragt nicht jedes Mal nach der Anmeldung.
+static ENTRA: std::sync::LazyLock<Mutex<HashMap<String, Arc<crate::entra::Ticket>>>> = std::sync::LazyLock::new(Default::default);
+
+async fn entra_ticket(app: &AppHandle, host: &str) -> Result<Arc<crate::entra::Ticket>, String> {
+    let key = host.trim().to_lowercase();
+    if let Some(t) = ENTRA.lock().unwrap().get(&key).filter(|t| t.expires > std::time::Instant::now()) {
+        return Ok(t.clone());
+    }
+    let (verifier, challenge) = crate::entra::pkce()?;
+    let url = crate::entra::authorize_url(host, &challenge)?;
+    let pop = tokio::task::spawn_blocking(crate::entra::Pop::new).await.map_err(|e| e.to_string())??;
+    let code = entra_login(app, url).await?;
+    let t = Arc::new(crate::entra::redeem(host, &code, &verifier, pop).await?);
+    ENTRA.lock().unwrap().insert(key, t.clone());
+    Ok(t)
+}
+
+/// Anmeldefenster von Microsoft (MFA, Passkey, Authenticator wie im Browser); liefert den Code aus der Weiterleitung.
+#[cfg(desktop)]
+async fn entra_login(app: &AppHandle, url: url::Url) -> Result<String, String> {
+    type Reply = tokio::sync::oneshot::Sender<Result<String, String>>;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx: Arc<Mutex<Option<Reply>>> = Arc::new(Mutex::new(Some(tx)));
+    let nav = tx.clone();
+    let label = format!("entra-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default());
+    let win = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::External(url))
+        .title("Mit Microsoft anmelden")
+        .inner_size(480.0, 680.0)
+        .center()
+        .on_navigation(move |u| {
+            if !u.as_str().starts_with(crate::entra::REDIRECT) {
+                return true;
+            }
+            let q: HashMap<String, String> = u.query_pairs().into_owned().collect();
+            let r = q.get("code").cloned().ok_or_else(|| match q.get("error_description") {
+                Some(d) => format!("Anmeldung mit Entra ID: {}", d.lines().next().unwrap_or(d)),
+                None => "Anmeldung abgebrochen.".into(),
+            });
+            if let Some(tx) = nav.lock().unwrap().take() {
+                let _ = tx.send(r);
+            }
+            false
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    win.on_window_event(move |e| {
+        if matches!(e, tauri::WindowEvent::Destroyed)
+            && let Some(tx) = tx.lock().unwrap().take()
+        {
+            let _ = tx.send(Err("Anmeldung abgebrochen.".into()));
+        }
+    });
+    let r = rx.await.unwrap_or_else(|_| Err("Anmeldung abgebrochen.".into()));
+    let _ = win.close();
+    r
+}
+
+/// shortcut: iPad/iPhone haben keine weiteren Fenster; Anmeldung über ASWebAuthenticationSession nachrüsten.
+#[cfg(mobile)]
+async fn entra_login(_: &AppHandle, _: url::Url) -> Result<String, String> {
+    Err("Die Anmeldung mit Entra ID gibt es auf diesem Gerät noch nicht.".into())
+}
+
 #[derive(Default)]
 pub(crate) struct RdpSessions(pub(crate) Mutex<HashMap<String, rdp::Session>>);
 
@@ -99,6 +162,7 @@ pub(crate) async fn rdp_open(
         no_ntlm: c.rdp_no_ntlm,
         login_screen: c.rdp_login_screen,
         webauthn: None,
+        entra: None,
         gateway,
         mic: None,
     };
@@ -114,6 +178,9 @@ pub(crate) async fn rdp_open(
     }
     if c.rdp_webauthn {
         target.webauthn = Some(tx.clone());
+    }
+    if c.rdp_entra {
+        target.entra = Some(entra_ticket(&app, &c.address).await?);
     }
     let seen: rdp::SeenCert = Default::default();
     let on_event = relay::Relay::new(on_event);

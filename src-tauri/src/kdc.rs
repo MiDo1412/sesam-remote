@@ -99,7 +99,7 @@ async fn udp(host: &str, port: u16, data: &[u8]) -> Result<Vec<u8>, String> {
 async fn http(url: &url::Url, host: &str, data: &[u8]) -> Result<Vec<u8>, String> {
     let port = url.port_or_known_default().unwrap_or(443);
     let tcp = TcpStream::connect((host, port)).await.map_err(|e| e.to_string())?;
-    let req = http_request(url, data);
+    let req = http_request(url, data, "application/kerberos");
     let raw = if url.scheme() == "https" {
         // Strikte Prüfung gegen die Stammzertifikate des Systems, kein Pinning-Dialog. Ausdrücklich `Strict`: die
         // Voreinstellung von ironrdp nimmt jedes Zertifikat (security-review-2026-11-11, S-02).
@@ -111,11 +111,22 @@ async fn http(url: &url::Url, host: &str, data: &[u8]) -> Result<Vec<u8>, String
     parse_http_response(&raw)
 }
 
-fn http_request(url: &url::Url, body: &[u8]) -> Vec<u8> {
+/// HTTPS-POST mit Formular (Entra-Anmeldung, src/entra.rs): Status und Körper, auch bei Fehlerstatus (JSON mit Grund).
+pub async fn post_form(url: &str, form: &str) -> Result<(u16, Vec<u8>), String> {
+    let url = url::Url::parse(url).map_err(|e| e.to_string())?;
+    let host = url.host_str().ok_or("Adresse ohne Host")?.to_string();
+    let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host.as_str(), 443))).await.map_err(|_| format!("{host}: Zeitüberschreitung"))?.map_err(|e| format!("{host}: {e}"))?;
+    let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::Strict).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
+    let req = http_request(&url, form.as_bytes(), "application/x-www-form-urlencoded");
+    let raw = tokio::time::timeout(Duration::from_secs(30), exchange(tls, &req)).await.map_err(|_| format!("{host}: keine Antwort"))??;
+    parse_http(&raw)
+}
+
+fn http_request(url: &url::Url, body: &[u8], ctype: &str) -> Vec<u8> {
     let path = &url[url::Position::BeforePath..url::Position::AfterQuery];
     let host = &url[url::Position::BeforeHost..url::Position::AfterPort];
     let mut r = format!(
-        "POST {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: application/kerberos\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
+        "POST {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
         if path.is_empty() { "/" } else { path },
         body.len()
     )
@@ -142,27 +153,37 @@ async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(mut s: S, req: &[u8]) -> Re
 
 /// HTTP/1.1-Antwort: Status 200, Körper per Content-Length, chunked oder bis Verbindungsende.
 fn parse_http_response(raw: &[u8]) -> Result<Vec<u8>, String> {
-    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").ok_or("KDC-Proxy: unvollständige Antwort")?;
-    let head = std::str::from_utf8(&raw[..end]).map_err(|_| "KDC-Proxy: ungültige Antwort")?;
+    match parse_http(raw)? {
+        (200, body) => Ok(body),
+        _ => {
+            let status = String::from_utf8_lossy(&raw[..raw.iter().position(|&b| b == b'\r').unwrap_or(raw.len()).min(80)]).to_string();
+            Err(format!("KDC-Proxy antwortet mit «{status}»"))
+        }
+    }
+}
+
+/// Status und Körper einer HTTP/1.1-Antwort.
+fn parse_http(raw: &[u8]) -> Result<(u16, Vec<u8>), String> {
+    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").ok_or("unvollständige HTTP-Antwort")?;
+    let head = std::str::from_utf8(&raw[..end]).map_err(|_| "ungültige HTTP-Antwort")?;
     let body = &raw[end + 4..];
-    let mut lines = head.split("\r\n");
-    let status = lines.next().unwrap_or_default();
-    let code = status.split_whitespace().nth(1).unwrap_or_default();
-    if !status.starts_with("HTTP/1.") || code != "200" {
-        return Err(format!("KDC-Proxy antwortet mit «{}»", status.chars().take(80).collect::<String>()));
+    let status = head.split("\r\n").next().unwrap_or_default();
+    let code: u16 = status.split_whitespace().nth(1).and_then(|c| c.parse().ok()).ok_or("ungültige HTTP-Antwort")?;
+    if !status.starts_with("HTTP/1.") {
+        return Err("ungültige HTTP-Antwort".into());
     }
     let header = |name: &str| {
         head.split("\r\n").skip(1).find_map(|l| l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()))
     };
     if header("transfer-encoding").is_some_and(|v| v.to_ascii_lowercase().contains("chunked")) {
-        return dechunk(body);
+        return Ok((code, dechunk(body)?));
     }
     match header("content-length") {
         Some(n) => {
             let n: usize = n.parse().map_err(|_| "KDC-Proxy: ungültige Content-Length")?;
-            body.get(..n).map(<[u8]>::to_vec).ok_or_else(|| "KDC-Proxy: Antwort abgeschnitten".into())
+            body.get(..n).map(|b| (code, b.to_vec())).ok_or_else(|| "Antwort abgeschnitten".into())
         }
-        None => Ok(body.to_vec()),
+        None => Ok((code, body.to_vec())),
     }
 }
 
@@ -213,12 +234,12 @@ mod tests {
     #[test]
     fn kkdcp_request_and_responses() {
         let url = url::Url::parse("https://gw.contoso.ch/KdcProxy").unwrap();
-        let req = String::from_utf8(http_request(&url, b"\x30\x03abc")).unwrap();
+        let req = String::from_utf8(http_request(&url, b"\x30\x03abc", "application/kerberos")).unwrap();
         assert!(req.starts_with("POST /KdcProxy HTTP/1.1\r\nHost: gw.contoso.ch\r\n"));
-        assert!(req.contains("Content-Type: application/kerberos\r\n") && req.contains("Content-Length: 5\r\n"));
+        assert!(req.contains("Content-Type: {ctype}\r\n") && req.contains("Content-Length: 5\r\n"));
         assert!(req.ends_with("\r\n\r\n\x30\x03abc"));
 
-        let ok = b"HTTP/1.1 200 OK\r\nContent-Type: application/kerberos\r\nContent-Length: 3\r\n\r\nxyzJUNK";
+        let ok = b"HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: 3\r\n\r\nxyzJUNK";
         assert_eq!(parse_http_response(ok).unwrap(), b"xyz");
         let chunked = b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n2\r\nab\r\n3;x=y\r\ncde\r\n0\r\n\r\n";
         assert_eq!(parse_http_response(chunked).unwrap(), b"abcde");

@@ -60,6 +60,8 @@ pub struct Target {
     pub login_screen: bool,
     /// Passkeys weiterreichen: Eingaben der Sitzung, über die die Antworten des WebAuthn-Kanals gehen.
     pub webauthn: Option<UnboundedSender<Input>>,
+    /// Anmeldung mit Microsoft Entra ID (RDSAAD) statt Passwort: Token für diesen Rechner (src/entra.rs).
+    pub entra: Option<Arc<crate::entra::Ticket>>,
     /// Über ein RD-Gateway verbinden.
     pub gateway: Option<Gateway>,
     /// Mikrofon weitergeben: Eingaben der Sitzung, über die der Mikrofon-Kanal sendet.
@@ -657,6 +659,9 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
         connector = connector.with_static_channel(drive_channel(dir)?);
     }
 
+    if t.entra.is_some() {
+        connector = connector.with_entra_auth();
+    }
     let mut framed = TokioFramed::new(tcp);
     tracing::info!(rdstls = hop.rdstls.is_some(), ms = ms(), "RDP: Aushandlung (X.224)");
     let should_upgrade = if hop.rdstls.is_some() {
@@ -722,7 +727,24 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
     }
     tracing::info!("RDP: Anmeldung (NLA/CredSSP) und Verbindungsaufbau");
     let check = CHECK_ONLY.try_with(|v| *v).unwrap_or(false);
-    if connector.should_perform_credssp() {
+    if let (true, Some(ticket)) = (connector.should_perform_entra_auth(), &t.entra) {
+        // Server-Nonce lesen, Assertion signieren und schicken, Ergebnis lesen (alles im geprüften TLS).
+        let mut buf = ironrdp_pdu::WriteBuf::new();
+        let e = |e| phase("Entra ID", e);
+        ironrdp_tokio::single_sequence_step(&mut framed, &mut connector, &mut buf).await.map_err(e)?;
+        let nonce = connector.entra_server_nonce().ok_or("Entra ID: keine Nonce vom Server")?.to_string();
+        let a = crate::entra::assertion(ticket, &nonce).await?;
+        buf.clear();
+        connector.submit_entra_assertion(&a, &mut buf).map_err(e)?;
+        framed.write_all(buf.filled()).await.map_err(|e| e.to_string())?;
+        buf.clear();
+        ironrdp_tokio::single_sequence_step(&mut framed, &mut connector, &mut buf).await.map_err(|err| {
+            let m = phase("Entra ID", err);
+            tracing::warn!(error = %m, "RDP: Entra-Anmeldung abgelehnt");
+            format!("Anmeldung mit Entra ID abgelehnt. Ist das Konto auf diesem PC berechtigt (Gruppe «Remotedesktopbenutzer» bzw. Rolle «Virtual Machine User Login»)? Details: {m}")
+        })?;
+        tracing::info!(ms = ms(), "RDP: Entra ID fertig");
+    } else if connector.should_perform_credssp() {
         credssp(t, &name, &mut connector, &mut framed, key.clone()).await?;
         tracing::info!(ms = ms(), "RDP: CredSSP fertig");
     } else if check {
@@ -1596,7 +1618,7 @@ mod tests {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false, webauthn: None,
+            login_screen: false, webauthn: None, entra: None,
             gateway: None,
             mic: None,
         };
@@ -1708,7 +1730,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false, webauthn: None,
+            login_screen: false, webauthn: None, entra: None,
             gateway: None,
             mic: None,
         };
@@ -1850,7 +1872,7 @@ mod probe {
         let t = Target {
             host: host.into(), server_name: host.into(), port: port.parse().unwrap(), user, domain, password: pw,
             expected_cert: std::env::var("SESAM_RDP_TRUST").ok().or_else(|| pins.get(&addr).cloned()), skip_cert_check: false, width: 1024, height: 768, scale: 100,
-            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, webauthn: None, gateway: None, mic: None,
+            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, webauthn: None, entra: None, gateway: None, mic: None,
         };
         println!("Ergebnis: {:?}", check_login(t, Default::default()).await);
     }
@@ -1877,7 +1899,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
-            login_screen: false, webauthn: None,
+            login_screen: false, webauthn: None, entra: None,
             gateway: None,
             mic: None,
         };

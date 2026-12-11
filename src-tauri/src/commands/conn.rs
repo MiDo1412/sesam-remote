@@ -101,6 +101,7 @@ pub(crate) async fn rdp_check(path: State<'_, LibraryPath>, id: String, trust: O
         no_ntlm: c.rdp_no_ntlm,
         login_screen: c.rdp_login_screen,
         webauthn: None,
+        entra: None,
         gateway,
         mic: None,
     };

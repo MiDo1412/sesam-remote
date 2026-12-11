@@ -58,6 +58,8 @@ pub struct Connection {
     pub rdp_login_screen: bool,
     /// RDP: Passkeys, Windows Hello und Sicherheitsschlüssel an den Remotecomputer weiterreichen (MS-RDPEWA).
     pub rdp_webauthn: bool,
+    /// RDP: mit Microsoft Entra ID anmelden (Entra-verbundene PCs; MFA und Passkeys im Microsoft-Fenster).
+    pub rdp_entra: bool,
     /// RDP: KDC (`host[:port]`, `tcp://`, `udp://`) oder KDC-Proxy (`https://…/KdcProxy`); leer = per DNS.
     pub rdp_kdc: String,
     /// RDP: RD-Gateway `host[:port]` (leer = direkt).
@@ -138,6 +140,7 @@ impl Default for Connection {
             rdp_no_ntlm: false,
             rdp_login_screen: false,
             rdp_webauthn: true,
+            rdp_entra: false,
             rdp_kdc: String::new(),
             rdp_gateway: String::new(),
             rdp_gateway_user: String::new(),

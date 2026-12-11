@@ -36,6 +36,7 @@ export interface Connection {
   rdpNoNtlm: boolean;
   rdpLoginScreen?: boolean;
   rdpWebauthn?: boolean;
+  rdpEntra?: boolean;
   /** KDC oder KDC-Proxy-URL; leer = per DNS. */
   rdpKdc: string;
   /** RD-Gateway host[:port]; leer = direkt. */

@@ -1680,5 +1680,22 @@
  "sitzungen übersicht suchen wechseln": "sessions overview search switch",
  "Keine passende Option. Optionen von Diensten, die diese Verbindung nicht benutzt, erscheinen erst, wenn der Dienst eingeschaltet ist.": "No matching option. Options for services this connection doesn't use only appear once the service is turned on.",
  "Passkeys und Sicherheitsschlüssel weiterreichen": "Pass through passkeys and security keys",
- "Anmeldungen auf dem Remotecomputer (Browser, Apps, Microsoft-Konto) benutzen Windows Hello oder den Sicherheitsschlüssel an diesem Gerät. Zurzeit nur, wenn Sesam unter Windows läuft.": "Sign-ins on the remote computer (browser, apps, Microsoft account) use Windows Hello or the security key on this device. Currently only when Sesam runs on Windows."
+ "Anmeldungen auf dem Remotecomputer (Browser, Apps, Microsoft-Konto) benutzen Windows Hello oder den Sicherheitsschlüssel an diesem Gerät. Zurzeit nur, wenn Sesam unter Windows läuft.": "Sign-ins on the remote computer (browser, apps, Microsoft account) use Windows Hello or the security key on this device. Currently only when Sesam runs on Windows.",
+ "Adresse ohne Host": "Address without host",
+ "Anmeldung mit Entra ID: {}": "Entra ID sign-in: {}",
+ "Die Anmeldung mit Entra ID gibt es auf diesem Gerät noch nicht.": "Entra ID sign-in is not available on this device yet.",
+ "Entra ID: Kein Zugriff auf diesen PC: {}": "Entra ID: No access to this PC: {}",
+ "Entra ID: kein Zugriffstoken": "Entra ID: no access token",
+ "Entra ID: keine Nonce ({})": "Entra ID: no nonce ({})",
+ "Entra ID: ungültige Antwort": "Entra ID: invalid response",
+ "Für PCs, die mit Entra ID verbunden sind: Anmeldung im Microsoft-Fenster mit MFA, Passkey oder Authenticator statt Passwort. Als Adresse den Gerätenamen eintragen, keine IP-Adresse.": "For PCs joined to Entra ID: sign in through the Microsoft window with MFA, passkey or Authenticator instead of a password. Enter the device name as the address, not an IP address.",
+ "Für die Anmeldung mit Entra ID braucht die Verbindung den Gerätenamen des PCs (z. B. pc-buero oder pc-buero.firma.ch), keine IP-Adresse.": "Entra ID sign-in needs the PC's device name (e.g. office-pc or office-pc.company.com), not an IP address.",
+ "Mit Microsoft Entra ID anmelden": "Sign in with Microsoft Entra ID",
+ "Mit Microsoft anmelden": "Sign in with Microsoft",
+ "TLS zu {}: {}": "TLS to {}: {}",
+ "unbekannter Fehler": "unknown error",
+ "ungültige HTTP-Antwort": "invalid HTTP response",
+ "unvollständige HTTP-Antwort": "incomplete HTTP response",
+ "{}: Zeitüberschreitung": "{}: timed out",
+ "{}: keine Antwort": "{}: no response"
 }

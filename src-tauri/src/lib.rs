@@ -13,6 +13,7 @@ mod kdc;
 mod firstaid;
 mod forward;
 mod unlock;
+mod entra;
 mod fido;
 mod ftp;
 mod library;

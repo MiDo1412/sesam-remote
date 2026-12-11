@@ -80,6 +80,9 @@ tauri-plugin-deep-link = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "registry"] }
 base64 = "0.22"
+# Entra-ID-Anmeldung (src/entra.rs): RSA-Schlüssel und RS256 wie russh, Zufall für rand_core 0.10
+rsa = "=0.10.0-rc.18"
+getrandom04 = { package = "getrandom", version = "0.4", features = ["sys_rng"] }
 # Zwischenablage mit Dateilisten und Bildern; Bilder gehen als PNG auf den Server
 png = "0.18"
 chrono = "0.4"
