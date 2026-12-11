@@ -418,7 +418,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
 .sheet small { font-weight: 400; color: var(--muted); }
 .sheet .note, .note { font-size: 12px; font-weight: 400; color: var(--muted); margin: 0; }
 /* Verbindungsblatt: Sprungleiste zu den Bereichen und «Option suchen» (bleibt beim Scrollen oben). */
-.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); margin: 0 calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5); background: var(--card); box-shadow: 0 1px 0 var(--line); }
+.sheet-find { position: sticky; top: calc(-1 * var(--s-5)); z-index: 2; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; background: var(--card); }
 .sheet-find .sheet-tabs { flex-shrink: 0; }
 #editor-search { flex: 1; min-width: 120px; max-width: 220px; margin-left: auto; }
 /* Beim Suchen: Treffer aller Reiter zeigen, Reiter selbst ruhen. */
@@ -874,6 +874,10 @@ dialog.preview h2 { margin: 0; text-align: center; overflow: hidden; text-overfl
 /* Navigationszeilen in Einstellungen und Hilfe: wie die Seitenleiste */
 .settings-nav button, #help-nav button { height: var(--h-row); padding: 0 var(--s-3); justify-content: flex-start; border-radius: var(--r-row); background: transparent; font-weight: 400; text-align: left; }
 #help-nav button { width: 100%; }
+.settings-nav button { gap: 10px; }
+.settings-nav .nav-icon { display: inline-flex; color: var(--muted); }
+.settings-nav .nav-icon svg { width: 16px; height: 16px; }
+.settings-nav button[aria-selected=true] .nav-icon { color: var(--accent); }
 .settings-nav button:active:not(:disabled), #help-nav button:active:not(:disabled) { transform: none; }
 .settings-nav button:hover:not(:disabled):not([aria-selected=true]), #help-nav button:hover:not(:disabled):not([aria-current=true]) { background: var(--fill); }
 .settings-nav button[aria-selected=true], #help-nav button[aria-current=true] { background: var(--fill-strong); font-weight: 600; }
@@ -913,9 +917,12 @@ body.settings-window dialog#settings { position: fixed; inset: 0; width: 100%; h
 body.settings-window dialog#settings::backdrop { background: transparent; }
 body.settings-window dialog#settings .settings { width: 100% !important; height: 100% !important; max-width: none; max-height: none; resize: none; }
 body.settings-window.material dialog#settings { background: transparent; }
-body.settings-window .settings-nav { background: transparent; box-shadow: none; }
+/* Runde 17: wie das Hauptfenster. Seitenleiste als schwebende Glasfläche, Inhalt als runde Fläche daneben, ringsum Luft. */
+body.settings-window .settings { padding: var(--s-2); gap: 0 var(--s-2); }
+body.settings-window .settings-nav { border-radius: var(--r-panel); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--elev-2), inset 0 0.5px 0 var(--glass-edge); }
 body.settings-window .settings-pane, body.settings-window .settings-close { background: var(--surface); }
-body.settings-window .settings-pane { border-top-left-radius: var(--r-panel); box-shadow: var(--elev-1); }
+body.settings-window .settings-pane { border-radius: var(--r-panel) var(--r-panel) 0 0; padding-top: var(--s-3); }
+body.settings-window .settings-close { border-radius: 0 0 var(--r-panel) var(--r-panel); box-shadow: inset 0 1px 0 var(--line); }
 /* Farbschema-Galerie */
 .schemes { display: block; }
 .scheme-wrap { display: grid; gap: var(--s-3); }

@@ -201,6 +201,14 @@
           <label class="switch"><input type="checkbox" name="vncOn" /> Ein</label>
           <div class="svc-fields">
             <label data-tip="Standard 5900. Für macOS-Bildschirmfreigabe und wayvnc.">Port<input name="vncPort" type="number" min="1" max="65535" class="mono" /></label>
+            <label data-tip="Wie stark der Server das Bild komprimiert. Verlustfrei braucht am meisten Bandbreite, schont aber Schrift und Farben.">Bildqualität
+              <select name="vncQuality">
+                <option value="balanced">Ausgewogen</option>
+                <option value="high">Hoch</option>
+                <option value="low">Wenig Bandbreite</option>
+                <option value="lossless">Verlustfrei</option>
+              </select>
+            </label>
             <label class="option span"><span><b>Eigenes VNC-Passwort</b><small>Nur bei VNC-Servern mit eigenem Passwort ohne Benutzername. Nicht bei macOS und wayvnc: dort gilt die Anmeldung oben.</small></span><input type="checkbox" name="vncOwn" /></label>
             <div class="span own-svc" id="vnc-own">
               <label class="span">Passwort für VNC<select name="vncCredentialId" data-own="Eigenes VNC-Passwort (Feld unten)"></select></label>

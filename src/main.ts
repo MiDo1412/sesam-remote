@@ -124,6 +124,7 @@ const keyModeMenu = enhanceSelect(formEls.namedItem("keyMode") as HTMLSelectElem
 const fileTransferMenu = enhanceSelect(formEls.namedItem("fileTransfer") as HTMLSelectElement);
 const ftpSecurity = formEls.namedItem("ftpSecurity") as HTMLSelectElement;
 const ftpSecurityMenu = enhanceSelect(ftpSecurity);
+const vncQualityMenu = enhanceSelect(formEls.namedItem("vncQuality") as HTMLSelectElement);
 const jumpHost = formEls.namedItem("jumpHost") as HTMLSelectElement;
 const jumpHostMenu = enhanceSelect(jumpHost);
 const osMenu = enhanceSelect(formEls.namedItem("os") as HTMLSelectElement);
@@ -1109,6 +1110,7 @@ const blank = (): Connection => ({
   fileTransfer: "auto",
   ftpPort: null,
   ftpSecurity: "explicit",
+  vncQuality: "balanced",
   ftpActive: false,
   filesVia: "ssh",
   sshLegacy: false,
@@ -1184,6 +1186,8 @@ function edit(c: Connection | null, asNew = false) {
   f.ftpPort.value = String(editing.ftpPort ?? 21);
   f.ftpSecurity.value = editing.ftpSecurity ?? "explicit";
   ftpSecurityMenu.sync();
+  f.vncQuality.value = editing.vncQuality || "balanced";
+  vncQualityMenu.sync();
   form.querySelector<HTMLInputElement>(`[name=ftpMode][value=${editing.ftpActive ? "active" : "passive"}]`)!.checked = true;
   form.querySelector<HTMLInputElement>(`[name=filesVia][value=${editing.filesVia ?? "ssh"}]`)!.checked = true;
   f.user.value = editing.user;
@@ -1258,7 +1262,7 @@ const sections = [...form.querySelectorAll<HTMLElement>("h3.sec")];
 /** «Option suchen»: sucht über alle Reiter; zeigt die Treffer unter ihren Bereichstiteln, alles andere aus. */
 function findOption(q: string) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const items = form.querySelectorAll<HTMLElement>(":scope > label, :scope > .row, :scope > details, fieldset label, fieldset .row, fieldset details");
+  const items = form.querySelectorAll<HTMLElement>(":scope > label, :scope > .row:not(.actions), :scope > details, fieldset label, fieldset .row, fieldset details");
   for (const el of items) el.classList.toggle("find-hide", !!words.length && !words.every((w) => (el.textContent ?? "").toLowerCase().includes(w)));
   for (const fs of form.querySelectorAll<HTMLElement>("fieldset")) {
     // Trifft der Titel des Dienstes, bleibt alles darin sichtbar.
@@ -1423,6 +1427,7 @@ form.onsubmit = async (ev) => {
     fileTransfer: (s("fileTransfer") || "auto") as Connection["fileTransfer"],
     ftpPort: port("ftpOn", "ftpPort"),
     ftpSecurity: (s("ftpSecurity") || "explicit") as Connection["ftpSecurity"],
+    vncQuality: (s("vncQuality") || "balanced") as Connection["vncQuality"],
     ftpActive: s("ftpMode") === "active",
     filesVia: (s("filesVia") || "ssh") as Connection["filesVia"],
     sshKeepalive: Math.max(0, Math.min(3600, Math.round(Number(s("sshKeepalive")) || 0))),

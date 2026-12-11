@@ -100,7 +100,12 @@ export async function openSettings(tab = "general") {
     }
   }
   // Fokus wandert mit der Auswahl (WebKit fokussiert Knöpfe beim Klick nicht), sonst stehen Ring und Auswahl auf zwei Zeilen.
-  for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-pane]")) b.onclick = () => (show(b.dataset.pane!), b.focus({ preventScroll: true }));
+  const paneIcon: Record<string, keyof typeof ICON> = { general: "settings", shell: "shell", security: "permissions", creds: "key", terminal: "desktop", groups: "folder", about: "info" };
+  for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-pane]")) {
+    b.onclick = () => (show(b.dataset.pane!), b.focus({ preventScroll: true }));
+    const icon = paneIcon[b.dataset.pane!];
+    if (icon && !b.querySelector(".nav-icon")) b.insertAdjacentHTML("afterbegin", `<span class="nav-icon" aria-hidden="true">${ICON[icon]}</span>`);
+  }
 
   // Allgemein
   const trash = $<HTMLSelectElement>("settings-trash-days");

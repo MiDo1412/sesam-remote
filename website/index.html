@@ -52,7 +52,9 @@
       "featureList": [
         "Remotedesktop über RDP (Windows, GNOME Remote Desktop, xrdp) mit RD-Gateway, Kerberos und automatischem Wiederverbinden",
         "Bildschirmfreigabe über VNC (macOS, wayvnc unter Wayland, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning",
-        "SSH-Shell mit Schlüsseln, SSH-Agent, Sprungserver, Portweiterleitung und dauerhaften Sitzungen (tmux)",
+        "SSH-Shell mit Schlüsseln, SSH-Agent, FIDO2-Sicherheitsschlüsseln, Sprungserver, Portweiterleitung und dauerhaften Sitzungen (tmux)",
+        "Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern und wieder öffnen",
+        "Zustand aller Server ohne Agent prüfen und einen Befehl auf mehreren Servern ausführen",
         "Zweispaltiger Dateitransfer über SFTP, SCP, FTP und FTPS mit Ziehen und Ablegen",
         "Gemeinsame Zwischenablage für Text, Bilder und Dateien",
         "Zugangsdaten verschlüsselt im Schlüsselbund des Systems, mehreren Verbindungen zuweisbar",
@@ -142,15 +144,17 @@
               <li>Mac-Bildschirmfreigabe und Raspberry Pi über VNC mit TLS</li>
               <li>Auflösung folgt dem Fenster, auch im Hochformat</li>
               <li>RD-Gateway, Kerberos, Ton, Ordnerfreigabe, mehrere Monitore</li>
+              <li>Anmeldung mit Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys weitergereicht</li>
             </ul>
           </div>
           <div class="panel" role="tabpanel" id="p-shell" aria-labelledby="t-shell" hidden>
             <h3>SSH</h3>
             <ul>
-              <li>Passwort, Schlüssel oder SSH-Agent</li>
+              <li>Passwort, Schlüssel, SSH-Agent oder FIDO2-Sicherheitsschlüssel</li>
               <li>Sprungserver und Portweiterleitung</li>
               <li>Sitzungen, die mit tmux weiterlaufen</li>
-              <li>Textbausteine und «An alle Shells senden»</li>
+              <li>Ein Befehl auf mehreren Servern, Ergebnisse nach Ausgabe gruppiert</li>
+              <li>Gedächtnis: frühere Ausgaben verschlüsselt durchsuchen</li>
             </ul>
           </div>
           <div class="panel" role="tabpanel" id="p-files" aria-labelledby="t-files" hidden>
@@ -180,6 +184,8 @@
       <div class="band rise on"><div><p class="say" id="b3">Lass die Shell auf dem Server weiterlaufen.</p><p class="then"><span>Mit tmux übersteht die Sitzung Netzwechsel und zugeklappte Deckel. Du machst dort weiter, wo du warst.</span></p></div><button class="toggle" role="switch" aria-checked="true" aria-labelledby="b3"></button></div>
       <div class="band rise"><div><p class="say" id="b4">Weck den Rechner, bevor du verbindest.</p><p class="then"><span>Wake-on-LAN, sobald Sesam ihn einmal im Netz gesehen hat. Verbunden wird, sobald er antwortet.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b4"></button></div>
       <div class="band rise"><div><p class="say" id="b5">Verbinde nach einem Abbruch selbst neu.</p><p class="then"><span>Fünf Versuche nach 2, 4, 8, 16 und 30 Sekunden. Windows setzt die laufende Sitzung fort.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b5"></button></div>
+      <div class="band rise on"><div><p class="say" id="b6">Sichere deine Tabs als Arbeitsbereich.</p><p class="then"><span>Offene Tabs samt Teilung unter einem Namen. Ein Klick öffnet alles wieder, auch aus dem Dock oder per Link.</span></p></div><button class="toggle" role="switch" aria-checked="true" aria-labelledby="b6"></button></div>
+      <div class="band rise"><div><p class="say" id="b7">Sieh, welcher Server Aufmerksamkeit braucht.</p><p class="then"><span>Last, Platte, Speicher, Updates und ausgefallene Dienste über SSH, ohne Agent auf dem Server.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b7"></button></div>
     </div>
   </section>
 

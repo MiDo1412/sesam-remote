@@ -56,6 +56,8 @@ export interface Connection {
   ftpPort: number | null;
   /** FTPS explizit (AUTH TLS), implizit oder unverschlüsselt */
   ftpSecurity: "explicit" | "implicit" | "none";
+  /** VNC-Bildqualität (JPEG-Stufe) */
+  vncQuality: "balanced" | "high" | "low" | "lossless";
   ftpActive: boolean;
   /** Bei SSH und FTP: womit «Dateien» verbindet */
   filesVia: "ssh" | "ftp";
