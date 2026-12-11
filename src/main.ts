@@ -1171,6 +1171,10 @@ function syncDesktopRow() {
   const on = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).checked;
   $("desktop-protocol-row").hidden = !(on("vncOn") && on("rdpOn"));
   $("files-via-row").hidden = !(on("sshOn") && on("ftpOn"));
+  // Erweitert: nur die Gruppen der Dienste, die diese Verbindung benutzt (sonst stand bei FTP alles zu RDP und SSH da).
+  $("rdp-advanced").hidden = !on("rdpOn");
+  $("ssh-advanced").hidden = !on("sshOn");
+  $("advanced").hidden = !(on("rdpOn") || on("vncOn") || on("ftpOn"));
 }
 for (const n of ["vncOn", "rdpOn", "sshOn", "ftpOn"]) (form.elements.namedItem(n) as HTMLInputElement).addEventListener("change", syncDesktopRow);
 // Implizites FTPS läuft meist auf 990, die anderen auf 21.

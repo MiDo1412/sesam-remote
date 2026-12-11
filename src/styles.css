@@ -394,6 +394,14 @@ label.switch { flex-direction: row !important; align-items: center; padding-bott
 label.option { display: flex; padding: var(--s-3) var(--s-4); border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); flex-direction: row !important; align-items: flex-start; gap: 10px; color: var(--text) !important; }
 label.option > span { flex: 1; }
 label.option b, label.option small { display: block; }
+/* Optionen als Schalter (wie in den Systemeinstellungen von macOS, iOS und Windows 11) statt kleiner Kästchen am Rand. */
+label.option input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 32px; height: 19px; margin: 1px 0 0; border-radius: 999px; background: var(--fill-strong); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color var(--dur-s) var(--ease); }
+label.option input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform var(--dur-s) var(--ease); }
+label.option input[type=checkbox]:checked { background: var(--accent); box-shadow: none; }
+label.option input[type=checkbox]:checked::after { transform: translateX(13px); }
+label.option input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.option.warn input[type=checkbox]:checked { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { label.option input[type=checkbox], label.option input[type=checkbox]::after { transition: none; } }
 label.option small { margin-top: 2px; }
 label.option.warn:has(input:checked), #ftp-plain-warn { box-shadow: inset 0 0 0 1px var(--danger); }
 /* In einer Gruppe keine eigene Karte (keine Kästen in Kästen): Zeile mit Trennlinie. */
