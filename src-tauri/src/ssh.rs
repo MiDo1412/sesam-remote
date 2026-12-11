@@ -215,7 +215,7 @@ pub fn public_key_of(private: &str) -> Result<String, String> {
 pub fn install_key_script(public: &str) -> Result<String, String> {
     let line = public.trim();
     // Steht in doppelten Anführungszeichen innerhalb von `sh -c '…'`: nichts, was dort etwas bedeutet.
-    if line.chars().any(|c| "\n\r'\"$`\\".contains(c)) || !(line.starts_with("ssh-") || line.starts_with("ecdsa-")) {
+    if line.chars().any(|c| "\n\r'\"$`\\".contains(c)) || !["ssh-", "ecdsa-", "sk-"].iter().any(|p| line.starts_with(p)) {
         return Err("Ungültiger öffentlicher Schlüssel".into());
     }
     Ok(posix(&format!(
@@ -416,6 +416,66 @@ async fn agent_auth(h: &mut Handle<Client>, user: &str) -> Result<(), Option<rus
     Err(left)
 }
 
+/// SSH-Schlüssel auf einem FIDO2-Sicherheitsschlüssel (`…-sk`): unterschreibt per Berührung (und PIN, falls
+/// der Schlüssel sie verlangt); die Schlüsseldatei enthält nur den Verweis (key handle), nicht das Geheimnis.
+struct SkSigner {
+    alg: &'static str,
+    app: String,
+    handle: Vec<u8>,
+    flags: u8,
+    host: String,
+    user: String,
+}
+
+struct SkError(String);
+impl From<russh::SendError> for SkError {
+    fn from(_: russh::SendError) -> Self {
+        SkError("Verbindung unterbrochen".into())
+    }
+}
+
+impl SkSigner {
+    fn from_key(pk: &keys::PrivateKey, t: &Target) -> Option<Self> {
+        let kd = pk.key_data();
+        let (alg, app, handle, flags) = if let Some(k) = kd.sk_ed25519() {
+            ("sk-ssh-ed25519@openssh.com", k.public().application(), k.key_handle(), k.flags())
+        } else {
+            let k = kd.sk_ecdsa_p256()?;
+            ("sk-ecdsa-sha2-nistp256@openssh.com", k.public().application(), k.key_handle(), k.flags())
+        };
+        Some(Self { alg, app: app.to_string(), handle: handle.to_vec(), flags, host: t.host.clone(), user: t.user.clone() })
+    }
+}
+
+impl russh::Signer for SkSigner {
+    type Error = SkError;
+
+    async fn auth_sign(&mut self, _: &keys::agent::AgentIdentity, _: Option<keys::HashAlg>, mut data: Vec<u8>) -> Result<Vec<u8>, SkError> {
+        let verify = self.flags & crate::fido::SK_USER_VERIFICATION_REQD != 0;
+        let presence = self.flags & crate::fido::SK_USER_PRESENCE_REQD != 0;
+        let ask = |instructions: &str, prompts| Ask { id: 0, host: self.host.clone(), user: self.user.clone(), name: "Sicherheitsschlüssel".into(), instructions: instructions.into(), prompts };
+        let pin = if verify && crate::fido::ASK_HERE {
+            let a = ask_ui(ask("Dieser SSH-Schlüssel verlangt die PIN des Sicherheitsschlüssels.", vec![("PIN".into(), false)])).await;
+            Some(a.and_then(|v| v.into_iter().next()).ok_or(SkError("Anmeldung abgebrochen.".into()))?)
+        } else {
+            None
+        };
+        // Hinweis ohne Antwort, solange der Schlüssel auf die Berührung wartet (Windows zeigt eigenes Fenster).
+        let note = (presence && crate::fido::ASK_HERE).then(|| notice(ask("Berühren Sie jetzt den Sicherheitsschlüssel.", Vec::new())));
+        let (app, handle, msg) = (self.app.clone(), self.handle.clone(), data.clone());
+        let r = tokio::task::spawn_blocking(move || crate::fido::get_assertion(&app, &msg, &handle, presence, verify, pin.as_deref()))
+            .await
+            .unwrap_or_else(|e| Err(format!("Sicherheitsschlüssel: {e}")));
+        if let Some(id) = note {
+            notice_done(id);
+        }
+        let sig = r.and_then(|a| crate::fido::ssh_signature(self.alg, &a)).map_err(SkError)?;
+        data.extend_from_slice(&(sig.len() as u32).to_be_bytes());
+        data.extend_from_slice(&sig);
+        Ok(data)
+    }
+}
+
 /// Rückfrage des Servers (keyboard-interactive) an die Oberfläche; `run()` setzt `ASK` (Ereignis «ssh-prompt»),
 /// die Antwort kommt über `ssh_prompt_answer` zurück.
 #[derive(Clone, Serialize)]
@@ -451,6 +511,24 @@ async fn ask_ui(mut a: Ask) -> Option<Vec<String>> {
     let r = tokio::time::timeout(std::time::Duration::from_secs(300), rx).await;
     WAITING.lock().unwrap().remove(&id);
     r.ok().and_then(|r| r.ok()).flatten()
+}
+
+/// Hinweis ohne Eingabe (keine `prompts`); schliesst mit `notice_done`.
+fn notice(mut a: Ask) -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1 << 40);
+    a.id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if let Some(show) = ASK.get() {
+        show(a.clone());
+    }
+    a.id
+}
+
+pub static ASK_DONE: std::sync::OnceLock<Box<dyn Fn(u64) + Send + Sync>> = std::sync::OnceLock::new();
+
+fn notice_done(id: u64) {
+    if let Some(done) = ASK_DONE.get() {
+        done(id);
+    }
 }
 
 /// Verdeckte Frage nach dem Passwort (nicht nach einem Code): darf das gespeicherte Passwort bekommen.
@@ -511,13 +589,20 @@ async fn authenticate(h: &mut Handle<Client>, t: &Target) -> Result<(), String> 
         let pk = keys::decode_secret_key(pem, None)
             .or_else(|_| keys::decode_secret_key(pem, t.password.as_deref()))
             .map_err(|e| format!("SSH-Schlüssel nicht lesbar: {e}"))?;
-        let hash = h.best_supported_rsa_hash().await.map_err(|e| e.to_string())?.flatten();
-        let r = h
-            .authenticate_publickey(&t.user, PrivateKeyWithHashAlg::new(Arc::new(pk), hash))
-            .await
-            .map_err(|e| e.to_string())?;
-        if note(r, &mut left) {
-            return Ok(());
+        if let Some(mut sk) = SkSigner::from_key(&pk, t) {
+            let r = h.authenticate_publickey_with(&t.user, pk.public_key().clone(), None, &mut sk).await.map_err(|e| e.0)?;
+            if note(r, &mut left) {
+                return Ok(());
+            }
+        } else {
+            let hash = h.best_supported_rsa_hash().await.map_err(|e| e.to_string())?.flatten();
+            let r = h
+                .authenticate_publickey(&t.user, PrivateKeyWithHashAlg::new(Arc::new(pk), hash))
+                .await
+                .map_err(|e| e.to_string())?;
+            if note(r, &mut left) {
+                return Ok(());
+            }
         }
     }
     if let Some(pw) = &t.password
@@ -751,6 +836,33 @@ impl Shell {
 
 #[cfg(test)]
 mod tests {
+    /// Sicherheitsschlüssel-Datei (ed25519-sk) lesen und eine Signatur wie vom Schlüssel bilden: OpenSSH-Prüfung
+    /// (ssh-key) muss sie annehmen. Der Schlüssel selbst wird hier nachgebildet.
+    #[test]
+    fn sk_schluessel_signatur_prueft() {
+        use russh::keys::ssh_key::{self, private, public};
+        use russh::keys::signature::{Signer, Verifier};
+        use sha2::{Digest, Sha256};
+        let kp = private::Ed25519Keypair::from_seed(&[7; 32]);
+        let sk = private::SkEd25519::new(public::SkEd25519::new(kp.public, "ssh:"), 0x01, vec![1, 2, 3]).unwrap();
+        let pk = ssh_key::PrivateKey::new(private::KeypairData::SkEd25519(sk), "test").unwrap();
+        let pem = pk.to_openssh(ssh_key::LineEnding::LF).unwrap();
+        let pk = super::keys::decode_secret_key(&pem, None).unwrap();
+        let t = super::Target { host: "h".into(), port: 22, user: "u".into(), password: None, key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None };
+        let signer = super::SkSigner::from_key(&pk, &t).expect("sk-Schlüssel erkannt");
+        assert_eq!((signer.app.as_str(), signer.handle.as_slice(), signer.flags), ("ssh:", &[1u8, 2, 3][..], 0x01));
+        let msg = b"zu signierende Daten";
+        let mut auth = Sha256::digest(b"ssh:").to_vec();
+        auth.push(0x01);
+        auth.extend_from_slice(&42u32.to_be_bytes());
+        let mut signed = auth.clone();
+        signed.extend_from_slice(&Sha256::digest(msg));
+        let raw: ssh_key::Signature = kp.sign(&signed);
+        let blob = crate::fido::ssh_signature(signer.alg, &crate::fido::Assertion { auth_data: auth, signature: raw.as_bytes().to_vec() }).unwrap();
+        let sig = ssh_key::Signature::try_from(blob.as_slice()).unwrap();
+        pk.public_key().key_data().verify(msg, &sig).expect("Signatur gültig");
+    }
+
     /// Gegen einen sshd mit nur keyboard-interactive (PAM), `SESAM_TEST_KBD=host:port:benutzer:passwort`: gespeichertes
     /// Passwort geht in die Passwortfrage, ohne Passwort fragt die Oberfläche (hier: Antwort aus dem Test).
     #[tokio::test]

@@ -1656,5 +1656,19 @@
  "In Bibliothek sichern": "Save to Library",
  "Sesam übernimmt Adresse, Benutzer, Port und die eingegebenen Zugangsdaten von {}. Name in der Bibliothek:": "Sesam takes over the address, user, port and the credentials you entered for {}. Name in the library:",
  "Auf dem Windows-Anmeldebildschirm anmelden": "Sign in on the Windows sign-in screen",
- "Verbindet ohne Vorab-Anmeldung (NLA). Windows zeigt seinen eigenen Anmeldebildschirm, auch für andere Benutzer, PIN oder Smartcard. Weniger geschützt; NLA muss auf dem Rechner aus sein.": "Connects without signing in first (NLA). Windows shows its own sign-in screen, also for other users, PIN or smart card. Less protected; NLA must be turned off on the computer."
+ "Verbindet ohne Vorab-Anmeldung (NLA). Windows zeigt seinen eigenen Anmeldebildschirm, auch für andere Benutzer, PIN oder Smartcard. Weniger geschützt; NLA muss auf dem Rechner aus sein.": "Connects without signing in first (NLA). Windows shows its own sign-in screen, also for other users, PIN or smart card. Less protected; NLA must be turned off on the computer.",
+ "Berühren Sie jetzt den Sicherheitsschlüssel.": "Touch your security key now.",
+ "Dieser SSH-Schlüssel verlangt die PIN des Sicherheitsschlüssels.": "This SSH key requires the PIN of the security key.",
+ "Dieser Sicherheitsschlüssel gehört nicht zur gewählten Schlüsseldatei.": "This security key does not belong to the selected key file.",
+ "Kein Sicherheitsschlüssel gefunden. Bitte einstecken und erneut verbinden.": "No security key found. Plug it in and connect again.",
+ "PIN des Sicherheitsschlüssels falsch.": "Wrong security key PIN.",
+ "PIN des Sicherheitsschlüssels gesperrt (zu viele Fehlversuche). Schlüssel kurz abziehen und wieder einstecken.": "Security key PIN blocked (too many attempts). Unplug the key and plug it in again.",
+ "Sicherheitsschlüssel": "Security key",
+ "Sicherheitsschlüssel für SSH gibt es auf diesem Gerät nicht (kein USB-Zugang für Apps). Bitte einen normalen SSH-Schlüssel verwenden.": "Security keys for SSH are not available on this device (apps have no USB access). Please use a regular SSH key.",
+ "Sicherheitsschlüssel nicht bestätigt (abgebrochen oder Zeit abgelaufen).": "Security key not confirmed (cancelled or timed out).",
+ "Sicherheitsschlüssel: Antwort zu kurz": "Security key: response too short",
+ "Sicherheitsschlüssel: ECDSA-Signatur nicht lesbar": "Security key: ECDSA signature unreadable",
+ "Sicherheitsschlüssel: keine Signatur": "Security key: no signature",
+ "Sicherheitsschlüssel: {}": "Security key: {}",
+ "Verbindung unterbrochen": "Connection interrupted"
 }

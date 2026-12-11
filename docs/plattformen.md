@@ -81,6 +81,8 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | H.264 im Remote-Bild | ✓ VideoToolbox | ✓ Media Foundation | … | ✓ VideoToolbox (wie am Mac; mit echtem RDP-Server auf dem iPad noch ungeprüft) |
 | RDP-Ordnerfreigabe | ✓ | ✓ | ✓ | ✗ kein freier Dateizugriff |
 | RDP-Ton | ✓ | ✓ | ✓ | ✓ |
+| RDP auf den Windows-Anmeldebildschirm (ohne NLA) | ✓ | ✓ | ✓ | ✓ |
+| SSH mit FIDO2-Sicherheitsschlüssel (`ed25519-sk`, `ecdsa-sk`) | ✓ USB (Sesam fragt PIN, Hinweis zum Berühren; ungeprüft mit echtem Schlüssel) | ✓ über Windows (webauthn.dll, eigenes Systemfenster; ungeprüft mit echtem Schlüssel) | ✓ USB (braucht Zugriff auf hidraw, udev-Regel wie bei libfido2) | ✗ Apps haben keinen USB-HID-Zugang; über den SSH-Agenten eines anderen Geräts nicht möglich |
 
 ## iPad: Grenzen von iPadOS
 

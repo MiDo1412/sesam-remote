@@ -1348,8 +1348,17 @@ if (!detachedWindow && !settingsWindow && !isMobile) {
 }
 // Rückfrage des SSH-Servers (keyboard-interactive): Einmalcode, PIN oder Passwort, je Frage ein Dialog.
 interface SshAsk { id: number; host: string; user: string; name: string; instructions: string; prompts: [string, boolean][] }
+const notices = new Set<number>();
+if (!detachedWindow && !settingsWindow)
+  listen<number>("ssh-prompt-done", ({ payload: id }) => notices.has(id) && (document.getElementById("ask") as HTMLDialogElement).close());
 if (!detachedWindow && !settingsWindow)
   listen<SshAsk>("ssh-prompt", async ({ payload: a }) => {
+    // Ohne Frage: Hinweis (z. B. «Sicherheitsschlüssel berühren»), schliesst sich mit «ssh-prompt-done».
+    if (!a.prompts.length) {
+      notices.add(a.id);
+      await ask(a.name, a.instructions, "OK", null);
+      return void notices.delete(a.id);
+    }
     const answers: string[] = [];
     for (const [prompt, echo] of a.prompts) {
       const text = [a.instructions.trim(), prompt.trim()].filter(Boolean).join("\n\n");

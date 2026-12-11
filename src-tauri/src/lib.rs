@@ -13,6 +13,7 @@ mod kdc;
 mod firstaid;
 mod forward;
 mod unlock;
+mod fido;
 mod ftp;
 mod library;
 mod perms;
@@ -94,6 +95,10 @@ pub fn run() {
             let h = app.handle().clone();
             let _ = ssh::ASK.set(Box::new(move |a| {
                 let _ = h.emit("ssh-prompt", a);
+            }));
+            let h = app.handle().clone();
+            let _ = ssh::ASK_DONE.set(Box::new(move |id| {
+                let _ = h.emit("ssh-prompt-done", id);
             }));
             // Menüs und eigene Titelleiste gibt es nur auf dem Desktop (iPadOS: Vollbild-App ohne Menüleiste).
             #[cfg(desktop)]
