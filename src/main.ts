@@ -1000,6 +1000,7 @@ const blank = (): Connection => ({
   sshTunnel: false,
   persistShell: "",
   rdpNoNtlm: false,
+  rdpLoginScreen: false,
   rdpKdc: "",
   rdpGateway: "",
   rdpGatewayUser: "",
@@ -1117,6 +1118,7 @@ function edit(c: Connection | null, asNew = false) {
   renderThumb($("thumb-preview"), editing);
   showSection("Allgemein");
   f.rdpNoNtlm.checked = editing.rdpNoNtlm;
+  f.rdpLoginScreen.checked = !!editing.rdpLoginScreen;
   f.rdpKdc.value = editing.rdpKdc;
   f.rdpGateway.value = editing.rdpGateway;
   f.rdpGatewayUser.value = editing.rdpGatewayUser;
@@ -1263,6 +1265,7 @@ form.onsubmit = async (ev) => {
     credentialId: s("credentialId") || null,
     customThumb: pendingThumb ? true : clearThumb ? false : editing.customThumb,
     rdpNoNtlm: fd.get("rdpNoNtlm") !== null,
+    rdpLoginScreen: fd.get("rdpLoginScreen") !== null,
     rdpKdc: s("rdpKdc"),
     rdpGateway: s("rdpGateway"),
     rdpGatewayUser: s("rdpGatewayUser"),

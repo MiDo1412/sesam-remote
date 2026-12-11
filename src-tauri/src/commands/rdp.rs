@@ -97,6 +97,7 @@ pub(crate) async fn rdp_open(
         share: (cfg!(desktop) && !c.shared_folder.trim().is_empty()).then(|| PathBuf::from(c.shared_folder.trim())),
         kdc: kdc::kdc_url(&c.rdp_kdc)?,
         no_ntlm: c.rdp_no_ntlm,
+        login_screen: c.rdp_login_screen,
         gateway,
         mic: None,
     };

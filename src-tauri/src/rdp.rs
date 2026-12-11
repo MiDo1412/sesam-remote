@@ -56,6 +56,8 @@ pub struct Target {
     pub kdc: Option<String>,
     /// NTLM verbieten: nur Kerberos (sonst Kerberos zuerst, NTLM als Rückfall).
     pub no_ntlm: bool,
+    /// Ohne NLA (nur TLS): Windows zeigt seinen Anmeldebildschirm, z. B. für Windows Hello, Smartcard oder anderen Benutzer.
+    pub login_screen: bool,
     /// Über ein RD-Gateway verbinden.
     pub gateway: Option<Gateway>,
     /// Mikrofon weitergeben: Eingaben der Sitzung, über die der Mikrofon-Kanal sendet.
@@ -370,7 +372,7 @@ fn connector_config(t: &Target) -> ironrdp_connector::Config {
         credentials: Credentials::UsernamePassword { username: t.user.clone(), password: t.password.clone() },
         domain: t.domain.clone(),
         enable_tls: true,
-        enable_credssp: true,
+        enable_credssp: !t.login_screen,
         enable_standard_rdp_security: false,
         keyboard_type: gcc::KeyboardType::IBM_ENHANCED,
         keyboard_subtype: 0,
@@ -639,7 +641,14 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
         connector.step(&confirm, None, &mut ironrdp_pdu::WriteBuf::new()).map_err(|e| phase("Aushandlung", e))?;
         ironrdp_tokio::skip_connect_begin(&mut connector)
     } else {
-        ironrdp_tokio::connect_begin(&mut framed, &mut connector).await.map_err(|e| phase("Aushandlung", e))?
+        ironrdp_tokio::connect_begin(&mut framed, &mut connector).await.map_err(|e| {
+            let m = phase("Aushandlung", e);
+            if t.login_screen && m.contains("with CredSSP") {
+                "Dieser Rechner verlangt die Authentifizierung auf Netzwerkebene (NLA). Für den Windows-Anmeldebildschirm auf dem Rechner unter Einstellungen › System › Remotedesktop den Schalter «Geräte müssen die Authentifizierung auf Netzwerkebene verwenden» ausschalten oder hier die Option «Auf dem Windows-Anmeldebildschirm anmelden» abwählen.".into()
+            } else {
+                m
+            }
+        })?
     };
     let (tcp, leftover) = framed.into_inner();
 
@@ -1558,6 +1567,7 @@ mod tests {
             share: None,
             kdc: None,
             no_ntlm: false,
+            login_screen: false,
             gateway: None,
             mic: None,
         };
@@ -1669,6 +1679,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
+            login_screen: false,
             gateway: None,
             mic: None,
         };
@@ -1810,7 +1821,7 @@ mod probe {
         let t = Target {
             host: host.into(), server_name: host.into(), port: port.parse().unwrap(), user, domain, password: pw,
             expected_cert: std::env::var("SESAM_RDP_TRUST").ok().or_else(|| pins.get(&addr).cloned()), skip_cert_check: false, width: 1024, height: 768, scale: 100,
-            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, gateway: None, mic: None,
+            clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, gateway: None, mic: None,
         };
         println!("Ergebnis: {:?}", check_login(t, Default::default()).await);
     }
@@ -1837,6 +1848,7 @@ mod probe {
             share: None,
             kdc: None,
             no_ntlm: false,
+            login_screen: false,
             gateway: None,
             mic: None,
         };

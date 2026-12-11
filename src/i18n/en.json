@@ -1654,5 +1654,7 @@
  "{}: Favorit": "{}: Favorite",
  "Diese schnelle Verbindung ist nicht mehr bekannt. Bitte neu verbinden und dann sichern.": "This quick connection is no longer known. Please connect again, then save it.",
  "In Bibliothek sichern": "Save to Library",
- "Sesam übernimmt Adresse, Benutzer, Port und die eingegebenen Zugangsdaten von {}. Name in der Bibliothek:": "Sesam takes over the address, user, port and the credentials you entered for {}. Name in the library:"
+ "Sesam übernimmt Adresse, Benutzer, Port und die eingegebenen Zugangsdaten von {}. Name in der Bibliothek:": "Sesam takes over the address, user, port and the credentials you entered for {}. Name in the library:",
+ "Auf dem Windows-Anmeldebildschirm anmelden": "Sign in on the Windows sign-in screen",
+ "Verbindet ohne Vorab-Anmeldung (NLA). Windows zeigt seinen eigenen Anmeldebildschirm, auch für andere Benutzer, PIN oder Smartcard. Weniger geschützt; NLA muss auf dem Rechner aus sein.": "Connects without signing in first (NLA). Windows shows its own sign-in screen, also for other users, PIN or smart card. Less protected; NLA must be turned off on the computer."
 }
