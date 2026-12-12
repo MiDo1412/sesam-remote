@@ -24,6 +24,8 @@
     local_home: () => "/Users/anna",
     perm_list: () => [],
     certs_list: () => [],
+    workspaces_list: () => [{ name:"Wetterstation", tabs:[{conn:"5",kind:"desktop"},{conn:"5",kind:"shell"}], active:0 }],
+    health_list: () => [],
     "plugin:event|listen": () => Math.floor(Math.random()*1e6),
     "plugin:app|version": () => "26.11.1",
     "plugin:os|platform": () => "macos",
