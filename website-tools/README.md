@@ -9,7 +9,8 @@ ausgeblendet. Auf macOS zeichnet das System die SF Symbols, das geht im Browser 
 npx vite --port 1420 &                       # im Repo-Wurzelordner
 cd website-tools
 ACT=./act-sel.mjs node shot.mjs lib-light light win 1440 900 ./desk.js,./shell.js
-dark; ipad statt win (1180 820)|dark; ipad statt win (1180 820)
+# weitere: act-desk, act-shell, act-files, act-cred; Schema light|dark; ipad statt win (1180 820, Desktop mit act-ipad-desk)
+node phone.mjs iphone-lib-light light        # iPhone (402 × 874)
 node og.mjs                                  # website/img/og.png
 ```
 
