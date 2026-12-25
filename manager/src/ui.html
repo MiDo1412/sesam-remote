@@ -341,6 +341,7 @@ const SETTINGS = [
     { key: "language", label: "Sprache", options: [["auto", "Automatisch"], ["de", "Deutsch"], ["en", "English"]] },
     { key: "systemKeys", label: "Tastenkombinationen an den Remotecomputer", hint: "Windows und macOS", options: [["remote", "Wenn das Remote-Bild aktiv ist"], ["fullscreen", "Nur im Vollbild"], ["local", "Immer auf diesem Computer"]] },
     { key: "onlineProbe", label: "Erreichbarkeit im Hintergrund prüfen", type: "bool" },
+    { key: "confirmDisconnect", label: "Vor dem Trennen einer Sitzung nachfragen", type: "bool", hint: "Sonst nur bei laufenden Übertragungen" },
   ] },
   { group: "Dateien", items: [
     { key: "editor", label: "Dateien bearbeiten mit", options: [["sesam", "Sesam-Editor"], ["system", "Standard-App des Systems"], ["custom", "Eigenes Programm"]], hint: "iPad/iPhone: immer Sesam-Editor" },

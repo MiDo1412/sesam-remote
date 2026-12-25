@@ -2115,5 +2115,18 @@
  "Design für {}: {}": "Theme for {}: {}",
  "Design ändern": "Change theme",
  "Vorbild des Systems": "System default",
- "Wie bei «Shell»": "Same as “Shell”"
+ "Wie bei «Shell»": "Same as “Shell”",
+ "Alle Sitzungen trennen …": "Disconnect All Sessions …",
+ "Alle trennen": "Disconnect All",
+ "Andere trennen": "Disconnect Others",
+ "Eine Sitzung wird getrennt.": "One session will be disconnected.",
+ "Sitzungen trennen?": "Disconnect sessions?",
+ "Sonst fragt Sesam nur, wenn noch Dateien übertragen werden.": "Otherwise Sesam only asks while files are still transferring.",
+ "Vor dem Trennen nachfragen": "Ask Before Disconnecting",
+ "schliessen beenden alle offene": "close end quit all open",
+ "{} Sitzungen trennen": "Disconnect {} Sessions",
+ "{} Sitzungen werden getrennt.": "{} sessions will be disconnected.",
+ "{} Sitzungen werden getrennt. Laufende Übertragungen brechen ab: {}": "{} sessions will be disconnected. Running transfers will stop: {}",
+ "Laufende Übertragungen brechen ab: {}": "Running transfers will stop: {}",
+ "«{}» wird getrennt.": "“{}” will be disconnected."
 }

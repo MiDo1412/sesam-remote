@@ -52,6 +52,7 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `language` | `auto`, `de`, `en` | Allgemein › Sprache |
 | `systemKeys` | `remote`, `fullscreen`, `local` | Allgemein › Windows- bzw. Mac-Tastenkombinationen |
 | `onlineProbe` | `true`, `false` | Allgemein › Erreichbarkeit anzeigen |
+| `confirmDisconnect` | `true`, `false` (Standard) | Allgemein › Vor dem Trennen nachfragen |
 | `editor` | `sesam`, `system`, `custom` | Allgemein › Bearbeiten mit |
 | `editorPath` | Pfad zum Programm (bei `custom`) | Allgemein › Bearbeiten mit |
 | `trashDays` | `1`, `3`, `7`, `14`, `30` | Allgemein › Papierkorb auf dem Server |

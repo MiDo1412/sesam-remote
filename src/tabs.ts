@@ -12,6 +12,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isMobile, keyLabel } from "./titlebar";
 import { localProfile, openTerminal } from "./terminal";
 import { osIcon } from "./thumbs";
+import { appSettings } from "./settings";
 
 /** Dieses Fenster zeigt abgekoppelte Sitzungen (ohne Bibliothek). */
 export const detachToken: string = (window as unknown as { __SESAM_DETACH__?: string }).__SESAM_DETACH__ ?? new URLSearchParams(location.search).get("detach") ?? "";
@@ -607,8 +608,9 @@ function removeTab(tab: Tab) {
   if (active === tab) {
     active = null;
     const next = [...tabs].reverse().find((t) => !t.minimized);
-    if (next) activate(next);
-    else showLibrary();
+    // Aus der Bibliothek getrennt: dort bleiben, nicht in die nächste Sitzung springen.
+    if (next && $("library").hidden) activate(next);
+    else if (!next) showLibrary();
   }
   renderActiveBar();
 }
@@ -910,7 +912,7 @@ export function showLibrary() {
 }
 
 export async function closeTab(tab: Tab, force = false) {
-  const why = tab.handle.busy?.();
+  const why = tab.handle.busy?.() ?? (appSettings().confirmDisconnect ? `«${tabTitle(tab)}» wird getrennt.` : null);
   if (why && !force && !(await ask("Sitzung trennen?", why, "Trennen"))) return;
   tab.handle.close();
   removeTab(tab);
@@ -1195,27 +1197,87 @@ function dragTab(tab: Tab) {
   });
 }
 
-/** Leiste «Aktive Sitzungen» in der Bibliothek. */
+/** Leiste «Aktive Sitzungen» in der Bibliothek: Klick wechselt, × trennt (auch Entf), Rechtsklick für mehr, «Alle trennen». */
 function renderActiveBar() {
   layoutTabs();
   const bar = $("active-sessions");
   bar.hidden = tabs.length === 0;
-  bar.replaceChildren(
-    Object.assign(document.createElement("span"), { className: "active-title", textContent: "Aktive Sitzungen" }),
-    ...tabs.map((t) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip";
-      b.dataset.state = t.state;
-      b.innerHTML = tabSvg(t);
-      b.title = t.minimized ? "Minimiert – klicken zum Fortsetzen" : "Zur Sitzung wechseln";
-      b.append(Object.assign(document.createElement("span"), { className: "dot" }), groupDot(t.color || t.group?.color || ""),document.createTextNode(`${tabTitle(t)}${t.group ? ` (${t.group.name})` : ""}${t.minimized ? " (minimiert)" : ""}`));
-      b.onclick = () => activate(t);
-      return b;
-    }),
-  );
+  const chips = tabs.map((t) => {
+    const chip = document.createElement("span");
+    chip.className = "chip session-chip";
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "chip-main";
+    go.dataset.state = t.state;
+    go.innerHTML = tabSvg(t);
+    go.title = t.minimized ? "Minimiert – klicken zum Fortsetzen" : "Zur Sitzung wechseln";
+    go.append(Object.assign(document.createElement("span"), { className: "dot" }), groupDot(t.color || t.group?.color || ""), document.createTextNode(`${tabTitle(t)}${t.group ? ` (${t.group.name})` : ""}${t.minimized ? " (minimiert)" : ""}`));
+    go.onclick = () => activate(t);
+    go.onkeydown = (e) => {
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      e.preventDefault();
+      void closeFromBar(t);
+    };
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "chip-x";
+    x.innerHTML = ICON.close;
+    x.title = "Sitzung trennen";
+    x.setAttribute("aria-label", `${tabTitle(t)} trennen`);
+    x.onclick = () => void closeFromBar(t);
+    chip.oncontextmenu = (e) => {
+      e.preventDefault();
+      void chipMenu(chip, t);
+    };
+    chip.append(go, x);
+    return chip;
+  });
+  const all = Object.assign(document.createElement("button"), { type: "button", className: "chip-all", textContent: "Alle trennen" });
+  all.hidden = tabs.length < 2;
+  all.onclick = () => void closeAll();
+  bar.replaceChildren(Object.assign(document.createElement("span"), { className: "active-title", textContent: "Aktive Sitzungen" }), ...chips, all);
   dispatchEvent(new CustomEvent("sesam:tabs", { detail: tabs.length })); // iPhone: Zahl im Tab «Sitzungen»
 }
+
+/** Nach dem Trennen in der Leiste den Fokus auf der nächsten Sitzung halten (Tastatur). */
+async function closeFromBar(t: Tab) {
+  const i = tabs.indexOf(t);
+  await closeTab(t);
+  if (tabs.includes(t)) return;
+  $("active-sessions").querySelectorAll<HTMLButtonElement>(".chip-main")[Math.min(i, tabs.length - 1)]?.focus();
+}
+
+async function chipMenu(anchor: HTMLElement, t: Tab) {
+  const v = await openMenu(anchor, [
+    { value: "go", label: "Zur Sitzung wechseln", icon: tabSvg(t) },
+    ...(t.handle.reconnect && t.state === "closed" ? [{ value: "reconnect", label: "Neu verbinden", icon: ICON.refresh }] : []),
+    ...(t.minimized || detachedWindow ? [] : [{ value: "min", label: "Minimieren", icon: ICON.minimize }]),
+    { value: "close", label: "Trennen", icon: ICON.disconnect, separator: true },
+    ...(tabs.length > 1 ? [{ value: "others", label: "Andere trennen", icon: ICON.disconnect }] : []),
+  ]);
+  if (v === "go") activate(t);
+  if (v === "reconnect") reconnect(t);
+  if (v === "min") minimizeTab(t);
+  if (v === "close") void closeFromBar(t);
+  if (v === "others") void closeAll(tabs.filter((x) => x !== t));
+}
+
+/** Mehrere Sitzungen trennen: eine Rückfrage für alle, laufende Übertragungen werden darin genannt. */
+export async function closeAll(list: Tab[] = [...tabs]) {
+  if (!list.length) return;
+  const busy = list.filter((t) => t.handle.busy?.()).map(tabTitle);
+  const n = list.length;
+  const text = busy.length && n === 1 ? `Laufende Übertragungen brechen ab: ${busy.join(", ")}` : busy.length ? `${n} Sitzungen werden getrennt. Laufende Übertragungen brechen ab: ${busy.join(", ")}` : n === 1 ? "Eine Sitzung wird getrennt." : `${n} Sitzungen werden getrennt.`;
+  if (!(await ask(n === 1 ? "Sitzung trennen?" : "Sitzungen trennen?", text, "Trennen"))) return;
+  for (const t of list) await closeTab(t, true);
+}
+
+/** Bibliothek: offene Sitzungen einer Verbindung (Kontextmenü «Sitzung trennen»). */
+export const sessionsOf = (connId: string) => tabs.filter((t) => t.ctx.conn.id === connId);
+export const closeSessionsOf = (connId: string) => {
+  const list = sessionsOf(connId);
+  return list.length === 1 ? closeTab(list[0]!) : closeAll(list);
+};
 
 /** iPhone, Tab «Sitzungen»: zur zuletzt gezeigten Sitzung, sonst zur jüngsten. */
 export function showSession() {

@@ -423,6 +423,7 @@
           <h3 class="set-head">Verbindungen</h3>
           <div class="set-group">
             <label class="set-row"><span class="set-label" data-tip="Sesam prüft alle 30 Sekunden kurz die Ports. Ausschalten, wenn Server Verbindungsversuche sperren (z. B. fail2ban).">Erreichbarkeit anzeigen</span><input class="switch" type="checkbox" name="onlineProbe" /></label>
+            <label class="set-row"><span class="set-label" data-tip="Sonst fragt Sesam nur, wenn noch Dateien übertragen werden.">Vor dem Trennen nachfragen</span><input class="switch" type="checkbox" name="confirmDisconnect" /></label>
             <label class="set-row" id="system-keys-row"><span class="set-label" data-tip="Win-Taste, Alt+Tab, Alt+F4, Strg+Esc und Druck. Für Strg+Alt+Entf: Strg+Alt+Ende.">Windows-Tasten an den Remotecomputer</span>
               <span class="set-ctl"><select name="systemKeys" aria-label="Windows-Tasten an den Remotecomputer">
                 <option value="remote">Wenn das Remote-Bild aktiv ist</option>

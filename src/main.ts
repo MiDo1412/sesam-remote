@@ -6,7 +6,7 @@ import { groupDot, groupMenu, initGroups, moveGroupBefore } from "./groups";
 import { shellTab } from "./shell";
 import { desktopTab } from "./desktop";
 import { filesTab } from "./files";
-import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, openWorkspace, snapshotTabs, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
+import { closeAll, closeSessionsOf, detachedWindow, hasTabs, detachToken, initTabs, sessionsOf, jumpCommands, openTab, openWorkspace, snapshotTabs, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
 import { ask, askPassword, askText, choose, tell } from "./ui";
 import { fromFile as importFromFile, openExport, openImport } from "./importer";
 import { openHelp, topicFor, topics } from "./help";
@@ -996,8 +996,10 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   ];
   const usable = doors.filter((d) => d[3]);
   const same = items.filter((x) => x.id !== c.id && x.address.trim().toLowerCase() === c.address.trim().toLowerCase());
+  const live = sessionsOf(c.id).length;
   const v = await openMenu(anchor, [
     ...usable.map(([view, icon, label]) => ({ value: `open:${view}`, label: `${label} öffnen`, icon })),
+    ...(live ? [{ value: "disconnect", label: live === 1 ? "Sitzung trennen" : `${live} Sitzungen trennen`, icon: ICON.disconnect }] : []),
     ...(c.sshPort && !desktopProtocol(c) ? [{ value: "unlock", label: "Desktop freischalten …", icon: ICON.key }] : []),
     { value: "edit", label: "Bearbeiten …", icon: ICON.rename, separator: true },
     ...(c.sshPort && !c.managed ? [{ value: "pwless", label: "Ohne Passwort anmelden …", icon: ICON.key }] : []),
@@ -1021,6 +1023,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   if (cmd === "copy") void api.clipWrite(c.address);
   if (cmd === "health") void fleetHealth([c]);
   if (cmd === "delete") void removeConn(c);
+  if (cmd === "disconnect") void closeSessionsOf(c.id);
   // Gleiches Gerät: Adresse, Gruppe und Benutzer übernehmen, Dienste wählt man neu.
   if (cmd === "same") edit({ ...blank(), group: c.group, address: c.address, user: c.user, os: c.os, mac: c.mac }, true);
   if (cmd === "aid") firstAid(c, null);
@@ -1746,6 +1749,7 @@ const palette = initPalette(() => [
   { label: "Sitzung ins Hauptfenster zurück", keywords: "andocken", run: () => runTool("Andocken") },
   { label: "Sitzung minimieren", keywords: "läuft weiter", run: () => runTool("Minimieren") },
   { label: "Sitzung trennen", keywords: "schliessen beenden", run: () => runTool("Trennen") },
+  ...(hasTabs() ? [{ label: "Alle Sitzungen trennen …", keywords: "schliessen beenden alle offene", run: () => void closeAll() }] : []),
   { label: "Über Sesam Remote", keywords: "version info", run: () => void openSettings("about") },
   { label: "Website von Sesam Remote", keywords: "sesam-remote.app internet download neuigkeiten", run: () => void openWebsite() },
   { label: "Was ist neu in dieser Version", keywords: "versionshinweise neuigkeiten changelog", run: () => openLink(LINKS.news()) },

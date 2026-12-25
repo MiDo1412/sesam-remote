@@ -91,6 +91,7 @@ const CONTROLS: Record<string, string> = {
   language: "#settings-lang",
   systemKeys: "[name=systemKeys]",
   onlineProbe: "[name=onlineProbe]",
+  confirmDisconnect: "[name=confirmDisconnect]",
   editor: "[name=fileEditor]",
   editorPath: "[name=fileEditor]",
   trashDays: "#settings-trash-days",

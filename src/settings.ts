@@ -29,8 +29,8 @@ export type SystemKeys = "remote" | "fullscreen" | "local";
 /** Womit Dateien aus dem Dateifenster bearbeitet werden: Sesams Editor, Standardprogramm oder ein gewähltes Programm. */
 export type FileEditor = "sesam" | "system" | "custom";
 
-export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean; editor: FileEditor; editorPath: string } {
-  const base = { appearance: "auto" as Appearance, systemKeys: "remote" as SystemKeys, onlineProbe: true, editor: "sesam" as FileEditor, editorPath: "" };
+export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean; confirmDisconnect: boolean; editor: FileEditor; editorPath: string } {
+  const base = { appearance: "auto" as Appearance, systemKeys: "remote" as SystemKeys, onlineProbe: true, confirmDisconnect: false, editor: "sesam" as FileEditor, editorPath: "" };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
@@ -135,6 +135,9 @@ export async function openSettings(tab = "general") {
   const probe = dlg.querySelector<HTMLInputElement>("[name=onlineProbe]")!;
   probe.checked = appSettings().onlineProbe;
   probe.onchange = () => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), onlineProbe: probe.checked }));
+  const confirm = dlg.querySelector<HTMLInputElement>("[name=confirmDisconnect]")!;
+  confirm.checked = appSettings().confirmDisconnect;
+  confirm.onchange = () => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), confirmDisconnect: confirm.checked }));
   // Windows und macOS fangen die Kombinationen ab (kbhook.rs), Linux noch nicht.
   const row = $("system-keys-row");
   row.hidden = isMobile || !/Windows|Mac/.test(navigator.userAgent);

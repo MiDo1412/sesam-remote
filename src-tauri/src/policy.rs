@@ -30,6 +30,7 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("language", Kind::Choice(&["auto", "de", "en"]), "sesam.lang"),
     ("systemKeys", Kind::Choice(&["remote", "fullscreen", "local"]), "sesam.app#systemKeys"),
     ("onlineProbe", Kind::Bool, "sesam.app#onlineProbe"),
+    ("confirmDisconnect", Kind::Bool, "sesam.app#confirmDisconnect"),
     ("editor", Kind::Choice(&["sesam", "system", "custom"]), "sesam.app#editor"),
     ("editorPath", Kind::Text, "sesam.app#editorPath"),
     ("trashDays", Kind::Choice(&["1", "3", "7", "14", "30"]), "sesam.trashDays"),
