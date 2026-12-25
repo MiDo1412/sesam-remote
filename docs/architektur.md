@@ -33,6 +33,14 @@ Grenzen: Windows erlaubt höchstens 2560 Byte pro Eintrag. Längere Geheimnisse 
 `keyring` v1 unterstützt **kein iOS**; für das iPad direkt `keyring-core` mit
 `apple-native-keyring-store` (Feature `protected`) einbinden.
 
+### keeper
+Zugangsdaten mit `keeper: <UID>` (creds.rs) holen Benutzer, Passwort und Schlüssel über Keeper Secrets Manager
+(Crate `keeper-secrets-manager-core`, MIT). Andocken nur an `cred_secret`, `cred_login` und `find` in
+`commands/conn.rs`. Im Tresor liegt nur die Gerätekonfiguration (`keeper:password`); Antworten bleiben
+20 Sekunden im Speicher, damit eine Verbindung nur einen Abruf braucht. Das SDK nutzt `reqwest::blocking`,
+darum läuft jeder Aufruf in einem eigenen Thread. `Connection.secret_ref = "keeper:<UID>"` (verteilte Dateien)
+bekommt beim Verbinden einen Zugangsdaten-Eintrag `keeper-<UID>`.
+
 ### ssh (fertig: Shell)
 `russh` 0.65 mit `ring` statt `aws-lc-rs` (baut unter Windows ohne CMake/NASM).
 Anmeldung: zuerst Schlüssel aus dem Tresor (Passwort dient bei Bedarf als Passphrase),

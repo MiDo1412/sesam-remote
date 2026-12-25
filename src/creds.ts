@@ -27,7 +27,7 @@ export async function renderCredList() {
       left.append(
         Object.assign(document.createElement("div"), { className: "cert-host", textContent: c.name }),
         Object.assign(document.createElement("code"), {
-          textContent: `${c.user || "ohne Benutzername"} · ${[c.hasPassword && "Passwort", c.hasKey && "SSH-Schlüssel"].filter(Boolean).join(", ") || "ohne Geheimnis"}`,
+          textContent: `${c.user || "ohne Benutzername"} · ${[c.hasPassword && "Passwort", c.hasKey && "SSH-Schlüssel"].filter(Boolean).join(", ") || "ohne Geheimnis"}${c.keeper ? " · aus Keeper" : ""}`,
         }),
         Object.assign(document.createElement("small"), {
           className: `cred-users${users.length ? "" : " unused"}`,
@@ -54,7 +54,7 @@ const changed = () => (renderCredList(), dispatchEvent(new CustomEvent("sesam:cr
 async function credMenu(anchor: HTMLElement, c: Cred, users: string[]) {
   const mac = navigator.userAgent.includes("Mac");
   const v = await openMenu(anchor, [
-    { value: "gen", label: c.hasKey ? "Neuen SSH-Schlüssel erzeugen …" : "SSH-Schlüssel erzeugen (Ed25519)", icon: ICON.plus },
+    { value: "gen", label: c.hasKey ? "Neuen SSH-Schlüssel erzeugen …" : "SSH-Schlüssel erzeugen (Ed25519)", icon: ICON.plus, disabled: !!c.keeper },
     { value: "pub", label: "Öffentlichen Schlüssel kopieren", icon: ICON.copy, disabled: !c.hasKey },
     { value: "install", label: "Schlüssel auf einem Server eintragen …", icon: ICON.upload, disabled: !c.hasKey },
     { value: "test", label: "Zugang testen …", icon: ICON.key, disabled: !users.length, separator: true },
@@ -163,6 +163,9 @@ export function openCred(existing: Cred | null): Promise<Cred | null> {
   f.user.value = cred.user;
   f.password.value = "";
   f.key.value = "";
+  // Keeper: Passwort und Schlüssel liegen dort, hier nur Name (und der Benutzer zur Anzeige).
+  for (const el of [f.password, f.key]) el.closest("label")!.hidden = !!cred.keeper;
+  f.user.readOnly = !!cred.keeper;
   $("cred-pw-hint").textContent = cred.hasPassword ? "Gespeichert. Leer lassen, um es zu behalten." : "";
   $("cred-error").textContent = "";
   dlg.showModal();
@@ -206,6 +209,7 @@ export function initCreds() {
   $("cred-import").onclick = () => void importBackup().catch((e) => tell("Nicht eingelesen", String(e)));
   void initSync();
   void showManaged();
+  void initKeeper();
 }
 
 /** Von der IT verteilte Verbindungen (src-tauri/src/managed.rs): Quellen und Fehler, damit die IT sieht, was ankam. */
@@ -216,6 +220,52 @@ async function showManaged() {
   if (!st || p.hidden) return;
   const list = st.sources.map(([n, k]) => `${tr(n)} (${k})`).join(", ");
   p.textContent = [`${tr("Von der IT verteilt")}: ${list}${st.location ? ` · ${st.location}` : ""}`, ...st.errors.map((e) => `${tr("Nicht übernommen")}: ${tr(e)}`)].join("\n");
+}
+
+/** Keeper Secrets Manager (src-tauri/src/keeper.rs): Gerät verbinden, Einträge als Zugangsdaten übernehmen, trennen. */
+async function initKeeper() {
+  const show = async (msg = "") => {
+    const on = await api.keeperStatus().catch(() => false);
+    $("keeper-state").textContent = on ? `Verbunden.${msg ? ` ${msg}` : ""}` : msg || "Nicht verbunden.";
+    $("keeper-add").hidden = $("keeper-off").hidden = !on;
+    $("keeper-setup").hidden = on;
+  };
+  $("keeper-setup").onclick = async () => {
+    const token = await askPassword("Keeper verbinden", "Einmal-Token aus Keeper (z. B. «EU:…») oder eine Base64-Konfiguration einfügen. Das Token gilt nur einmal und nur für dieses Gerät.", "Verbinden");
+    if (!token) return;
+    try {
+      await show(`${await api.keeperConnect(token)} Einträge freigegeben.`);
+    } catch (e) {
+      tell("Keeper nicht verbunden", String(e));
+    }
+  };
+  $("keeper-add").onclick = () => void addFromKeeper().catch((e) => tell("Keeper nicht erreichbar", String(e)));
+  $("keeper-off").onclick = async () => {
+    if (!(await ask("Keeper trennen?", "Dieses Gerät holt keine Zugangsdaten mehr aus Keeper. Verbindungen mit Keeper-Zugangsdaten melden sich erst wieder an, wenn Keeper neu verbunden ist. In Keeper selbst ändert sich nichts.", "Trennen"))) return;
+    await api.keeperDisconnect().catch((e) => tell("Nicht getrennt", String(e)));
+    await show();
+  };
+  await show();
+}
+
+/** Keeper-Eintrag wählen und als Zugangsdaten anlegen (nur der Verweis, keine Geheimnisse). */
+async function addFromKeeper() {
+  const known = new Set((await api.credsList()).map(([c]) => c.keeper).filter(Boolean));
+  const items = (await api.keeperItems()).filter((i) => !known.has(i.uid));
+  if (!items.length) return tell("Aus Keeper übernehmen", "Keine neuen Einträge. Sesam sieht nur Einträge in Ordnern, die in Keeper für diese Application freigegeben sind.");
+  const sel = document.createElement("select");
+  sel.append(...items.map((i) => new Option(`${i.title}${i.user ? ` (${i.user})` : ""}`, i.uid)));
+  byId("ask-text").after(sel);
+  let ok: boolean;
+  try {
+    ok = await ask("Aus Keeper übernehmen", "Welcher Keeper-Eintrag? Danach kannst du ihn wie andere Zugangsdaten Verbindungen zuweisen.", "Übernehmen");
+  } finally {
+    sel.remove();
+  }
+  const i = items.find((x) => x.uid === sel.value);
+  if (!ok || !i) return;
+  await api.credSave({ id: crypto.randomUUID(), name: i.title, user: i.user, hasPassword: i.hasPassword, hasKey: i.hasKey, keeper: i.uid });
+  changed();
 }
 
 /** Abgleich über einen Ordner einrichten, auslösen, ausschalten (src-tauri/src/sync.rs). iPad/iPhone: Ordner aus «Dateien»

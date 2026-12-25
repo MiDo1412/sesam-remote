@@ -97,6 +97,17 @@ export interface Cred {
   hasKey: boolean;
   /** Zuletzt für eine Anmeldung benutzt (Sekunden seit 1970). */
   lastUsed?: number | null;
+  /** UID eines Keeper-Eintrags: Anmeldung kommt beim Verbinden aus Keeper. */
+  keeper?: string | null;
+}
+
+/** Eintrag aus Keeper zur Auswahl (ohne Geheimnisse). */
+export interface KeeperItem {
+  uid: string;
+  title: string;
+  user: string;
+  hasPassword: boolean;
+  hasKey: boolean;
 }
 
 /** Gruppe der Seitenleiste (Reihenfolge, Farbe); Mitglieder über `Connection.group`. */
@@ -204,6 +215,10 @@ export const api = {
   credDuplicate: (id: string, newId: string, name: string) => invoke<Cred>("cred_duplicate", { id, newId, name }),
   credSave: (cred: Cred, password?: string, sshKey?: string) => invoke<Cred>("cred_save", { cred, password, sshKey }),
   credDelete: (id: string) => invoke<void>("cred_delete", { id }),
+  keeperStatus: () => invoke<boolean>("keeper_status"),
+  keeperConnect: (token: string) => invoke<number>("keeper_connect", { token }),
+  keeperDisconnect: () => invoke<void>("keeper_disconnect"),
+  keeperItems: () => invoke<KeeperItem[]>("keeper_items"),
   credFromConnection: (id: string, credId: string, name: string) => invoke<Cred>("cred_from_connection", { id, credId, name }),
   readKeyFile: (path: string) => invoke<string>("read_key_file", { path }),
   quickSave: (quickId: string, id: string, name: string, group: string) => invoke<Connection>("quick_save", { quickId, id, name, group }),

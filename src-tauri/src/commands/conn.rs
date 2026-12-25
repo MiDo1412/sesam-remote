@@ -7,12 +7,46 @@ pub(crate) fn find(path: &LibraryPath, id: &str) -> Result<Connection, String> {
         return QUICK.lock().unwrap().iter().find(|c| c.id == id).cloned().ok_or_else(|| "Schnelle Verbindung nicht mehr vorhanden".into());
     }
     let mut c = find_raw(path, id)?;
-    // Gespeicherte Zugangsdaten: Benutzername von dort (Geheimnisse über login_secret).
+    if c.credential_id.is_none()
+        && let Some(uid) = c.secret_ref.strip_prefix("keeper:").map(str::trim).filter(|u| !u.is_empty())
+    {
+        c.credential_id = Some(keeper_cred(path, uid)?);
+    }
+    // Gespeicherte Zugangsdaten: Benutzername von dort (Geheimnisse über login_secret), bei Keeper frisch aus Keeper.
     if let Some(cid) = &c.credential_id {
         let cred = creds::load(&creds_path(path))?.into_iter().find(|x| &x.id == cid).ok_or("Zugewiesene Zugangsdaten gibt es nicht mehr")?;
-        c.user = cred.user;
+        c.user = match &cred.keeper {
+            Some(uid) => crate::keeper::login(uid)?.user.clone(),
+            None => cred.user,
+        };
     }
     Ok(c)
+}
+
+/// Zugangsdaten-Eintrag zu einem Keeper-Verweis der Verbindung (`secretRef`): vorhandenen nehmen, sonst anlegen.
+fn keeper_cred(path: &LibraryPath, uid: &str) -> Result<String, String> {
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let p = creds_path(path);
+    let mut all = creds::load(&p)?;
+    if let Some(c) = all.iter().find(|c| c.keeper.as_deref() == Some(uid)) {
+        return Ok(c.id.clone());
+    }
+    let title = crate::keeper::login(uid)?.title.clone();
+    let id = format!("keeper-{}", uid.chars().filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-').take(48).collect::<String>());
+    let cred = creds::Cred { id: id.clone(), name: if title.is_empty() { format!("Keeper {uid}") } else { title }, keeper: Some(uid.to_string()), updated_at: Some(now_secs()), ..Default::default() };
+    creds::validate(&cred)?;
+    all.push(cred);
+    creds::save(&p, &all)?;
+    Ok(id)
+}
+
+/// Geheimnis gespeicherter Zugangsdaten: aus Keeper, wenn verknüpft, sonst aus dem Tresor.
+pub(crate) fn cred_secret(cid: &str, kind: Kind) -> Result<Option<String>, String> {
+    let keeper = LIBRARY_FILE.get().map(|lib| creds::load(&creds_path(&LibraryPath(lib.clone())))).transpose()?.and_then(|all| all.into_iter().find(|x| x.id == cid)).and_then(|c| c.keeper);
+    match keeper {
+        Some(uid) => crate::keeper::secret(&uid, kind),
+        None => vault::get(&creds::vault_id(cid), kind),
+    }
 }
 
 /// RDP-Benutzer und -Passwort: gespeicherte Zugangsdaten für RDP, eigene für RDP, sonst die der Verbindung.
@@ -286,6 +320,10 @@ pub(crate) async fn rdp_ports(
 pub(crate) fn cred_login(path: &LibraryPath, cid: &str) -> Result<(String, Option<String>), String> {
     let cred = creds::load(&creds_path(path))?.into_iter().find(|x| x.id == cid).ok_or("Zugewiesene Zugangsdaten gibt es nicht mehr")?;
     cred_used(cid);
+    if let Some(uid) = &cred.keeper {
+        let l = crate::keeper::login(uid)?;
+        return Ok((l.user.clone(), l.password.clone()));
+    }
     let pw = vault::get(&creds::vault_id(cid), Kind::Password)?;
     if let Some(p) = &pw {
         diag::add_secret(p);
@@ -317,6 +355,9 @@ pub(crate) fn cred_generate_key(path: State<LibraryPath>, id: String) -> Result<
     let p = creds_path(&path);
     let mut all = creds::load(&p)?;
     let c = all.iter_mut().find(|x| x.id == id).ok_or("Zugangsdaten nicht gefunden")?;
+    if c.keeper.is_some() {
+        return Err("Diese Zugangsdaten liegen in Keeper. Den Schlüssel dort im Eintrag ändern.".into());
+    }
     let comment = format!("{}@sesam", if c.user.is_empty() { "sesam" } else { &c.user });
     let (private, public) = ssh::generate_ed25519(&comment)?;
     vault::set(&creds::vault_id(&id), Kind::SshKey, &private)?;
@@ -328,7 +369,7 @@ pub(crate) fn cred_generate_key(path: State<LibraryPath>, id: String) -> Result<
 /// Öffentlicher Schlüssel (für authorized_keys) zum gespeicherten privaten Schlüssel.
 #[tauri::command]
 pub(crate) fn cred_public_key(id: String) -> Result<String, String> {
-    let k = vault::get(&creds::vault_id(&id), Kind::SshKey)?.ok_or("Diese Zugangsdaten haben keinen SSH-Schlüssel")?;
+    let k = cred_secret(&id, Kind::SshKey)?.ok_or("Diese Zugangsdaten haben keinen SSH-Schlüssel")?;
     ssh::public_key_of(&k)
 }
 
@@ -373,7 +414,7 @@ pub(crate) async fn cred_reveal(window: tauri::WebviewWindow, path: State<'_, Li
         return Err("Anzeigen ist auf diesem System noch nicht möglich".into());
     }
     #[allow(unreachable_code)]
-    vault::get(&creds::vault_id(&id), Kind::Password)?.ok_or_else(|| "Kein Passwort gespeichert".into())
+    cred_secret(&id, Kind::Password)?.ok_or_else(|| "Kein Passwort gespeichert".into())
 }
 
 /// Kopie mit eigenem Namen, samt Geheimnissen.
@@ -406,8 +447,14 @@ pub(crate) fn cred_save(path: State<LibraryPath>, mut cred: creds::Cred, passwor
     let p = creds_path(&path);
     let mut all = creds::load(&p)?;
     let old = all.iter().find(|x| x.id == cred.id).cloned();
-    cred.has_password = old.as_ref().is_some_and(|o| o.has_password);
-    cred.has_key = old.as_ref().is_some_and(|o| o.has_key);
+    // Keeper: Geheimnisse liegen dort, die Merker kommen mit dem Eintrag aus der Auswahl.
+    if cred.keeper.is_some() && (password.is_some() || ssh_key.is_some()) {
+        return Err("Diese Zugangsdaten liegen in Keeper. Passwort und Schlüssel dort ändern.".into());
+    }
+    if cred.keeper.is_none() {
+        cred.has_password = old.as_ref().is_some_and(|o| o.has_password);
+        cred.has_key = old.as_ref().is_some_and(|o| o.has_key);
+    }
     let vid = creds::vault_id(&cred.id);
     for (secret, kind, flag) in [(password, Kind::Password, &mut cred.has_password), (ssh_key, Kind::SshKey, &mut cred.has_key)] {
         match secret.as_deref() {
@@ -493,7 +540,7 @@ pub(crate) fn login_secret(c: &Connection, kind: Kind) -> Result<Option<String>,
     match (&c.credential_id, kind) {
         (Some(cid), Kind::Password | Kind::SshKey) => {
             cred_used(cid);
-            vault::get(&creds::vault_id(cid), kind)
+            cred_secret(cid, kind)
         }
         _ => vault::get(&c.id, kind),
     }
@@ -534,4 +581,27 @@ pub(crate) async fn cred_test(path: State<'_, LibraryPath>, connection: String, 
         return Err(format!("«{}» hat weder SSH noch FTP; dort lässt sich der Zugang nicht testen.", c.name));
     };
     Ok(format!("Anmeldung an «{}» über {via} erfolgreich.", c.name))
+}
+
+/// Keeper Secrets Manager (src/keeper.rs): verbunden?
+#[tauri::command]
+pub(crate) async fn keeper_status() -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(crate::keeper::connected).await.map_err(|e| e.to_string())?
+}
+
+/// Einmal-Token oder Konfiguration einlösen; liefert die Anzahl Einträge, die Sesam sieht.
+#[tauri::command]
+pub(crate) async fn keeper_connect(token: String) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::keeper::connect(token)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn keeper_disconnect() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(crate::keeper::disconnect).await.map_err(|e| e.to_string())?
+}
+
+/// Einträge zur Auswahl (ohne Geheimnisse).
+#[tauri::command]
+pub(crate) async fn keeper_items() -> Result<Vec<crate::keeper::Item>, String> {
+    tauri::async_runtime::spawn_blocking(crate::keeper::items).await.map_err(|e| e.to_string())?
 }

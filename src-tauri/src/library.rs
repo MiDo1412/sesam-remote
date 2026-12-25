@@ -52,6 +52,9 @@ pub struct Connection {
     pub rdp_credential_id: Option<String>,
     pub vnc_credential_id: Option<String>,
     pub gateway_credential_id: Option<String>,
+    /// Anmeldung aus einem Passwortmanager statt aus dem Gerät, z. B. «keeper:<UID>» (von der IT in verteilten Dateien).
+    /// Ohne eigene Zugangsdaten legt Sesam dafür beim Verbinden einen Zugangsdaten-Eintrag an (commands/conn.rs).
+    pub secret_ref: String,
     /// RDP: nur Kerberos, kein Rückfall auf NTLM.
     pub rdp_no_ntlm: bool,
     /// RDP: ohne NLA verbinden und den Windows-Anmeldebildschirm zeigen (Server muss NLA ausgeschaltet haben).
@@ -145,6 +148,7 @@ impl Default for Connection {
             rdp_credential_id: None,
             vnc_credential_id: None,
             gateway_credential_id: None,
+            secret_ref: String::new(),
             rdp_no_ntlm: false,
             rdp_login_screen: false,
             rdp_webauthn: true,

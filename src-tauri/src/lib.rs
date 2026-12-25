@@ -12,6 +12,7 @@ mod folders;
 mod h264;
 mod import;
 mod jumps;
+mod keeper;
 mod kbhook;
 mod kdc;
 mod firstaid;
@@ -474,6 +475,10 @@ pub fn run() {
             cred_save,
             cred_delete,
             cred_from_connection,
+            keeper_status,
+            keeper_connect,
+            keeper_disconnect,
+            keeper_items,
             create_shortcut,
             drop_files,
             thumb_save,

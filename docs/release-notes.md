@@ -23,6 +23,12 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Aufruf über die Konsole:** `sesam-remote "Büro-PC"` öffnet eine gespeicherte Verbindung, `sesam-remote rdp://host --user mike` eine schnelle; dazu `--view`, `--fullscreen`, `--credential`, `--workspace` und `--list`. So lässt sich Sesam in einer anderen Software als Remote-Werkzeug eintragen. Hilfe › Konsole und KI-Assistenten.
 - **MCP-Schnittstelle:** `sesam-remote --mcp` macht Sesam zum MCP-Server für KI-Assistenten wie Claude: Verbindungen auflisten, in Sesam öffnen, Serverzustand lesen. Befehle nur auf Verbindungen mit dem neuen Schalter «KI darf Befehle ausführen» (ab Werk aus). Zugangsdaten gibt Sesam nie heraus.
 - **Links für schnelle Verbindungen:** `sesam://connect?proto=ssh&host=…`; aus einer Webseite oder Mail fragt Sesam vorher nach.
+- **Zugangsdaten aus Keeper:** Unter *Einstellungen › Zugangsdaten › Keeper* das Gerät mit Keeper Secrets Manager verbinden und Keeper-Einträge als Zugangsdaten übernehmen. Benutzer, Passwort und SSH-Schlüssel bleiben in Keeper; Sesam holt sie bei jedem Verbinden und behält sie nur im Arbeitsspeicher.
+- **Keeper-Verweis in Verbindungen:** Das Feld `secretRef` (`keeper:<UID>`) in Verbindungsdateien verknüpft eine Verbindung mit einem Keeper-Eintrag, ohne dass ein Passwort in der Datei steht.
+
+### Betrieb
+
+- **Keeper:** Braucht Keeper Business oder Enterprise mit dem Zusatzmodul Secrets Manager. In Keeper eine Application mit einem geteilten Ordner anlegen und pro Gerät ein Einmal-Token erzeugen.
 
 ## 26.12.1 — 2026-12-11
 

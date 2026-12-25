@@ -43,6 +43,8 @@ sha2 = "0.10"
 zune-jpeg = "0.5"
 # Geheimnisse im Speicher nach Gebrauch mit Nullen überschreiben (MIT/Apache-2.0).
 zeroize = "1"
+# Keeper Secrets Manager (src/keeper.rs): Zugangsdaten bleiben in Keeper, MIT; ohne Passwort-Generator und Log-Init
+keeper-secrets-manager-core = { version = "18", default-features = false, features = ["totp"] }
 # Zertifikatskette gegen den Speicher des Systems (auch iPad); kommt ohnehin mit dem Updater (reqwest)
 rustls-platform-verifier = "0.7"
 russh-sftp = "3"

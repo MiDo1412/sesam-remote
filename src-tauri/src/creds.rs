@@ -16,6 +16,8 @@ pub struct Cred {
     pub last_used: Option<u64>,
     /// Zuletzt geändert (Sekunden seit 1970), für den Abgleich (src/sync.rs).
     pub updated_at: Option<u64>,
+    /// UID eines Keeper-Eintrags: Benutzer, Passwort und Schlüssel kommen dann beim Verbinden aus Keeper (src/keeper.rs).
+    pub keeper: Option<String>,
 }
 
 /// Tresor-ID der Geheimnisse eines Profils.
