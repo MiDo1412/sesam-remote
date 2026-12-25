@@ -1,3 +1,14 @@
+# Eine Adresse: www und http führen in einem Schritt auf https://sesam-remote.app.
+# Beide Bedingungen, weil Infomaniak HTTPS je nach Server davor beendet; nur %{HTTPS} gäbe dann eine Endlosschleife.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ https://sesam-remote.app%{REQUEST_URI} [R=301,L,NE]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://sesam-remote.app%{REQUEST_URI} [R=301,L,NE]
+</IfModule>
+
 # Apache: richtige Typen, Komprimierung und Zwischenspeicher.
 AddType image/webp .webp
 AddType image/svg+xml .svg
