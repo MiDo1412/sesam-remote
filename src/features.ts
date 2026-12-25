@@ -9,9 +9,10 @@ export interface Features {
   tasks: boolean;
   /** Knöpfe und Befehle der Shell. */
   containers: boolean;
+  ports: boolean;
 }
 export const FEATURES = "sesam.features";
-const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true };
+const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, ports: true };
 
 export function features(): Features {
   try {

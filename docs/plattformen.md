@@ -32,7 +32,8 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Online-Status, Aufwecken (Wake-on-LAN) | ✓ | ✓ | ✓ | ✓ |
 | Erste Hilfe | ✓ | ✓ | ✓ | ✓ |
 | Desktop freischalten | ✓ | ✓ | ✓ | ✓ |
-| Türöffner (lokale Dienste über SSH) | ✓ | ✓ | ✓ | ✓ |
+| Türöffner, Ports und Tunnel (Dienste über SSH) | ✓ | ✓ | ✓ | ✓ |
+| Server-Puls, geplante Aufgaben (solange Sesam offen ist) | ✓ | ✓ | ✓ | ✓ |
 | Rechtsklick kopiert die Markierung (Einstellungen › Shell, aus) | ✓ | ✓ | ✓ | ✓ mit Maus/Trackpad |
 | Beim Verbinden ausführen (Befehle nach dem Anmelden) | ✓ | ✓ | ✓ | ✓ |
 | Wecker: melden, wenn ein Befehl fertig ist, Text erscheint oder die Shell klingelt | ✓ Tab markiert, Dock-Symbol springt | ✓ Tab markiert, Taskleiste blinkt | ✓ Tab markiert, Fenster verlangt Aufmerksamkeit (je nach Desktop) | ↻ Tab markiert, solange Sesam vorne ist (iPadOS trennt im Hintergrund nach etwa 30 s) |

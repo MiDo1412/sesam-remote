@@ -1,5 +1,6 @@
 //! SSH-Shell und lokale Terminals.
 
+use crate::forward::Rule;
 use crate::*;
 
 /// Pfad der Bibliothek für Stellen ohne Tauri-State (Sprungserver nachschlagen).
@@ -49,7 +50,7 @@ pub(crate) fn ssh_target_direct(c: &Connection, trust: Option<String>) -> Result
             agent: c.ssh_agent,
             agent_forward: c.agent_forward,
         },
-        forwards: Vec::new(),
+        forwards: Vec::new(), remotes: Default::default(),
         jump: None,
         totp: login_totp(c)?,
     })
@@ -135,40 +136,88 @@ pub(crate) async fn shell_upload(shells: State<'_, ssh::Shells>, sid: String, fi
     Ok(out)
 }
 
-/// Türöffner: Weiterleitungen je Shell zu lokalen Diensten des Servers, (Server-Port, IPv6, lokaler Port, Task).
-pub(crate) static DOORS: std::sync::LazyLock<Mutex<HashMap<String, Vec<(u16, bool, u16, tokio::task::JoinHandle<()>)>>>> = std::sync::LazyLock::new(Default::default);
-
-/// `port` auf dem Server (localhost) über die SSH-Verbindung dieser Shell erreichbar machen; gibt den lokalen Port
-/// auf 127.0.0.1 zurück. Ist die Tür schon offen, dieselbe.
+/// Tunnel einer offenen Shell (forward.rs): Schalter im Fenster «Ports und Tunnel» und Klick auf `localhost:3000` in der
+/// Ausgabe. Sie enden mit der Shell.
 #[tauri::command]
-pub(crate) async fn shell_door_open(shells: State<'_, ssh::Shells>, sid: String, port: u16, v6: bool) -> Result<u16, String> {
-    if let Some(d) = DOORS.lock().unwrap().get(&sid).and_then(|v| v.iter().find(|d| d.0 == port && d.1 == v6).map(|d| d.2)) {
-        return Ok(d);
+pub(crate) async fn shell_forwards(shells: State<'_, ssh::Shells>, sid: String) -> Result<Vec<String>, String> {
+    let g = shells.0.lock().await;
+    Ok(g.get(&sid).ok_or("Shell geschlossen")?.forwards.lock().unwrap().lines())
+}
+
+/// Regel (`L8080 localhost:80`, `R…`, `D…`) ein- oder ausschalten.
+#[tauri::command]
+pub(crate) async fn shell_forward_set(shells: State<'_, ssh::Shells>, sid: String, rule: String, on: bool) -> Result<(), String> {
+    let rule = forward::parse(&rule)?;
+    let (h, remotes) = {
+        let g = shells.0.lock().await;
+        let s = g.get(&sid).ok_or("Shell geschlossen")?;
+        let running = s.forwards.lock().unwrap().lines().contains(&rule.line());
+        if running == on {
+            return Ok(());
+        }
+        if !on {
+            s.forwards.lock().unwrap().stop(&rule);
+        }
+        (s.handle(), s.remotes.clone())
+    };
+    if !on {
+        forward::close_remote(&h, &rule, &remotes).await;
+        return Ok(());
     }
+    let task = forward::open(&h, &rule, &remotes).await?;
+    keep_forward(&shells, &sid, rule, task).await
+}
+
+/// `host:port` des Servers hier öffnen; gibt den lokalen Port zurück. Ist der Tunnel schon offen, denselben.
+#[tauri::command]
+pub(crate) async fn shell_forward_open(shells: State<'_, ssh::Shells>, sid: String, host: String, port: u16) -> Result<u16, String> {
+    // Prüft Host und Port wie eine gespeicherte Regel.
+    let Rule::Local { host, .. } = forward::parse(&Rule::Local { listen: 1, host, port }.line())? else { return Err("Ungültiges Ziel".into()) };
+    let h = {
+        let g = shells.0.lock().await;
+        let s = g.get(&sid).ok_or("Shell geschlossen")?;
+        if let Some(p) = s.forwards.lock().unwrap().local_to(&host, port) {
+            return Ok(p);
+        }
+        s.handle()
+    };
+    let (rule, task) = forward::open_free(&h, &host, port).await?;
+    let Rule::Local { listen, .. } = rule else { unreachable!() };
+    keep_forward(&shells, &sid, rule, Some(task)).await?;
+    Ok(listen)
+}
+
+async fn keep_forward(shells: &ssh::Shells, sid: &str, rule: Rule, task: Option<tokio::task::JoinHandle<()>>) -> Result<(), String> {
+    match shells.0.lock().await.get(sid) {
+        Some(s) => s.forwards.lock().unwrap().push(rule, task),
+        None => {
+            // Shell inzwischen geschlossen: nichts offen lassen.
+            task.iter().for_each(|t| t.abort());
+            return Err("Shell geschlossen".into());
+        }
+    }
+    Ok(())
+}
+
+/// Lauschende TCP-Ports des Servers.
+#[tauri::command]
+pub(crate) async fn shell_ports(path: State<'_, LibraryPath>, shells: State<'_, ssh::Shells>, sid: String, id: String) -> Result<Vec<ports::Port>, String> {
     let h = shells.0.lock().await.get(&sid).ok_or("Shell geschlossen")?.handle();
-    let (local, task) = forward::tunnel_to(h, if v6 { "::1" } else { "127.0.0.1" }, port).await?;
-    DOORS.lock().unwrap().entry(sid).or_default().push((port, v6, local, task));
-    Ok(local)
+    ports::list(&h, find(&path, &id).is_ok_and(|c| c.os == "windows")).await
 }
 
-/// Offene Türen dieser Shell: (Server-Port, IPv6, lokaler Port).
+/// Weiterleitungen, die beim Öffnen jeder Shell dieser Verbindung starten.
 #[tauri::command]
-pub(crate) fn shell_door_list(sid: String) -> Vec<(u16, bool, u16)> {
-    DOORS.lock().unwrap().get(&sid).map(|v| v.iter().map(|d| (d.0, d.1, d.2)).collect()).unwrap_or_default()
-}
-
-/// Tür schliessen (`port` 0: alle dieser Shell).
-#[tauri::command]
-pub(crate) fn shell_door_close(sid: String, port: u16) {
-    if let Some(v) = DOORS.lock().unwrap().get_mut(&sid) {
-        v.retain(|d| {
-            let keep = port != 0 && d.0 != port;
-            if !keep {
-                d.3.abort();
-            }
-            keep
-        });
+pub(crate) fn conn_set_forwards(path: State<LibraryPath>, id: String, forwards: Vec<String>) -> Result<(), String> {
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut lib = library::load(&path.0)?;
+    let c = lib.iter_mut().find(|c| c.id == id).ok_or("Verbindung nicht gefunden")?;
+    if c.managed_keys.iter().any(|k| k == "forwards") {
+        return Err("Die Weiterleitungen dieser Verbindung gibt die IT vor.".into());
     }
+    c.forwards = forwards;
+    c.validate()?;
+    library::save(&path.0, &lib)
 }
 
 /// Gehaltene Sesam-Shells (tmux) auf dem Server dieser Shell.
@@ -212,9 +261,6 @@ pub(crate) async fn shell_resize(shells: State<'_, ssh::Shells>, sid: String, co
 #[tauri::command]
 pub(crate) async fn shell_close(shells: State<'_, ssh::Shells>, sid: String) -> Result<(), String> {
     relay::SHELLS.lock().unwrap().remove(&sid);
-    for d in DOORS.lock().unwrap().remove(&sid).unwrap_or_default() {
-        d.3.abort();
-    }
     if let Some(t) = localterm::TERMS.lock().unwrap().remove(&sid) {
         t.close();
     }

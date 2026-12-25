@@ -71,7 +71,9 @@ pub struct Shell {
     handle: Arc<Handle<Client>>,
     writer: ChannelWriteHalf<Msg>,
     /// Portweiterleitungen leben so lange wie die Shell.
-    _forwards: forward::Forwards,
+    pub forwards: Mutex<forward::Forwards>,
+    /// Ziele der R-Weiterleitungen, gemeinsam mit `Client`.
+    pub remotes: forward::Remotes,
 }
 
 #[derive(Default)]
@@ -85,7 +87,7 @@ pub struct Client {
     /// Grund für eine Ablehnung des Server-Schlüssels, damit die Meldung verständlich ist.
     rejected: Arc<Mutex<Option<String>>>,
     /// Fernweiterleitungen (R): Port auf dem Server → Ziel hier.
-    remote: HashMap<u32, (String, u16)>,
+    remote: forward::Remotes,
     /// Agent-Kanäle vom Server nur annehmen, wenn wir die Weiterleitung selbst verlangt haben.
     agent_forward: bool,
     /// Verbindung zum Sprungserver; lebt so lange wie diese Sitzung.
@@ -124,7 +126,8 @@ impl client::Handler for Client {
         _session: &mut client::Session,
     ) -> Result<(), Self::Error> {
         // Nur Ports, die wir selbst angemeldet haben; alles andere lehnt der Drop von `reply` ab.
-        if let Some((host, port)) = self.remote.get(&connected_port).cloned() {
+        let target = self.remote.lock().unwrap().get(&connected_port).cloned();
+        if let Some((host, port)) = target {
             reply.accept().await;
             forward::serve_remote(channel, host, port);
         }
@@ -277,6 +280,7 @@ pub struct Target {
     pub opts: Options,
     /// Nur für die Shell: Portweiterleitungen.
     pub forwards: Vec<forward::Rule>,
+    pub remotes: forward::Remotes,
     /// Sprungserver (ProxyJump): erst dorthin, dann durch ihn weiter (eine Stufe).
     pub jump: Option<Box<Target>>,
     /// otpauth-URL (aus Keeper): beantwortet die Frage nach dem Einmalcode einmal selbst.
@@ -654,20 +658,12 @@ async fn authenticate(h: &mut Handle<Client>, t: &Target) -> Result<(), String> 
 /// Verbinden (direkt oder über den Sprungserver), Host-Schlüssel prüfen, anmelden. Gemeinsam für Shell und Dateien.
 pub async fn connect(t: &Target) -> Result<Handle<Client>, String> {
     let rejected = Arc::new(Mutex::new(None));
-    let remote = t
-        .forwards
-        .iter()
-        .filter_map(|r| match r {
-            forward::Rule::Remote { listen, host, port } => Some((u32::from(*listen), (host.clone(), *port))),
-            _ => None,
-        })
-        .collect();
     let mut client = Client {
         host: t.host.clone(),
         port: t.port,
         trusted: t.trusted.clone(),
         rejected: rejected.clone(),
-        remote,
+        remote: t.remotes.clone(),
         agent_forward: t.opts.agent && t.opts.agent_forward,
         jump: None,
     };
@@ -808,7 +804,7 @@ pub async fn tmux_kill(h: &Handle<Client>, name: &str) -> Result<(), String> {
 pub async fn open_with(t: Target, cols: u32, rows: u32, on_event: crate::relay::Relay<ShellEvent>, hold: Option<&str>) -> Result<Shell, String> {
     let handle = Arc::new(connect(&t).await?);
     let note = on_event.clone();
-    let forwards = forward::start(&handle, &t.forwards, move |m| {
+    let forwards = forward::start(&handle, &t.forwards, &t.remotes, move |m| {
         let _ = note.send(ShellEvent::Data { data: format!("\x1b[2m[Sesam] {m}\x1b[0m\r\n").into_bytes() });
     })
     .await;
@@ -839,7 +835,7 @@ pub async fn open_with(t: Target, cols: u32, rows: u32, on_event: crate::relay::
         let _ = on_event.send(ShellEvent::Closed { reason });
     });
 
-    Ok(Shell { handle, writer, _forwards: forwards })
+    Ok(Shell { handle, writer, forwards: Mutex::new(forwards), remotes: t.remotes.clone() })
 }
 
 impl Shell {
@@ -862,6 +858,18 @@ impl Shell {
     }
 }
 
+/// Echter Server für Tests mit `--ignored`: `SESAM_TEST_SSH=host:port:benutzer:passwort`.
+#[cfg(test)]
+pub async fn test_handle(remotes: forward::Remotes) -> Arc<Handle<Client>> {
+    let v = std::env::var("SESAM_TEST_SSH").expect("SESAM_TEST_SSH");
+    let p: Vec<&str> = v.splitn(4, ':').collect();
+    let mut t = Target { host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: Some(p[3].into()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), remotes, jump: None, totp: None };
+    if let Err(e) = connect(&t).await {
+        t.trusted = Some(e.rsplit('|').next().unwrap().to_string());
+    }
+    Arc::new(connect(&t).await.expect("Verbindung"))
+}
+
 #[cfg(test)]
 mod tests {
     /// Sicherheitsschlüssel-Datei (ed25519-sk) lesen und eine Signatur wie vom Schlüssel bilden: OpenSSH-Prüfung
@@ -876,7 +884,7 @@ mod tests {
         let pk = ssh_key::PrivateKey::new(private::KeypairData::SkEd25519(sk), "test").unwrap();
         let pem = pk.to_openssh(ssh_key::LineEnding::LF).unwrap();
         let pk = super::keys::decode_secret_key(&pem, None).unwrap();
-        let t = super::Target { host: "h".into(), port: 22, user: "u".into(), password: None, key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
+        let t = super::Target { host: "h".into(), port: 22, user: "u".into(), password: None, key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), remotes: Default::default(), jump: None, totp: None };
         let signer = super::SkSigner::from_key(&pk, &t).expect("sk-Schlüssel erkannt");
         assert_eq!((signer.app.as_str(), signer.handle.as_slice(), signer.flags), ("ssh:", &[1u8, 2, 3][..], 0x01));
         let msg = b"zu signierende Daten";
@@ -903,7 +911,7 @@ mod tests {
             let reply = if a.prompts.iter().any(|(t, _)| t.contains("assword")) { Some(vec![pw.clone()]) } else { None };
             tokio::spawn(async move { super::answer(a.id, reply) });
         }));
-        let mut t = super::Target { host: p[0].clone(), port: p[1].parse().unwrap(), user: p[2].clone(), password: Some(p[3].clone()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
+        let mut t = super::Target { host: p[0].clone(), port: p[1].parse().unwrap(), user: p[2].clone(), password: Some(p[3].clone()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), remotes: Default::default(), jump: None, totp: None };
         if let Err(e) = super::connect(&t).await {
             t.trusted = Some(e.rsplit('|').next().unwrap().to_string());
         }
@@ -1158,7 +1166,7 @@ mod probe {
             key: None,
             trusted: std::env::var("SESAM_SSH_TRUST").ok(),
             opts: Default::default(),
-            forwards: Vec::new(),
+            forwards: Vec::new(), remotes: Default::default(),
             jump: None,
             totp: None,
         };

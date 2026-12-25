@@ -34,6 +34,7 @@ mod manager;
 mod passwordless;
 mod perms;
 mod policy;
+mod ports;
 mod record;
 #[cfg(target_os = "linux")]
 mod launcher;
@@ -442,12 +443,14 @@ pub fn run() {
             app_unlock,
             shell_held_list,
             shell_upload,
-            shell_door_open,
+            shell_forwards,
+            shell_forward_set,
+            shell_forward_open,
+            shell_ports,
+            conn_set_forwards,
             conn_diagnose,
             desktop_detect,
             desktop_enable,
-            shell_door_list,
-            shell_door_close,
             shell_held_kill,
             conn_set_persist,
             conn_set_os,

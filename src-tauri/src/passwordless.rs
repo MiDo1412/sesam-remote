@@ -281,7 +281,7 @@ fn copy(t: &Target) -> Target {
         key: t.key.clone(),
         trusted: t.trusted.clone(),
         opts: t.opts,
-        forwards: Vec::new(),
+        forwards: Vec::new(), remotes: Default::default(),
         jump: t.jump.as_deref().map(|j| Box::new(copy(j))),
         totp: t.totp.clone(),
     }
@@ -344,7 +344,7 @@ mod tests {
     async fn umstellen_und_sperren_echter_server() {
         let v = std::env::var("SESAM_TEST_PWLESS").expect("SESAM_TEST_PWLESS");
         let p: Vec<&str> = v.splitn(4, ':').collect();
-        let mut pw = Target { host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: Some(p[3].into()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
+        let mut pw = Target { host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: Some(p[3].into()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), remotes: Default::default(), jump: None, totp: None };
         if let Err(e) = ssh::connect(&pw).await {
             pw.trusted = Some(e.rsplit('|').next().unwrap().to_string());
         }

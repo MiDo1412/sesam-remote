@@ -86,7 +86,13 @@ Nach dem ersten Abbruch einer Shell fragt Sesam einmal, ob es sie künftig halte
 
 Startest du auf dem Server etwas, das nur dort lauscht (ein Entwicklungsserver, Grafana, die Weboberfläche eines Geräts), zeigt die Shell meist eine Adresse wie `http://localhost:3000`, `127.0.0.1:8080`, `0.0.0.0:8000` oder `[::1]:9000`. Fährst du mit der Maus darüber, unterstreicht Sesam sie; ⌘-Klick (Mac) bzw. Strg+Klick öffnet sie im Browser dieses Computers. Dafür leitet Sesam einen freien Port auf `127.0.0.1` hier über die bestehende SSH-Verbindung zu diesem Port auf dem Server weiter; im Netz ist dabei nichts zusätzlich offen.
 
-Offene Türen zeigt der Knopf mit der Weltkugel im Sitzungskopf: dort lassen sie sich erneut öffnen oder schliessen. Mit der Shell schliessen sich auch ihre Türen.
+Mit der Shell schliessen sich auch ihre Türen.
+
+## Ports und Tunnel
+
+Der Knopf **Ports und Tunnel** in der Shell listet die Dienste, die auf dem Server lauschen, mit Programm und Port. Ein Schalter öffnet den Dienst auf diesem Gerät, wenn möglich unter demselben Port (Ports unter 1024 plus 8000, also 80 auf 8080); die Weltkugel öffnet ihn im Browser. Die **Stecknadel** öffnet den Tunnel bei jedem Verbinden wieder.
+
+**Neuer Tunnel …** öffnet Dienste im Netz des Servers (etwa eine Datenbank), umgekehrt einen Dienst von hier auf dem Server, oder einen SOCKS5-Proxy, der alles über den Server schickt. Tunnel lauschen hier nur auf `127.0.0.1` und enden mit der Shell. Programme anderer Benutzer sieht Sesam nur, wenn sudo ohne Passwort erlaubt ist.
 
 ## Papierkorb auf dem Server und Rückgängig
 

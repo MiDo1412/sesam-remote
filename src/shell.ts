@@ -1,4 +1,5 @@
 import { features } from "./features";
+import { activeForwards, openForward, openPorts } from "./ports";
 import { dropFiles } from "./dropfiles";
 import { locale } from "./i18n";
 import { Terminal } from "@xterm/xterm";
@@ -225,7 +226,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     if (!a || !sid || Date.now() - lastDoor < 600) return; // beide Link-Erkenner melden denselben Klick
     lastDoor = Date.now();
     try {
-      const port = await api.shellDoorOpen(sid, a.port, a.v6);
+      const port = await openForward(sid, a.v6 ? "::1" : "127.0.0.1", a.port);
       const url = `${a.https ? "https" : "http"}://127.0.0.1:${port}${a.path}`;
       status.textContent = `Tür offen: ${text} auf ${c.name} → ${url}`;
       await openUrl(url);
@@ -234,29 +235,11 @@ export function shellTab(ctx: TabCtx): TabHandle {
       status.textContent = `Tür nicht geöffnet: ${e}`;
     }
   }
-  const doorsBtn: HTMLButtonElement = toolButton(ICON.globe, "Offene Türen", () => void doorsMenu(), { secondary: true });
-  doorsBtn.hidden = true;
+  const doorsBtn: HTMLButtonElement = toolButton(ICON.tunnel, "Ports und Tunnel", () => void (sid ? openPorts(sid, c, () => void refreshDoors()) : tell("Nicht verbunden", "Die Liste kommt vom Server; bitte zuerst verbinden.")), { secondary: true });
   async function refreshDoors() {
-    const list = sid ? await api.shellDoorList(sid).catch(() => []) : [];
-    doorsBtn.hidden = !list.length;
-    doorsBtn.title = `Offene Türen (${list.length}): Dienste von ${c.name} über SSH`;
-    return list;
-  }
-  async function doorsMenu() {
-    const list = await refreshDoors();
-    const v = await openMenu(doorsBtn, [
-      ...list.flatMap(([port, v6, l], i) => [
-        { value: `o:${l}`, label: `${v6 ? "[::1]" : "localhost"}:${port} → 127.0.0.1:${l}`, icon: ICON.globe, section: i ? undefined : `Türen zu ${c.name}`, separator: i > 0 },
-        { value: `c:${port}`, label: "Schliessen", icon: ICON.close },
-      ]),
-      ...(list.length > 1 ? [{ value: "c:0", label: "Alle schliessen", separator: true }] : []),
-    ]);
-    if (v?.startsWith("o:")) void openUrl(`http://127.0.0.1:${v.slice(2)}/`);
-    else if (v?.startsWith("c:") && sid) {
-      await api.shellDoorClose(sid, Number(v.slice(2)));
-      void refreshDoors();
-    }
-    term.focus();
+    const n = sid ? (await activeForwards(sid).catch(() => [])).length : 0;
+    doorsBtn.classList.toggle("on", n > 0);
+    doorsBtn.title = n ? tr("Ports und Tunnel ({} offen)").replace("{}", String(n)) : tr("Ports und Tunnel");
   }
 
   // ---------- Wecker: melden, wenn eine Shell im Hintergrund klingelt oder ein langer Befehl fertig ist ----------
@@ -516,7 +499,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     broadcastBtn,
     snipBtn,
     bellBtn,
-    ...(local ? [] : [doorsBtn, ...(features().containers ? [contBtn] : [])]),
+    ...(local ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
       status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
@@ -689,7 +672,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     reconnect() {
       if (sid) api.shellClose(sid); // schliesst auch die Türen
       sid = null;
-      doorsBtn.hidden = true;
+      doorsBtn.classList.remove("on");
       term.write("\r\n\x1b[2m— Neu verbinden —\x1b[0m\r\n");
       void connect();
     },

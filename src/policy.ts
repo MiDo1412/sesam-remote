@@ -124,6 +124,7 @@ const CONTROLS: Record<string, string> = {
   "tasks.run": "[data-feature=tasks]",
   "tasks.list": "", // ansehen und starten bleibt möglich; ändern sperrt watch.ts
   "features.containers": "[data-feature=containers]",
+  "features.ports": "[data-feature=ports]",
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

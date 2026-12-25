@@ -326,7 +326,7 @@ pub(crate) async fn rdp_ports(
         None => None,
     };
     let opts = ssh::Options { agent: conn.as_ref().is_some_and(|c| c.ssh_agent), ..Default::default() };
-    let t = ssh::Target { host, port, user, password, key, trusted: trust, opts, forwards: Vec::new(), jump: None, totp: None };
+    let t = ssh::Target { host, port, user, password, key, trusted: trust, opts, forwards: Vec::new(), remotes: Default::default(), jump: None, totp: None };
     let text = ssh::exec(&t, "if [ -r /etc/sesam-rdp/ports ]; then cat /etc/sesam-rdp/ports; else echo __sesam_none__; fi").await.map_err(|e| {
         if e.starts_with(ssh::HOSTKEY_UNKNOWN) { e } else { format!("Ports nicht lesbar: {e}") }
     })?;

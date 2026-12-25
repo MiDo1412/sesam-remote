@@ -36,6 +36,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
 - **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
 - **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
+- **Ports und Tunnel:** Die Shell findet die Dienste, die auf dem Server lauschen, und öffnet sie per Schalter hier, auf Wunsch bei jedem Verbinden. Dazu eigene Tunnel in beide Richtungen und SOCKS5.
 - **Einstellungen › Funktionen:** Zusätze einzeln ein- und ausschalten, auch per Konfigurationsdatei und Verwaltung.
 
 ### Verbessert

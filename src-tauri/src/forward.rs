@@ -63,63 +63,139 @@ pub fn parse(line: &str) -> Result<Rule, String> {
     })
 }
 
-/// Laufende Weiterleitungen; enden mit dem Drop (Shell geschlossen).
-#[derive(Default)]
-pub struct Forwards(Vec<tokio::task::JoinHandle<()>>);
-
-impl Drop for Forwards {
-    fn drop(&mut self) {
-        self.0.iter().for_each(|t| t.abort());
+impl Rule {
+    /// Schreibweise, die `parse` wieder versteht (für die Bibliothek und die Oberfläche).
+    pub fn line(&self) -> String {
+        let h = |h: &str| if h.contains(':') { format!("[{h}]") } else { h.to_string() };
+        match self {
+            Rule::Local { listen, host, port } => format!("L{listen} {}:{port}", h(host)),
+            Rule::Remote { listen, host, port } => format!("R{listen} {}:{port}", h(host)),
+            Rule::Dynamic { listen } => format!("D{listen}"),
+        }
     }
 }
 
-/// Lokale (L) und dynamische (D) Weiterleitungen öffnen und Fernweiterleitungen (R) beim Server anmelden.
-/// Die Verbindungen von R nimmt `ssh::Client` entgegen. `note` meldet Erfolg und Fehler je Regel.
-pub async fn start(h: &Arc<Handle<Client>>, rules: &[Rule], note: impl Fn(String)) -> Forwards {
+/// Ziele der Fernweiterleitungen (R): Port auf dem Server → Ziel hier. Teilen sich Shell und `ssh::Client`.
+pub type Remotes = Arc<std::sync::Mutex<std::collections::HashMap<u32, (String, u16)>>>;
+
+/// Laufende Weiterleitungen einer Shell; enden mit dem Drop (Shell geschlossen).
+#[derive(Default)]
+pub struct Forwards(Vec<(Rule, Option<tokio::task::JoinHandle<()>>)>);
+
+impl Drop for Forwards {
+    fn drop(&mut self) {
+        self.0.iter().flat_map(|(_, t)| t).for_each(|t| t.abort());
+    }
+}
+
+impl Forwards {
+    pub fn lines(&self) -> Vec<String> {
+        self.0.iter().map(|(r, _)| r.line()).collect()
+    }
+
+    /// Lokaler Port, über den `host:port` schon offen ist.
+    pub fn local_to(&self, host: &str, port: u16) -> Option<u16> {
+        self.0.iter().find_map(|(r, _)| match r {
+            Rule::Local { listen, host: h, port: p } if h == host && *p == port => Some(*listen),
+            _ => None,
+        })
+    }
+
+    pub fn push(&mut self, rule: Rule, task: Option<tokio::task::JoinHandle<()>>) {
+        self.0.push((rule, task));
+    }
+
+    /// Regel herausnehmen und beenden; `true`, wenn sie lief.
+    pub fn stop(&mut self, rule: &Rule) -> bool {
+        let n = self.0.len();
+        self.0.retain(|(r, t)| {
+            if r == rule {
+                t.iter().for_each(|t| t.abort());
+            }
+            r != rule
+        });
+        self.0.len() < n
+    }
+}
+
+/// Lokalen Port lauschen lassen (nur 127.0.0.1) und jede Verbindung über den Server weiterreichen.
+fn serve_local(h: Arc<Handle<Client>>, l: TcpListener, rule: Rule) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        while let Ok((mut tcp, peer)) = l.accept().await {
+            let (h, rule) = (h.clone(), rule.clone());
+            tokio::spawn(async move {
+                let _ = tcp.set_nodelay(true);
+                let socks = matches!(rule, Rule::Dynamic { .. });
+                let target = match rule {
+                    Rule::Local { host, port, .. } => Ok((host, port)),
+                    _ => socks5_request(&mut tcp).await,
+                };
+                let Ok((host, port)) = target else { return };
+                let ch = h.channel_open_direct_tcpip(host.as_str(), port.into(), peer.ip().to_string(), peer.port().into()).await;
+                if socks && socks5_reply(&mut tcp, ch.is_ok()).await.is_err() {
+                    return;
+                }
+                match ch {
+                    Ok(ch) => {
+                        let _ = tokio::io::copy_bidirectional(&mut tcp, &mut ch.into_stream()).await;
+                    }
+                    Err(e) => tracing::info!("Weiterleitung nach {host}:{port} abgelehnt: {e}"),
+                }
+            });
+        }
+    })
+}
+
+/// Eine Regel in Betrieb nehmen: L und D lauschen hier, R meldet sich beim Server an.
+pub async fn open(h: &Arc<Handle<Client>>, rule: &Rule, remotes: &Remotes) -> Result<Option<tokio::task::JoinHandle<()>>, String> {
+    let listen = match rule {
+        Rule::Remote { listen, host, port } => {
+            // Vor der Anmeldung eintragen: der Server darf sofort danach Verbindungen öffnen.
+            remotes.lock().unwrap().insert(u32::from(*listen), (host.clone(), *port));
+            if let Err(e) = h.tcpip_forward("127.0.0.1", u32::from(*listen)).await {
+                remotes.lock().unwrap().remove(&u32::from(*listen));
+                return Err(format!("Weiterleitung {rule} abgelehnt: {e}"));
+            }
+            return Ok(None);
+        }
+        Rule::Local { listen, .. } | Rule::Dynamic { listen } => *listen,
+    };
+    let l = TcpListener::bind(("127.0.0.1", listen)).await.map_err(|e| format!("Weiterleitung {rule} nicht möglich: {e}"))?;
+    Ok(Some(serve_local(h.clone(), l, rule.clone())))
+}
+
+/// R-Weiterleitung beim Server abmelden (L und D enden mit ihrem Task).
+pub async fn close_remote(h: &Handle<Client>, rule: &Rule, remotes: &Remotes) {
+    if let Rule::Remote { listen, .. } = rule {
+        remotes.lock().unwrap().remove(&u32::from(*listen));
+        let _ = h.cancel_tcpip_forward("127.0.0.1", u32::from(*listen)).await;
+    }
+}
+
+/// Dienst `host:port` des Servers hier öffnen. Lokal bevorzugt derselbe Port (unter 1024: +8000, z. B. 80 → 8080), sonst
+/// ein freier.
+pub async fn open_free(h: &Arc<Handle<Client>>, host: &str, port: u16) -> Result<(Rule, tokio::task::JoinHandle<()>), String> {
+    let want = if port < 1024 { 8000 + port } else { port };
+    let l = match TcpListener::bind(("127.0.0.1", want)).await {
+        Ok(l) => l,
+        Err(_) => TcpListener::bind(("127.0.0.1", 0)).await.map_err(|e| format!("SSH-Tunnel: {e}"))?,
+    };
+    let listen = l.local_addr().map_err(|e| e.to_string())?.port();
+    let rule = Rule::Local { listen, host: host.to_string(), port };
+    Ok((rule.clone(), serve_local(h.clone(), l, rule)))
+}
+
+/// Gespeicherte Regeln beim Öffnen der Shell starten. `note` meldet Erfolg und Fehler je Regel.
+pub async fn start(h: &Arc<Handle<Client>>, rules: &[Rule], remotes: &Remotes, note: impl Fn(String)) -> Forwards {
     let mut out = Forwards::default();
     for rule in rules {
-        let listen = match rule {
-            Rule::Remote { listen, .. } => {
-                match h.tcpip_forward("127.0.0.1", u32::from(*listen)).await {
-                    Ok(_) => note(format!("Weiterleitung aktiv: {rule}")),
-                    Err(e) => note(format!("Weiterleitung {rule} abgelehnt: {e}")),
-                }
-                continue;
+        match open(h, rule, remotes).await {
+            Ok(task) => {
+                note(format!("Weiterleitung aktiv: {rule}"));
+                out.push(rule.clone(), task);
             }
-            Rule::Local { listen, .. } | Rule::Dynamic { listen } => *listen,
-        };
-        let l = match TcpListener::bind(("127.0.0.1", listen)).await {
-            Ok(l) => l,
-            Err(e) => {
-                note(format!("Weiterleitung {rule} nicht möglich: {e}"));
-                continue;
-            }
-        };
-        note(format!("Weiterleitung aktiv: {rule}"));
-        let (h, rule) = (h.clone(), rule.clone());
-        out.0.push(tokio::spawn(async move {
-            while let Ok((mut tcp, peer)) = l.accept().await {
-                let (h, rule) = (h.clone(), rule.clone());
-                tokio::spawn(async move {
-                    let socks = matches!(rule, Rule::Dynamic { .. });
-                    let target = match rule {
-                        Rule::Local { host, port, .. } => Ok((host, port)),
-                        _ => socks5_request(&mut tcp).await,
-                    };
-                    let Ok((host, port)) = target else { return };
-                    let ch = h.channel_open_direct_tcpip(host.as_str(), port.into(), peer.ip().to_string(), peer.port().into()).await;
-                    if socks && socks5_reply(&mut tcp, ch.is_ok()).await.is_err() {
-                        return;
-                    }
-                    match ch {
-                        Ok(ch) => {
-                            let _ = tokio::io::copy_bidirectional(&mut tcp, &mut ch.into_stream()).await;
-                        }
-                        Err(e) => tracing::info!("Weiterleitung nach {host}:{port} abgelehnt: {e}"),
-                    }
-                });
-            }
-        }));
+            Err(e) => note(e),
+        }
     }
     out
 }
@@ -188,28 +264,9 @@ pub async fn socks5_reply<S: AsyncWrite + Unpin>(s: &mut S, ok: bool) -> std::io
 /// Tunnel für einen Desktop-Dienst: lokaler Port auf 127.0.0.1 (vom System gewählt) → `port` auf dem Server selbst.
 /// Der Tunnel lebt, bis der zurückgegebene Task abgebrochen wird.
 pub async fn tunnel(h: Arc<Handle<Client>>, port: u16) -> Result<(u16, tokio::task::JoinHandle<()>), String> {
-    tunnel_to(h, "127.0.0.1", port).await
-}
-
-/// Wie `tunnel`, aber zu `host` auf dem Server (z. B. «::1» für Dienste, die nur auf IPv6 lauschen).
-pub async fn tunnel_to(h: Arc<Handle<Client>>, host: &'static str, port: u16) -> Result<(u16, tokio::task::JoinHandle<()>), String> {
     let l = TcpListener::bind(("127.0.0.1", 0)).await.map_err(|e| format!("SSH-Tunnel: {e}"))?;
     let local = l.local_addr().map_err(|e| e.to_string())?.port();
-    let task = tokio::spawn(async move {
-        while let Ok((mut tcp, peer)) = l.accept().await {
-            let h = h.clone();
-            tokio::spawn(async move {
-                let _ = tcp.set_nodelay(true);
-                match h.channel_open_direct_tcpip(host, port.into(), peer.ip().to_string(), peer.port().into()).await {
-                    Ok(ch) => {
-                        let _ = tokio::io::copy_bidirectional(&mut tcp, &mut ch.into_stream()).await;
-                    }
-                    Err(e) => tracing::info!("SSH-Tunnel zu {host}:{port} abgelehnt: {e}"),
-                }
-            });
-        }
-    });
-    Ok((local, task))
+    Ok((local, serve_local(h, l, Rule::Local { listen: local, host: "127.0.0.1".into(), port })))
 }
 
 #[cfg(test)]
@@ -223,9 +280,69 @@ mod tests {
         assert_eq!(parse("R9000 127.0.0.1:3000").unwrap(), Rule::Remote { listen: 9000, host: "127.0.0.1".into(), port: 3000 });
         assert_eq!(parse("D1080").unwrap(), Rule::Dynamic { listen: 1080 });
         assert_eq!(parse("L8080 [::1]:80").unwrap(), Rule::Local { listen: 8080, host: "::1".into(), port: 80 });
+        for ok in ["L8080 localhost:80", "R9000 127.0.0.1:3000", "D1080", "L8080 [::1]:80"] {
+            assert_eq!(parse(ok).unwrap().line(), ok);
+        }
         for bad in ["", "X1 a:1", "L0 a:1", "L8080", "L8080 host", "L8080 host:0", "L70000 a:1", "D1080 a:1", "Lx a:1", "L1 :80", "L1 a b:80"] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+
+    /// Alle drei Arten über einen echten sshd: `SESAM_TEST_SSH`.
+    #[tokio::test]
+    #[ignore]
+    async fn echter_server_tunnel() {
+        let remotes = Remotes::default();
+        let h = crate::ssh::test_handle(remotes.clone()).await;
+        // Dienst «auf dem Server» (derselbe Rechner), der Empfangenes zurückgibt.
+        let echo = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = echo.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = echo.accept().await {
+                tokio::spawn(async move {
+                    let (mut r, mut w) = s.split();
+                    let _ = tokio::io::copy(&mut r, &mut w).await;
+                });
+            }
+        });
+        async fn ping(mut s: tokio::net::TcpStream) {
+            s.write_all(b"hallo").await.unwrap();
+            let mut b = [0; 5];
+            tokio::time::timeout(std::time::Duration::from_secs(5), s.read_exact(&mut b)).await.expect("Zeit").unwrap();
+            assert_eq!(&b, b"hallo");
+        }
+        let ports = crate::ports::list(&h, false).await.unwrap();
+        assert!(ports.iter().any(|p| p.port == port && p.local && p.host == "127.0.0.1"), "{ports:?}");
+
+        // L: derselbe Port ist belegt (gleicher Rechner), also ein anderer.
+        let (rule, task) = open_free(&h, "127.0.0.1", port).await.unwrap();
+        let Rule::Local { listen, .. } = rule else { panic!() };
+        assert_ne!(listen, port);
+        ping(tokio::net::TcpStream::connect(("127.0.0.1", listen)).await.unwrap()).await;
+        let mut f = Forwards::default();
+        f.push(rule.clone(), Some(task));
+        assert_eq!(f.local_to("127.0.0.1", port), Some(listen));
+        assert!(f.stop(&rule) && !f.stop(&rule));
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(tokio::net::TcpStream::connect(("127.0.0.1", listen)).await.is_err(), "geschlossen");
+
+        // R: Port auf dem Server führt zum Echo hier; nach dem Abmelden zu.
+        let r = Rule::Remote { listen: 39001, host: "127.0.0.1".into(), port };
+        assert!(open(&h, &r, &remotes).await.unwrap().is_none());
+        ping(tokio::net::TcpStream::connect(("127.0.0.1", 39001)).await.unwrap()).await;
+        close_remote(&h, &r, &remotes).await;
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        assert!(tokio::net::TcpStream::connect(("127.0.0.1", 39001)).await.is_err(), "abgemeldet");
+
+        // D: SOCKS5 zum Echo.
+        let _t = open(&h, &Rule::Dynamic { listen: 39002 }, &remotes).await.unwrap().unwrap();
+        let mut s = tokio::net::TcpStream::connect(("127.0.0.1", 39002)).await.unwrap();
+        s.write_all(&[5, 1, 0]).await.unwrap();
+        s.read_exact(&mut [0; 2]).await.unwrap();
+        s.write_all(&[5, 1, 0, 1, 127, 0, 0, 1]).await.unwrap();
+        s.write_all(&port.to_be_bytes()).await.unwrap();
+        s.read_exact(&mut [0; 10]).await.unwrap();
+        ping(s).await;
     }
 
     #[tokio::test]

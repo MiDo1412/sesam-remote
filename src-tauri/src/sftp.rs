@@ -1440,7 +1440,7 @@ pub(crate) mod tests {
             key: Some(std::fs::read_to_string(p[3]).unwrap()),
             trusted: None,
             opts: Default::default(),
-            forwards: Vec::new(),
+            forwards: Vec::new(), remotes: Default::default(),
             jump: None,
             totp: None,
         };
