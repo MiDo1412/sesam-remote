@@ -16,6 +16,8 @@ pub struct Entra {
     http: reqwest::Client,
     graph_token: Mutex<Option<(String, Instant)>>,
     groups: Mutex<HashMap<String, (Vec<String>, Instant)>>,
+    /// Gruppen-ID → Anzeigename (für die Oberfläche).
+    names: Mutex<HashMap<String, String>>,
 }
 
 const LOGIN: &str = "https://login.microsoftonline.com";
@@ -24,7 +26,7 @@ const GROUP_CACHE: Duration = Duration::from_secs(15 * 60);
 impl Entra {
     pub fn new(tenant: String, client_id: String, secret: String, admin_role: String) -> Self {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(20)).build().expect("HTTP-Client");
-        Self { tenant, client_id, secret, admin_role, http, graph_token: Mutex::new(None), groups: Mutex::new(HashMap::new()) }
+        Self { tenant, client_id, secret, admin_role, http, graph_token: Mutex::new(None), groups: Mutex::new(HashMap::new()), names: Mutex::new(HashMap::new()) }
     }
 
     pub fn authorize_url(&self, redirect: &str, state: &str, nonce: &str) -> String {
@@ -110,6 +112,55 @@ impl Entra {
         }
         self.groups.lock().unwrap().insert(key, (out.clone(), Instant::now()));
         Ok(out)
+    }
+}
+
+impl Entra {
+    async fn graph_get(&self, url: &str, eventual: bool) -> Result<Value, String> {
+        let token = self.graph().await?;
+        let mut r = self.http.get(url).bearer_auth(&token);
+        if eventual {
+            r = r.header("ConsistencyLevel", "eventual");
+        }
+        let v: Value = r.send().await.map_err(|e| format!("Graph: {e}"))?.json().await.map_err(|e| format!("Graph: {e}"))?;
+        match v.pointer("/error/message").and_then(Value::as_str) {
+            Some(e) => Err(format!("Graph: {e}")),
+            None => Ok(v),
+        }
+    }
+
+    /// Gruppen nach Namen suchen (höchstens 20): (Objekt-ID, Anzeigename).
+    pub async fn search_groups(&self, q: &str) -> Result<Vec<(String, String)>, String> {
+        let q = q.replace(['"', '\\'], "");
+        let mut u = url::Url::parse("https://graph.microsoft.com/v1.0/groups").expect("feste Adresse");
+        u.query_pairs_mut().append_pair("$search", &format!("\"displayName:{q}\"")).append_pair("$select", "id,displayName").append_pair("$top", "20").append_pair("$orderby", "displayName");
+        let v = self.graph_get(u.as_str(), true).await?;
+        let out: Vec<(String, String)> = v
+            .get("value")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|g| Some((g.get("id")?.as_str()?.to_string(), g.get("displayName")?.as_str()?.to_string())))
+            .collect();
+        self.names.lock().unwrap().extend(out.iter().cloned());
+        Ok(out)
+    }
+
+    /// Anzeigenamen zu Gruppen-IDs (zwischengespeichert); unbekannte IDs fehlen in der Antwort.
+    pub async fn group_names(&self, ids: &[String]) -> Result<HashMap<String, String>, String> {
+        let missing: Vec<&String> = ids.iter().filter(|i| !self.names.lock().unwrap().contains_key(*i)).collect();
+        for id in missing.into_iter().take(50) {
+            let mut u = url::Url::parse("https://graph.microsoft.com/v1.0/groups/").expect("feste Adresse");
+            u.path_segments_mut().expect("Basis").pop_if_empty().push(id);
+            u.query_pairs_mut().append_pair("$select", "id,displayName");
+            if let Ok(v) = self.graph_get(u.as_str(), false).await
+                && let Some(n) = v.get("displayName").and_then(Value::as_str)
+            {
+                self.names.lock().unwrap().insert(id.clone(), n.to_string());
+            }
+        }
+        let names = self.names.lock().unwrap();
+        Ok(ids.iter().filter_map(|i| Some((i.clone(), names.get(i)?.clone()))).collect())
     }
 }
 

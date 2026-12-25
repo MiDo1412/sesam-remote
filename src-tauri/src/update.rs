@@ -101,11 +101,17 @@ fn user_auto() -> bool {
         .and_then(|f| std::fs::read_to_string(f).ok())
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|v| v.get("auto").and_then(|a| a.as_bool()))
+        .or_else(|| crate::policy::default("updates.auto").and_then(|v| v.as_bool()))
         .unwrap_or(true)
 }
 
 /// Richtlinie des Computers: `Some(false)` = aus (Intune), `Some(true)` = erzwungen an, `None` = keine.
+/// Registry `AutoUpdate` vor `updates.auto` aus den Einstellungen der IT (policy.rs).
 pub fn policy() -> Option<bool> {
+    registry_policy().or_else(|| crate::policy::fixed("updates.auto").and_then(|v| v.as_bool()))
+}
+
+fn registry_policy() -> Option<bool> {
     #[cfg(windows)]
     {
         // Voller Pfad: Windows sucht Programme zuerst im Ordner der App (portabel beschreibbar).

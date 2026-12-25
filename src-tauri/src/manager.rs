@@ -87,6 +87,8 @@ pub struct Hello<'a> {
     pub host: String,
     pub os: &'a str,
     pub version: &'a str,
+    /// Fehler der letzten Abfrage (Signatur, ungültige Einträge, Einstellungen), damit die IT sie sieht.
+    pub errors: &'a [String],
 }
 
 /// Geräte-ID aus `dir/device-id`, beim ersten Mal erzeugt.
@@ -105,7 +107,7 @@ pub fn device_id(dir: &Path) -> String {
 }
 
 /// Datei holen (oder den letzten gültigen Stand aus `dir/manager-cache.json`).
-pub fn fetch(c: &Config, dir: &Path) -> Result<String, String> {
+pub fn fetch(c: &Config, dir: &Path, errors: &[String]) -> Result<String, String> {
     let cache = dir.join("manager-cache.json");
     let user = crate::managed::user_vars("USERPRINCIPALNAME").or_else(|| crate::managed::user_vars("USERNAME")).unwrap_or_default();
     // HOSTNAME exportieren Shells meist nicht; «hostname» gibt es auf Windows, macOS und Linux.
@@ -114,7 +116,7 @@ pub fn fetch(c: &Config, dir: &Path) -> Result<String, String> {
         Some(String::from_utf8_lossy(&o.stdout).trim().to_string())
     }).unwrap_or_default();
     let device = device_id(dir);
-    let hello = serde_json::to_vec(&Hello { device: &device, user, host, os: std::env::consts::OS, version: env!("CARGO_PKG_VERSION") }).map_err(|e| e.to_string())?;
+    let hello = serde_json::to_vec(&Hello { device: &device, user, host, os: std::env::consts::OS, version: env!("CARGO_PKG_VERSION"), errors }).map_err(|e| e.to_string())?;
     let url = format!("{}/api/v1/config", c.url.trim().trim_end_matches('/'));
     let auth = if c.token.is_empty() { String::new() } else { format!("Authorization: Bearer {}\r\n", c.token.trim()) };
     // shortcut: Antworten bis 1 MB (kdc::post), reicht für rund 2000 Verbindungen; bei grösseren Firmen streamen.

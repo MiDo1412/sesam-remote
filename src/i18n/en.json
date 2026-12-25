@@ -2022,5 +2022,12 @@
  "Umstellen": "Switch",
  "Ungültiges Skript": "Invalid script",
  "«{}» meldet sich jetzt mit einem Schlüssel an (geprüft). Das Passwort bleibt gespeichert, z. B. für sudo.": "“{}” now signs in with a key (tested). The password stays saved, for example for sudo.",
- "«{}» meldet sich jetzt mit einem Schlüssel an (geprüft). Der Server nimmt keine Passwörter mehr an (rückgängig: {} löschen und sshd neu laden).": "“{}” now signs in with a key (tested). The server no longer accepts passwords (to undo: delete {} and reload sshd)."
+ "«{}» meldet sich jetzt mit einem Schlüssel an (geprüft). Der Server nimmt keine Passwörter mehr an (rückgängig: {} löschen und sshd neu laden).": "“{}” now signs in with a key (tested). The server no longer accepts passwords (to undo: delete {} and reload sshd).",
+ "{} Einstellungen gibt deine IT vor ({}). Sie sind hier gesperrt.": "{} settings are set by your IT ({}). They are locked here.",
+ "«{}» gibt es nicht": "“{}” does not exist",
+ "«{}» ist neuer als diese Sesam-Version": "“{}” is newer than this Sesam version",
+ "«{}»: Wert {} passt nicht": "“{}”: value {} is not valid",
+ "Von der IT vorgegeben": "Set by your IT",
+ "Einstellungen der IT: {}": "IT settings: {}",
+ "kein gültiges JSON ({})": "not valid JSON ({})"
 }

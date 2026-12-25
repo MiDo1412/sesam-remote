@@ -14,6 +14,11 @@ pub fn check_content(v: &Value) -> Result<(), String> {
     if v.get("format").and_then(Value::as_str) != Some(FORMAT) {
         return Err(format!("Kein «format»: «{FORMAT}» (in Sesam: Ablage › Exportieren …)"));
     }
+    for k in ["settings", "defaults"] {
+        if v.get(k).is_some_and(|x| !x.is_object()) {
+            return Err(format!("«{k}» muss ein Objekt sein"));
+        }
+    }
     let list = v.get("connections").and_then(Value::as_array).ok_or("«connections» fehlt")?;
     let mut ids = std::collections::HashSet::new();
     for (i, c) in list.iter().enumerate() {
@@ -40,16 +45,27 @@ pub fn matches(target: &str, user: &str, groups: &[String]) -> bool {
     }
 }
 
-/// Pakete für diesen Benutzer zu einer Datei zusammenführen. Doppelte IDs: das erste Paket (nach Name) gewinnt.
-/// Gibt die Datei und die Namen der verwendeten Pakete zurück.
-pub fn merge(packages: &[Package], user: &str, groups: &[String]) -> (Value, Vec<String>) {
-    let (mut conns, mut grps, mut used) = (Vec::<Value>::new(), Vec::<Value>::new(), Vec::new());
+/// Was ein Benutzer bekommt: die Datei für Sesam, die verwendeten Pakete und was ein früheres Paket verdeckt.
+pub struct Merged {
+    pub file: Value,
+    pub used: Vec<String>,
+    /// (Art, Schlüssel bzw. Verbindungs-ID, Paket, das gilt, verdecktes Paket)
+    pub conflicts: Vec<(String, String, String, String)>,
+}
+
+/// Pakete für diesen Benutzer zusammenführen. Doppelte IDs und Einstellungen: das erste Paket (nach Name) gewinnt,
+/// feste Einstellungen (`settings`) schlagen Vorgaben (`defaults`) aus jedem Paket.
+pub fn merge(packages: &[Package], user: &str, groups: &[String]) -> Merged {
+    let (mut conns, mut grps, mut used, mut conflicts) = (Vec::<(Value, String)>::new(), Vec::<Value>::new(), Vec::new(), Vec::new());
+    let (mut settings, mut defaults) = (serde_json::Map::<String, Value>::new(), serde_json::Map::<String, Value>::new());
+    let mut from: std::collections::HashMap<String, String> = Default::default();
     for p in packages.iter().filter(|p| p.targets.iter().any(|t| matches(t, user, groups))) {
         used.push(p.name.clone());
         for c in p.content.get("connections").and_then(Value::as_array).into_iter().flatten() {
             let id = c.get("id").and_then(Value::as_str);
-            if id.is_none() || !conns.iter().any(|x| x.get("id").and_then(Value::as_str) == id) {
-                conns.push(c.clone());
+            match id.and_then(|id| conns.iter().find(|(x, _)| x.get("id").and_then(Value::as_str) == Some(id))) {
+                Some((_, owner)) => conflicts.push(("Verbindung".into(), id.unwrap_or_default().into(), owner.clone(), p.name.clone())),
+                None => conns.push((c.clone(), p.name.clone())),
             }
         }
         for g in p.content.get("groups").and_then(Value::as_array).into_iter().flatten() {
@@ -57,8 +73,25 @@ pub fn merge(packages: &[Package], user: &str, groups: &[String]) -> (Value, Vec
                 grps.push(g.clone());
             }
         }
+        for (fixed, map) in [(true, p.content.get("settings")), (false, p.content.get("defaults"))] {
+            for (k, v) in map.and_then(Value::as_object).into_iter().flatten() {
+                let taken = settings.contains_key(k) || (!fixed && defaults.contains_key(k));
+                if taken {
+                    conflicts.push(("Einstellung".into(), k.clone(), from.get(k).cloned().unwrap_or_default(), p.name.clone()));
+                    continue;
+                }
+                if fixed {
+                    defaults.remove(k);
+                    settings.insert(k.clone(), v.clone());
+                } else {
+                    defaults.insert(k.clone(), v.clone());
+                }
+                from.insert(k.clone(), p.name.clone());
+            }
+        }
     }
-    (json!({ "format": FORMAT, "groups": grps, "connections": conns }), used)
+    let conns: Vec<Value> = conns.into_iter().map(|(c, _)| c).collect();
+    Merged { file: json!({ "format": FORMAT, "groups": grps, "connections": conns, "settings": settings, "defaults": defaults }), used, conflicts }
 }
 
 /// Signierschlüssel aus `path` laden oder beim ersten Start erzeugen (PKCS#8, nur für den Dienst lesbar).
@@ -101,7 +134,15 @@ mod tests {
     use super::*;
 
     fn pkg(name: &str, targets: &[&str], conns: Value) -> Package {
-        Package { id: 0, name: name.into(), content: json!({"format": FORMAT, "groups": [{"name":"G","color":""}], "connections": conns}), targets: targets.iter().map(|s| s.to_string()).collect(), updated: 0 }
+        Package {
+            id: 0,
+            name: name.into(),
+            description: String::new(),
+            content: json!({"format": FORMAT, "groups": [{"name":"G","color":""}], "connections": conns}),
+            targets: targets.iter().map(|s| s.to_string()).collect(),
+            updated: 0,
+            updated_by: String::new(),
+        }
     }
 
     #[test]
@@ -121,11 +162,25 @@ mod tests {
             pkg("B", &["group:g1"], json!([{"id":"s1","name":"Doppelt"},{"id":"s2","name":"Zwei"}])),
             pkg("C", &["user:bob@x"], json!([{"id":"s3","name":"Drei"}])),
         ];
-        let (f, used) = merge(&ps, "anna@x", &["g1".into()]);
-        assert_eq!(used, ["A", "B"]);
-        let names: Vec<_> = f["connections"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap()).collect();
+        let m = merge(&ps, "anna@x", &["g1".into()]);
+        assert_eq!(m.used, ["A", "B"]);
+        let names: Vec<_> = m.file["connections"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["Eins", "Zwei"]);
-        assert_eq!(f["groups"].as_array().unwrap().len(), 1);
+        assert_eq!(m.file["groups"].as_array().unwrap().len(), 1);
+        assert_eq!(m.conflicts, [("Verbindung".to_string(), "s1".to_string(), "A".to_string(), "B".to_string())]);
+    }
+
+    #[test]
+    fn einstellungen_zusammenfuehren() {
+        let mut a = pkg("A", &["all"], json!([]));
+        a.content["defaults"] = json!({"appearance": "dark", "trashDays": "7"});
+        let mut b = pkg("B", &["all"], json!([]));
+        b.content["settings"] = json!({"appearance": "light", "updates.auto": false});
+        b.content["defaults"] = json!({"trashDays": "3"});
+        let m = merge(&[a, b], "", &[]);
+        assert_eq!(m.file["settings"], json!({"appearance": "light", "updates.auto": false}), "fest schlägt Vorgabe");
+        assert_eq!(m.file["defaults"], json!({"trashDays": "7"}));
+        assert_eq!(m.conflicts.len(), 1, "trashDays aus B verdeckt");
     }
 
     #[test]
@@ -134,6 +189,7 @@ mod tests {
         assert!(check_content(&json!({"connections": []})).is_err());
         assert!(check_content(&json!({"format": FORMAT, "connections": [{"id":"a","name":"A"},{"id":"a","name":"B"}]})).is_err());
         assert!(check_content(&json!({"format": FORMAT, "connections": [{"name":""}]})).is_err());
+        assert!(check_content(&json!({"format": FORMAT, "connections": [], "settings": []})).is_err());
     }
 
     #[test]

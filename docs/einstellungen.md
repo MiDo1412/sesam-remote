@@ -1,0 +1,75 @@
+# Einstellungen vorgeben
+
+Die IT kann jede Einstellung von Sesam vorgeben, per Datei (Intune, Gruppenrichtlinie, Skript) oder über die
+[Sesam-Verwaltung](verwaltung.md). Es gibt zwei Arten:
+
+- **`settings` (fest):** gilt immer und ist in Sesam gesperrt. Die Einstellungen zeigen, dass die IT sie vorgibt.
+- **`defaults` (Vorgabe):** gilt, solange die Person nichts anderes gewählt hat. Ändert die IT die Vorgabe später,
+  folgt Sesam ihr, sofern die Person den Wert nicht selbst geändert hat.
+
+Sesam prüft jeden Wert. Unbekannte Schlüssel und ungültige Werte übergeht Sesam und meldet sie unter
+Einstellungen › Allgemein und, mit Sesam-Verwaltung, unter «Geräte».
+
+## Datei
+
+```json
+{
+  "format": "sesam-settings-1",
+  "settings": { "updates.auto": false, "onlineProbe": false },
+  "defaults": { "appearance": "auto", "terminal.fontSize": 14 }
+}
+```
+
+| System | Ort (nur Administratoren können ihn schreiben) |
+|---|---|
+| Windows | `%ProgramFiles%\Sesam Remote\settings.json` |
+| macOS | `/Library/Application Support/Sesam Remote/settings.json` |
+| Linux | `/etc/sesam-remote/settings.json` |
+| iPad, iPhone | App-Konfiguration der Geräteverwaltung, Schlüssel `settings` (String), Wert: der ganze Inhalt der Datei |
+
+Sesam liest die Datei beim Start. Mit Sesam-Verwaltung kommen deren Einstellungen beim Start und alle 15 Minuten
+dazu; nennen Datei und Verwaltung denselben Schlüssel, gilt die Datei. Kommt eine Änderung während Sesam läuft, wirken
+Erscheinungsbild und Shell-Einstellungen sofort, die Sprache beim nächsten Start.
+
+**Windows mit Intune** (Plattformskript als System):
+
+```powershell
+$d = Join-Path $env:ProgramFiles 'Sesam Remote'
+New-Item -ItemType Directory -Path $d -Force | Out-Null
+@'
+{ "format": "sesam-settings-1", "settings": { "updates.auto": false } }
+'@ | Set-Content -Path (Join-Path $d 'settings.json') -Encoding UTF8
+```
+
+**macOS** (Shellskript als root): Datei nach `/Library/Application Support/Sesam Remote/settings.json` schreiben,
+`chmod 644`.
+
+## Schlüssel
+
+| Schlüssel | Werte | In Sesam |
+|---|---|---|
+| `appearance` | `auto`, `light`, `dark` | Allgemein › Erscheinungsbild |
+| `language` | `auto`, `de`, `en` | Allgemein › Sprache |
+| `systemKeys` | `remote`, `fullscreen`, `local` | Allgemein › Windows- bzw. Mac-Tastenkombinationen |
+| `onlineProbe` | `true`, `false` | Allgemein › Erreichbarkeit im Hintergrund prüfen |
+| `editor` | `sesam`, `system`, `custom` | Allgemein › Dateien bearbeiten mit |
+| `editorPath` | Pfad zum Programm (bei `custom`) | Allgemein › Dateien bearbeiten mit |
+| `trashDays` | `1`, `3`, `7`, `14`, `30` | Allgemein › Papierkorb auf dem Server |
+| `trashMaxMb` | `100`, `500`, `2000`, `10000` | Allgemein › Papierkorb nur bis |
+| `terminal.theme` | ID des Farbschemas, z. B. `auto`, `sesam-dark`, `powershell` | Shell › Farbschema |
+| `terminal.fontSize` | 8 bis 32 | Shell › Schriftgrösse |
+| `terminal.fontFamily` | Name der Schrift, leer = passend zum Design | Shell › Schriftart |
+| `terminal.rightClickCopy` | `true`, `false` | Shell › Rechtsklick kopiert |
+| `terminal.memory` | `true`, `false` | Shell › Shell-Ausgaben merken |
+| `terminal.memoryDays` | `7`, `30`, `90`, `365` | Shell › Aufbewahren |
+| `terminal.profiles` | Liste von Profilen wie in Sesam | Terminal |
+| `terminal.defaultProfile` | ID eines Profils | Terminal |
+| `ai.model` | Modellname, leer = Standard | Shell › Fehler erklären |
+| `ai.url` | leer oder `http(s)://…` | Shell › Lokales Modell |
+| `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
+
+Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei
+und der Abgleich zwischen Geräten (beides braucht ein Passwort der Person).
+
+Neue Einstellungen kommen in `src-tauri/src/policy.rs` (`KEYS`), `src/policy.ts` (`CONTROLS`) und die Liste in
+`manager/src/ui.html` (`SETTINGS`).

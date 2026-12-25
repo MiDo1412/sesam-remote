@@ -1101,6 +1101,7 @@ body.mobile .row-doors { grid-template-columns: 96px 74px 88px 30px; }
 /* Von der IT verteilte Verbindung (src-tauri/src/managed.rs): kleines Schloss am Namen, Hinweis im Blatt. */
 .managed-badge { flex: none; display: inline-grid; place-items: center; margin-left: var(--s-2); color: var(--muted); vertical-align: -2px; }
 .managed-badge svg { width: 14px; height: 14px; }
+#settings-policy,
 #managed-state { white-space: pre-line; }
 /* Von der IT gesperrte Felder: erkennbar grau, Text bleibt lesbar und kopierbar. */
 .sheet input:disabled:not([type=checkbox], [type=radio]), .sheet textarea:disabled { background: var(--fill); color: var(--muted); cursor: not-allowed; }
@@ -1114,3 +1115,8 @@ body:not(.mobile) .transfers:not(:has(.transfer-list > *)) { display: none; }
 .pane tr.pending progress { width: 90px; height: 4px; margin-left: var(--s-2); accent-color: var(--accent); }
 body:not(.mobile) .panes[data-show=remote] { grid-template-columns: 1fr; }
 body:not(.mobile) .panes[data-show=remote] > .pane[data-side=local] { display: none; }
+
+/* Von der IT gesperrte Einstellungen (policy.ts) */
+.it-locked {
+  opacity: 0.55;
+}

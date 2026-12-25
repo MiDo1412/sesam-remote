@@ -746,15 +746,27 @@ pub(crate) fn managed_status() -> ManagedStatus {
 }
 
 /// Verteilte Dateien lesen und in die Bibliothek übernehmen. `true`, wenn sich etwas geändert hat.
-pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
+/// Verteilte Verbindungen und Einstellungen der IT neu lesen. Antwort: (Bibliothek geändert, Einstellungen geändert).
+pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<(bool, bool), String> {
     let at = managed::location();
     let mut sources = managed::device_sources();
+    let mut settings: Vec<_> = crate::policy::device_source().into_iter().collect();
     // Sesam-Verwaltung (manager.rs): ausserhalb der Sperre, der Dienst kann langsam sein.
     if let Some(cfg) = manager::config() {
         let dir = path.0.parent().unwrap_or(std::path::Path::new("."));
-        let file = cfg.and_then(|c| manager::fetch(&c, dir)).and_then(|t| managed::parse(&t, &managed::user_vars)?.ok_or_else(|| "Antwort ist keine Sesam-Verbindungsdatei".into()));
+        // Fehler, die die IT sehen soll: verteilte Verbindungen vom letzten Mal, Einstellungen dieses Geräts von jetzt.
+        let mut last: Vec<String> = MANAGED_STATUS.lock().unwrap().as_ref().map(|s| s.errors.clone()).unwrap_or_default();
+        last.extend(crate::policy::merge(settings.clone()).errors);
+        let text = cfg.and_then(|c| manager::fetch(&c, dir, &last));
+        settings.push((manager::SOURCE.to_string(), text.clone().and_then(|t| crate::policy::parse(&t, false))));
+        let file = text.and_then(|t| managed::parse(&t, &managed::user_vars)?.ok_or_else(|| "Antwort ist keine Sesam-Verbindungsdatei".into()));
         sources.push((manager::SOURCE.to_string(), file));
     }
+    let policy = crate::policy::merge(settings);
+    for e in &policy.errors {
+        eprintln!("Einstellungen der IT: {e}");
+    }
+    let policy_changed = crate::policy::CURRENT.lock().unwrap().replace(policy.clone()).unwrap_or_default() != policy;
     let _g = LIBRARY_LOCK.lock().unwrap();
     let mut items = library::load(&path.0)?;
     let mut groups = library::load_groups(&groups_path(path))?;
@@ -769,7 +781,7 @@ pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
         eprintln!("Verteilte Verbindungen: {e}");
     }
     if items == before && groups == before_groups {
-        return Ok(false);
+        return Ok((false, policy_changed));
     }
     for id in &o.removed {
         for (k, _) in SECRET_KINDS {
@@ -779,7 +791,13 @@ pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
     library::validate_groups(&groups)?;
     library::save(&path.0, &items)?;
     library::save(&groups_path(path), &groups)?;
-    Ok(true)
+    Ok((true, policy_changed))
+}
+
+/// Einstellungen der IT für die Oberfläche (docs/einstellungen.md).
+#[tauri::command]
+pub(crate) fn settings_policy() -> crate::policy::Policy {
+    crate::policy::CURRENT.lock().unwrap().clone().unwrap_or_default()
 }
 
 /// Eigene Einträge von Sesam (Keeper-Gerät, Shell-Gedächtnis, KI-Schlüssel, Abgleich), jeweils als Passwort.

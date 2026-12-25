@@ -16,6 +16,7 @@ import { renderCredList } from "./creds";
 import { renderProfiles } from "./termprofiles";
 import { renderGroupSettings } from "./groups";
 import { hasTabs } from "./tabs";
+import { lockSettings } from "./policy";
 
 export type Appearance = "auto" | "light" | "dark";
 const KEY = "sesam.app";
@@ -228,6 +229,7 @@ export async function openSettings(tab = "general") {
   $("about-sponsor").onclick = () => openLink(LINKS.sponsor);
   $("settings-version").textContent = __VERSION_LABEL__ || (await getVersion().catch(() => ""));
   void renderUpdate();
+  lockSettings(dlg);
   if (!isPhone || tab !== "general") show(tab);
   // Auf-/Zuklappen bei offenen Einstellungen: breit braucht einen gewählten Bereich, schmal beginnt bei der Liste.
   onPhone ??= () => {

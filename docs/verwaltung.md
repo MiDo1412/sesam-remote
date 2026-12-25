@@ -1,8 +1,21 @@
 # Sesam-Verwaltung
 
 Die Sesam-Verwaltung ist ein kleiner Dienst, den eine Firma selbst betreibt (Docker). Die IT legt dort
-**Pakete** an: Listen von Verbindungen, die an alle Geräte, an Entra-Gruppen oder an einzelne Personen gehen.
-Sesam holt beim Start und danach alle 15 Minuten die Verbindungen, die für die angemeldete Person gelten.
+**Pakete** an: Verbindungen und [Einstellungen](einstellungen.md), die an alle Geräte, an Entra-Gruppen oder an
+einzelne Personen gehen. Sesam holt beim Start und danach alle 15 Minuten, was für die angemeldete Person gilt.
+
+Die Oberfläche hat:
+
+- **Übersicht:** Geräte, Personen, Pakete, Geräte mit Fehlern, Sesam-Versionen, letzte Änderungen und was bei der
+  Einrichtung noch fehlt.
+- **Pakete:** Verbindungen direkt eintragen oder einen Sesam-Export laden, Einstellungen als Vorgabe oder fest,
+  Empfänger mit Suche nach Entra-Gruppen, Verlauf mit den letzten 50 Fassungen zum Zurückholen.
+- **Geräte:** Suche und Filter (aktiv, mit Fehlern, länger weg, alte Version), Details mit den Fehlern, die Sesam
+  meldet, Export als CSV.
+- **Wer bekommt was:** für eine Person die Pakete, Verbindungen, Einstellungen und Entra-Gruppen, dazu
+  Überschneidungen zwischen Paketen.
+- **Protokoll:** wer wann was geändert hat.
+- **Einrichtung:** Werte und fertige Skripte für Windows, macOS, Linux, iPad und iPhone zum Kopieren oder Herunterladen.
 
 Sie ist freiwillig. Ohne sie verteilt die IT Verbindungsdateien wie in [verteilen.md](verteilen.md) beschrieben;
 beides lässt sich kombinieren. Die Verbindungen aus der Verwaltung erscheinen in Sesam wie verteilte Dateien:
@@ -62,7 +75,8 @@ Im Volume `/data` liegen die Datenbank, der Signierschlüssel (`signing.key`) un
 4. **Unternehmensanwendungen › Sesam-Verwaltung › Benutzer und Gruppen:** die IT-Personen oder eine Gruppe der Rolle
    zuweisen. Optional unter *Eigenschaften* «Zuweisung erforderlich» einschalten.
 5. **API-Berechtigungen:** Microsoft Graph, *Anwendungsberechtigung* `GroupMember.Read.All`, Administratorzustimmung
-   erteilen. Damit liest der Dienst, in welchen Gruppen eine Person ist (auch verschachtelt).
+   erteilen. Damit liest der Dienst, in welchen Gruppen eine Person ist (auch verschachtelt), und findet Gruppen
+   nach Namen.
 
 Ohne Schritt 5 funktionieren Ziele «Alle Geräte» und «Person», aber keine Gruppen.
 
@@ -76,7 +90,8 @@ Ohne Schritt 5 funktionieren Ziele «Alle Geräte» und «Person», aber keine G
 3. **Sichern.** Die Geräte holen die Änderung bei der nächsten Abfrage (spätestens nach 15 Minuten oder beim
    nächsten Start von Sesam).
 
-Bekommt eine Person dieselbe Verbindung (gleiche ID) aus mehreren Paketen, gilt das zuerst angelegte Paket.
+Bekommt eine Person dieselbe Verbindung (gleiche ID) oder Einstellung aus mehreren Paketen, gilt das Paket, das im
+Alphabet zuerst kommt; «Wer bekommt was» zeigt solche Überschneidungen. Feste Einstellungen schlagen Vorgaben.
 Löscht die IT ein Paket, entfernt Sesam dessen Verbindungen. Platzhalter wie `%USERNAME%` funktionieren wie in
 [verteilen.md](verteilen.md).
 

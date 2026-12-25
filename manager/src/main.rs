@@ -115,6 +115,11 @@ fn router(app: Shared) -> Router {
         .route("/api/admin/overview", get(overview))
         .route("/api/admin/packages", get(list_packages).post(create_package))
         .route("/api/admin/packages/{id}", put(update_package).delete(delete_package))
+        .route("/api/admin/packages/{id}/versions", get(package_versions))
+        .route("/api/admin/preview", get(preview))
+        .route("/api/admin/groups", get(search_groups))
+        .route("/api/admin/groups/names", post(group_names))
+        .route("/api/admin/events", get(events))
         .route("/api/admin/devices", get(list_devices))
         .route("/api/admin/devices/{id}", delete(delete_device))
         .with_state(app)
@@ -133,6 +138,9 @@ struct Hello {
     os: String,
     #[serde(default)]
     version: String,
+    /// Fehler bei der letzten Abfrage (ab Sesam 26.12.2).
+    #[serde(default)]
+    errors: Vec<String>,
 }
 
 async fn config(State(app): State<Shared>, headers: HeaderMap, Json(h): Json<Hello>) -> Response {
@@ -160,7 +168,7 @@ async fn config(State(app): State<Shared>, headers: HeaderMap, Json(h): Json<Hel
         Ok(p) => p,
         Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, e),
     };
-    let (file, used) = dist::merge(&packages, &h.user, &groups);
+    let m = dist::merge(&packages, &h.user, &groups);
     let d = Device {
         id: clip(&h.device),
         user: clip(&h.user),
@@ -168,13 +176,15 @@ async fn config(State(app): State<Shared>, headers: HeaderMap, Json(h): Json<Hel
         os: clip(&h.os),
         version: clip(&h.version),
         last_seen: store::now(),
-        packages: used,
-        connections: file["connections"].as_array().map_or(0, |a| a.len() as i64),
+        packages: m.used,
+        connections: m.file["connections"].as_array().map_or(0, |a| a.len() as i64),
+        errors: h.errors.iter().take(20).map(|e| clip(e)).collect(),
+        first_seen: 0,
     };
     if let Err(e) = app.store.seen(&d) {
         eprintln!("Gerät {}: {e}", d.id);
     }
-    Json(dist::sign(&app.key, &file)).into_response()
+    Json(dist::sign(&app.key, &m.file)).into_response()
 }
 
 // ---------- Anmeldung ----------
@@ -218,6 +228,7 @@ async fn password_login(State(app): State<Shared>, headers: HeaderMap, Json(f): 
         tokio::time::sleep(Duration::from_secs(1)).await; // bremst Raten
         return err(StatusCode::UNAUTHORIZED, "Passwort falsch");
     }
+    app.store.log("admin", "Angemeldet", "Passwort");
     ([(header::SET_COOKIE, start_session(&app, "admin".into()))], Json(json!({ "user": "admin" }))).into_response()
 }
 
@@ -254,6 +265,7 @@ async fn entra_callback(State(app): State<Shared>, Query(q): Query<Callback>) ->
     match e.sign_in(&code, &redirect_uri(&app), &nonce).await {
         Ok((name, upn)) => {
             eprintln!("Anmeldung: {upn}");
+            app.store.log(&name, "Angemeldet", &upn);
             ([(header::SET_COOKIE, start_session(&app, name))], Redirect::to("/")).into_response()
         }
         Err(m) => (StatusCode::FORBIDDEN, Html(format!("<p>{}</p><p><a href=\"/\">Zurück</a></p>", html_escape(&m)))).into_response(),
@@ -278,15 +290,118 @@ async fn overview(State(app): State<Shared>, headers: HeaderMap) -> Response {
         Some(u) => u,
         None => return Json(json!({ "user": null, "entra": app.entra.is_some(), "password": app.password_hash.is_some() })).into_response(),
     };
+    let (devices, packages) = (app.store.devices().unwrap_or_default(), app.store.packages().unwrap_or_default());
+    let now = store::now();
+    let mut versions: std::collections::BTreeMap<String, usize> = Default::default();
+    for d in &devices {
+        *versions.entry(d.version.clone()).or_default() += 1;
+    }
+    let connections: std::collections::HashSet<String> = packages
+        .iter()
+        .flat_map(|p| p.content.get("connections").and_then(|c| c.as_array()).cloned().unwrap_or_default())
+        .map(|c| c.get("id").and_then(|i| i.as_str()).map(String::from).unwrap_or_else(|| c.to_string()))
+        .collect();
     Json(json!({
         "user": user,
         "entra": app.entra.is_some(),
-        "graph": app.entra.is_some(),
+        "password": app.password_hash.is_some(),
         "publicKey": dist::public_key(&app.key),
         "clientToken": app.client_token,
         "url": app.public_url,
+        "stats": {
+            "devices": devices.len(),
+            "active": devices.iter().filter(|d| now - d.last_seen < 86_400).count(),
+            "stale": devices.iter().filter(|d| now - d.last_seen > 30 * 86_400).count(),
+            "errors": devices.iter().filter(|d| !d.errors.is_empty()).count(),
+            "users": devices.iter().map(|d| d.user.to_lowercase()).filter(|u| !u.is_empty()).collect::<std::collections::HashSet<_>>().len(),
+            "packages": packages.len(),
+            "unassigned": packages.iter().filter(|p| p.targets.is_empty()).count(),
+            "connections": connections.len(),
+            "settings": packages.iter().filter(|p| p.content.get("settings").or(p.content.get("defaults")).and_then(|v| v.as_object()).is_some_and(|o| !o.is_empty())).count(),
+            "versions": versions,
+        },
     }))
     .into_response()
+}
+
+#[derive(Deserialize)]
+struct PreviewQuery {
+    user: String,
+}
+
+/// Was bekommt diese Person? Wie die Abfrage eines Geräts, ohne es zu speichern.
+async fn preview(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<PreviewQuery>) -> Response {
+    if let Err(r) = admin(&app, &headers, false) {
+        return r;
+    }
+    let user = q.user.trim();
+    let (groups, warning) = match &app.entra {
+        Some(e) if !user.is_empty() => match e.groups_of(user).await {
+            Ok(g) => (g, None),
+            Err(e) => (Vec::new(), Some(e)),
+        },
+        _ => (Vec::new(), None),
+    };
+    let names = match &app.entra {
+        Some(e) => e.group_names(&groups).await.unwrap_or_default(),
+        None => Default::default(),
+    };
+    let packages = app.store.packages().unwrap_or_default();
+    let m = dist::merge(&packages, user, &groups);
+    Json(json!({
+        "groups": groups.iter().map(|g| json!({ "id": g, "name": names.get(g) })).collect::<Vec<_>>(),
+        "packages": m.used,
+        "file": m.file,
+        "conflicts": m.conflicts.iter().map(|(kind, key, kept, hidden)| json!({ "kind": kind, "key": key, "kept": kept, "hidden": hidden })).collect::<Vec<_>>(),
+        "warning": warning,
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+struct Search {
+    q: String,
+}
+
+async fn search_groups(State(app): State<Shared>, headers: HeaderMap, Query(q): Query<Search>) -> Response {
+    if let Err(r) = admin(&app, &headers, false) {
+        return r;
+    }
+    let Some(e) = &app.entra else { return err(StatusCode::NOT_FOUND, "Entra ist nicht eingerichtet") };
+    match e.search_groups(q.q.trim()).await {
+        Ok(g) => Json(g.into_iter().map(|(id, name)| json!({ "id": id, "name": name })).collect::<Vec<_>>()).into_response(),
+        Err(m) => err(StatusCode::BAD_GATEWAY, m),
+    }
+}
+
+async fn group_names(State(app): State<Shared>, headers: HeaderMap, Json(ids): Json<Vec<String>>) -> Response {
+    if let Err(r) = admin(&app, &headers, true) {
+        return r;
+    }
+    match &app.entra {
+        Some(e) => Json(e.group_names(&ids).await.unwrap_or_default()).into_response(),
+        None => Json(json!({})).into_response(),
+    }
+}
+
+async fn package_versions(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<i64>) -> Response {
+    if let Err(r) = admin(&app, &headers, false) {
+        return r;
+    }
+    match app.store.versions(id) {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+async fn events(State(app): State<Shared>, headers: HeaderMap) -> Response {
+    if let Err(r) = admin(&app, &headers, false) {
+        return r;
+    }
+    match app.store.events(500) {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
 }
 
 async fn list_packages(State(app): State<Shared>, headers: HeaderMap) -> Response {
@@ -302,6 +417,9 @@ async fn list_packages(State(app): State<Shared>, headers: HeaderMap) -> Respons
 fn check_package(p: &Package) -> Result<(), String> {
     if p.name.trim().is_empty() || p.name.chars().count() > 100 {
         return Err("Name fehlt oder ist zu lang".into());
+    }
+    if p.description.chars().count() > 1000 {
+        return Err("Beschreibung ist zu lang".into());
     }
     dist::check_content(&p.content)?;
     for t in &p.targets {
@@ -323,9 +441,10 @@ async fn save(app: &App, headers: &HeaderMap, mut p: Package, id: i64) -> Respon
     if let Err(e) = check_package(&p) {
         return err(StatusCode::BAD_REQUEST, e);
     }
-    match app.store.save_package(&p) {
-        Ok(id) => {
-            eprintln!("Paket «{}» gesichert von {who}", p.name);
+    match app.store.save_package(&p, &who) {
+        Ok(new) => {
+            app.store.log(&who, if id == 0 { "Paket angelegt" } else { "Paket geändert" }, &p.name);
+            let id = new;
             Json(json!({ "id": id })).into_response()
         }
         Err(e) => err(StatusCode::CONFLICT, e),
@@ -341,11 +460,16 @@ async fn update_package(State(app): State<Shared>, headers: HeaderMap, Path(id):
 }
 
 async fn delete_package(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<i64>) -> Response {
-    if let Err(r) = admin(&app, &headers, true) {
-        return r;
-    }
+    let who = match admin(&app, &headers, true) {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    let name = app.store.packages().ok().and_then(|ps| ps.into_iter().find(|p| p.id == id)).map(|p| p.name).unwrap_or_else(|| id.to_string());
     match app.store.delete_package(id) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            app.store.log(&who, "Paket gelöscht", &name);
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
     }
 }
@@ -361,11 +485,15 @@ async fn list_devices(State(app): State<Shared>, headers: HeaderMap) -> Response
 }
 
 async fn delete_device(State(app): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = admin(&app, &headers, true) {
-        return r;
-    }
+    let who = match admin(&app, &headers, true) {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
     match app.store.delete_device(&id) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            app.store.log(&who, "Gerät entfernt", &id);
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
     }
 }
@@ -377,7 +505,15 @@ mod tests {
     #[test]
     fn vergleich_und_pakete() {
         assert!(same("abc", "abc") && !same("abc", "abd") && !same("abc", "ab"));
-        let p = Package { id: 0, name: "X".into(), content: json!({"format": dist::FORMAT, "connections": []}), targets: vec!["all".into(), "group:1".into(), "user:a@b".into()], updated: 0 };
+        let p = Package {
+            id: 0,
+            name: "X".into(),
+            description: String::new(),
+            content: json!({"format": dist::FORMAT, "connections": []}),
+            targets: vec!["all".into(), "group:1".into(), "user:a@b".into()],
+            updated: 0,
+            updated_by: String::new(),
+        };
         assert!(check_package(&p).is_ok());
         assert!(check_package(&Package { targets: vec!["group:".into()], ..p.clone() }).is_err());
         assert!(check_package(&Package { name: " ".into(), ..p }).is_err());

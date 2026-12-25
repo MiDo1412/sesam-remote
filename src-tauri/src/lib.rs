@@ -31,6 +31,7 @@ mod managed;
 mod manager;
 mod passwordless;
 mod perms;
+mod policy;
 #[cfg(target_os = "linux")]
 mod launcher;
 mod portable;
@@ -360,10 +361,14 @@ pub fn run() {
                 // Mit Sesam-Verwaltung alle 15 Minuten wieder: Änderungen der IT wirken ohne Neustart.
                 std::thread::spawn(move || loop {
                     match managed_refresh(&lib) {
-                        Ok(true) => {
-                            let _ = h.emit("library-reload", ());
+                        Ok((lib_changed, settings_changed)) => {
+                            if lib_changed {
+                                let _ = h.emit("library-reload", ());
+                            }
+                            if settings_changed {
+                                let _ = h.emit("settings-policy", ());
+                            }
                         }
-                        Ok(false) => {}
                         Err(e) => eprintln!("Verteilte Verbindungen: {e}"),
                     }
                     if manager::config().is_none() {
@@ -413,6 +418,7 @@ pub fn run() {
             import_file,
             connections_export,
             managed_status,
+            settings_policy,
             ssh_config_path,
             discover_network,
             sync_status,
