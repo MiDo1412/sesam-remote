@@ -20,13 +20,15 @@ import { resolveTheme, saveTermSettings, termSettings, themeFont } from "./termt
 import { schemeGallery } from "./schemegallery";
 import { localProfile, profileTheme, setProfileTheme } from "./terminal";
 import { localNetworkText } from "./ubuntu";
-import { keyLabel } from "./titlebar";
+import { isMobile, keyLabel } from "./titlebar";
 import { explain, recorder, remembers, toggleExclude } from "./recall";
 
 const FONT = "'JetBrains Mono Variable', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace";
 
 /** SSH-Shell als Tab. */
 /** Alle offenen Shells in diesem Fenster (für «An alle Shells senden»). */
+/** Windows: Strg+C/Strg+V wie im Windows-Terminal (Linux bleibt bei Strg+Umschalt+C/V wie GNOME-Terminal). */
+const winKeys = !isMobile && navigator.userAgent.includes("Windows");
 const allShells = new Set<{ send: (d: string) => unknown; name: string; local: boolean }>();
 
 export function shellTab(ctx: TabCtx): TabHandle {
@@ -392,8 +394,8 @@ export function shellTab(ctx: TabCtx): TabHandle {
   ctx.toolbar.append(
     toolButton(ICON.plus, "Neue Shell", () => ctx.openTab("shell", true), { shortcut: "Strg+Umschalt+T", secondary: true }),
     toolSep(),
-    toolButton(ICON.copy, "Kopieren", copy, { shortcut: "Strg+Umschalt+C" }),
-    toolButton(ICON.typeClipboard, "Einfügen", paste, { shortcut: "Strg+Umschalt+V", secondary: true }),
+    toolButton(ICON.copy, "Kopieren", copy, { shortcut: winKeys ? "Strg+C" : "Strg+Umschalt+C" }),
+    toolButton(ICON.typeClipboard, "Einfügen", paste, { shortcut: winKeys ? "Strg+V" : "Strg+Umschalt+V", secondary: true }),
     toolButton(ICON.search, "Suchen", find, { shortcut: "Strg+Umschalt+F" }),
     broadcastBtn,
     snipBtn,
@@ -420,8 +422,8 @@ export function shellTab(ctx: TabCtx): TabHandle {
     // Einstellung «Rechtsklick kopiert die Markierung» (wie PuTTY): sofort kopieren statt Menü.
     if (sel && termSettings().rightClickCopy) return void (copy(), term.clearSelection());
     const v = await openMenu(host, [
-      { value: "copy", label: "Kopieren", icon: ICON.copy, shortcut: keyLabel("Strg+Umschalt+C"), disabled: !sel },
-      { value: "paste", label: "Einfügen", icon: ICON.typeClipboard, shortcut: keyLabel("Strg+Umschalt+V") },
+      { value: "copy", label: "Kopieren", icon: ICON.copy, shortcut: keyLabel(winKeys ? "Strg+C" : "Strg+Umschalt+C"), disabled: !sel },
+      { value: "paste", label: "Einfügen", icon: ICON.typeClipboard, shortcut: keyLabel(winKeys ? "Strg+V" : "Strg+Umschalt+V") },
       { value: "all", label: "Alles auswählen" },
       { value: "find", label: "Suchen …", icon: ICON.search, shortcut: keyLabel("Strg+Umschalt+F"), separator: true },
       { value: "clear", label: "Verlauf leeren" },
@@ -438,12 +440,17 @@ export function shellTab(ctx: TabCtx): TabHandle {
     else if (v === "clear") term.clear();
     term.focus();
   });
-  // Tastenkürzel wie in Terminal-Apps (Strg+C ohne Umschalt bleibt beim Server).
+  // Tastenkürzel wie in Terminal-Apps (Strg+C ohne Umschalt bleibt beim Server). Windows wie Windows-Terminal:
+  // Strg+C kopiert, wenn etwas markiert ist (sonst Abbruch wie gewohnt), Strg+V fügt ein (statt ^V zu senden).
   term.attachCustomKeyEventHandler((e) => {
-    if (e.type !== "keydown" || !e.ctrlKey) return true;
+    if (e.type !== "keydown" || !e.ctrlKey || e.altKey) return true; // Strg+Alt = AltGr (@, {, [ …)
     const k = e.key.toLowerCase();
-    if (e.shiftKey && k === "c") return copy(), false;
-    if (e.shiftKey && k === "v") return void paste(), false;
+    // Selbst erledigte Kürzel: ohne preventDefault fügt die Webansicht danach ein zweites Mal ein.
+    const done = (f: () => unknown) => (e.preventDefault(), void f(), false);
+    if (e.shiftKey && k === "c") return done(copy);
+    if (e.shiftKey && k === "v") return done(paste);
+    if (winKeys && !e.shiftKey && k === "c" && term.hasSelection()) return done(() => (copy(), term.clearSelection()));
+    if (winKeys && !e.shiftKey && k === "v") return done(paste);
     if (e.shiftKey && k === "f") return void find(), false;
     if (e.shiftKey && k === "t") return ctx.openTab("shell", true), false;
     if (!e.shiftKey && (k === "+" || k === "=")) return font(1), false;

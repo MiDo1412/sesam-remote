@@ -86,14 +86,15 @@ pub(crate) fn kbhook_set(active: bool) -> usize {
 }
 
 /// Text aus der Zwischenablage des Systems (ohne Berechtigungsabfrage der Webansicht).
+// async (wie alle Befehle, die die Zwischenablage anfassen): wartet sie auf ein anderes Programm, steht nicht die Oberfläche.
 #[tauri::command]
-pub(crate) fn clip_read() -> Result<String, String> {
+pub(crate) async fn clip_read() -> Result<String, String> {
     clipshare::get_text()
 }
 
 /// Text in die Zwischenablage des Systems.
 #[tauri::command]
-pub(crate) fn clip_write(text: String) -> Result<(), String> {
+pub(crate) async fn clip_write(text: String) -> Result<(), String> {
     clipshare::set_text(&text)
 }
 

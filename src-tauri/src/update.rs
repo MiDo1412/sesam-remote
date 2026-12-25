@@ -109,8 +109,11 @@ pub fn policy() -> Option<bool> {
     {
         // Voller Pfad: Windows sucht Programme zuerst im Ordner der App (portabel beschreibbar).
         let reg = std::path::Path::new(&std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("System32").join("reg.exe");
+        use std::os::windows::process::CommandExt;
+        // Ohne CREATE_NO_WINDOW blitzt bei jedem Aufruf ein Konsolenfenster auf.
         let out = std::process::Command::new(reg)
             .args(["query", r"HKLM\Software\Policies\Sesam Remote", "/v", "AutoUpdate"])
+            .creation_flags(0x0800_0000)
             .output()
             .ok()?;
         return parse_reg_dword(&String::from_utf8_lossy(&out.stdout)).map(|v| v != 0);

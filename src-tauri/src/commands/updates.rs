@@ -4,8 +4,9 @@ use crate::*;
 
 // ---------- Automatische Updates (src/update.rs; iPad: App Store) ----------
 
+// async: Befehle ohne async laufen im Hauptthread, und reg.exe (Richtlinie) hielt so die Oberfläche an.
 #[tauri::command]
-pub(crate) fn update_status(app: AppHandle) -> serde_json::Value {
+pub(crate) async fn update_status(app: AppHandle) -> serde_json::Value {
     #[cfg(desktop)]
     return serde_json::to_value(update::status(&app)).unwrap_or_default();
     #[cfg(mobile)]
@@ -16,7 +17,7 @@ pub(crate) fn update_status(app: AppHandle) -> serde_json::Value {
 }
 
 #[tauri::command]
-pub(crate) fn update_set_auto(auto: bool) -> Result<(), String> {
+pub(crate) async fn update_set_auto(auto: bool) -> Result<(), String> {
     #[cfg(desktop)]
     return update::set_auto(auto);
     #[cfg(mobile)]

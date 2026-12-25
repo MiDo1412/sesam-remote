@@ -76,9 +76,10 @@ export function schemeGallery(current: string, onPick: (id: string) => void, onP
   filter.setAttribute("role", "radiogroup");
   filter.setAttribute("aria-label", "Hell oder dunkel");
   let mode: "all" | "light" | "dark" = "all";
+  const group = `scheme-filter-${Math.random()}`; // ein Name für alle drei, sonst bleiben alle gewählt
   for (const [v, l] of [["all", "Alle"], ["light", "Hell"], ["dark", "Dunkel"]] as const) {
     const lab = document.createElement("label");
-    const r = Object.assign(document.createElement("input"), { type: "radio", name: `scheme-filter-${Math.random()}`, value: v, checked: v === "all" });
+    const r = Object.assign(document.createElement("input"), { type: "radio", name: group, value: v, checked: v === "all" });
     r.onchange = () => ((mode = v), render());
     lab.append(r, l);
     filter.append(lab);

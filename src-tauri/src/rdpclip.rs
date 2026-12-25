@@ -118,7 +118,18 @@ fn change_count() -> Option<isize> {
     Some(unsafe { msg_send![pb, changeCount] })
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+/// Windows: Folgenummer der Zwischenablage. Ohne sie hielt Sesam während einer RDP-Sitzung die Zwischenablage alle
+/// 500 ms zum Lesen offen, und Strg+C/Strg+V in anderen Programmen schlugen ab und zu fehl.
+#[cfg(windows)]
+fn change_count() -> Option<isize> {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetClipboardSequenceNumber() -> u32;
+    }
+    Some(unsafe { GetClipboardSequenceNumber() } as isize)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "ios", windows)))]
 fn change_count() -> Option<isize> {
     None
 }
@@ -170,13 +181,14 @@ impl Backend {
             seen: Arc::new(AtomicIsize::new(change_count().unwrap_or(0))),
             asked: None,
         };
-        // Lokale Änderungen erkennen: weder macOS noch iPadOS melden sie, darum alle 500 ms nachsehen. Auf Apple-Systemen
+        // Lokale Änderungen erkennen: weder macOS noch iPadOS melden sie, darum regelmässig nachsehen. Auf Apple-Systemen
         // nur den `changeCount` (billig, ohne Rückfrage); den Text lesen nur nach einer Änderung. iPadOS liest ihn nie im
         // Hintergrund, sondern bietet nur an; gelesen wird erst, wenn auf dem Server eingefügt wird.
         let (proxy, last, ready, alive, seen) = (b.proxy.clone(), b.last.clone(), b.ready.clone(), b.alive.clone(), b.seen.clone());
         std::thread::spawn(move || {
             while alive.load(Ordering::Relaxed) {
-                std::thread::sleep(std::time::Duration::from_millis(500));
+                // Mit Zähler (Windows, Apple) billig, darum oft: sonst kommt ein schnelles Strg+V drüben noch mit dem alten Text an.
+                std::thread::sleep(std::time::Duration::from_millis(if cfg!(target_os = "linux") { 500 } else { 150 }));
                 let now = change_count();
                 if !changed(Some(seen.load(Ordering::Relaxed)), now) {
                     continue;

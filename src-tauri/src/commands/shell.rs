@@ -288,7 +288,7 @@ pub(crate) fn memory_clear(path: State<LibraryPath>) -> Result<(), String> {
 /// Eigener Anthropic-Schlüssel für «Erklären»: mit `set` setzen (leer = entfernen), sonst nur abfragen.
 /// Liefert, ob einer gespeichert ist.
 #[tauri::command]
-pub(crate) fn ai_key(set: bool, key: Option<String>) -> Result<bool, String> {
+pub(crate) async fn ai_key(set: bool, key: Option<String>) -> Result<bool, String> {
     let key = key.unwrap_or_default();
     if set && !key.trim().is_empty() {
         diag::add_secret(key.trim());

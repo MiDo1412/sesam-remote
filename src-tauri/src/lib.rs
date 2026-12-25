@@ -423,6 +423,7 @@ pub fn run() {
             #[cfg(desktop)]
             if let tauri::RunEvent::Exit = _e {
                 update::install_on_quit(_app);
+                clipshare::release();
             }
             // macOS: Klick aufs Dock-Symbol bei ausgeblendetem Hauptfenster (rotes Schliessen) holt es zurück.
             #[cfg(target_os = "macos")]

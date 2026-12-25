@@ -29,11 +29,36 @@ pub enum Local {
 
 /// Zwischenablage des Systems, immer nur von einem Thread zugleich: NSPasteboard ist auf dem Mac nicht
 /// threadsicher (gleichzeitige Zugriffe aus VNC-Abgleich und RDP-Zwischenablage brachten Sesam zum Absturz).
+/// Ein langlebiges `Clipboard`: unter Linux (X11/Wayland) hält Sesam kopierten Text selbst bereit und verliert ihn,
+/// sobald das letzte `Clipboard` wegfällt (vorher: neu je Aufruf, darum war Kopiertes oft gleich wieder weg).
+/// Windows: hält gerade ein anderes Programm die Zwischenablage offen, kurz nochmals versuchen statt zu scheitern.
 #[cfg(desktop)]
-fn clipboard<T>(f: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>) -> Result<T, arboard::Error> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    f(&mut arboard::Clipboard::new()?)
+static CLIP: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
+
+#[cfg(desktop)]
+fn clipboard<T>(mut f: impl FnMut(&mut arboard::Clipboard) -> Result<T, arboard::Error>) -> Result<T, arboard::Error> {
+    let mut g = CLIP.lock().unwrap_or_else(|e| e.into_inner());
+    for attempt in 0.. {
+        let cb = match g.as_mut() {
+            Some(cb) => cb,
+            None => g.insert(arboard::Clipboard::new()?),
+        };
+        match f(cb) {
+            Err(arboard::Error::ClipboardOccupied) if attempt < 20 => std::thread::sleep(std::time::Duration::from_millis(15)),
+            Err(e @ (arboard::Error::ClipboardNotSupported | arboard::Error::Unknown { .. })) => {
+                *g = None; // z. B. X-Verbindung weg: beim nächsten Mal neu verbinden
+                return Err(e);
+            }
+            r => return r,
+        }
+    }
+    unreachable!()
+}
+
+/// Beim Beenden freigeben: unter Linux übernimmt dann ein Zwischenablage-Manager den zuletzt kopierten Inhalt.
+#[cfg(desktop)]
+pub fn release() {
+    CLIP.lock().unwrap_or_else(|e| e.into_inner()).take();
 }
 
 /// Text der Zwischenablage ("" wenn keiner da ist).
@@ -58,7 +83,7 @@ pub fn get_image() -> Option<(usize, usize, Vec<u8>)> {
 
 #[cfg(desktop)]
 pub fn set_image(width: usize, height: usize, rgba: Vec<u8>) -> Result<(), String> {
-    clipboard(|c| c.set_image(arboard::ImageData { width, height, bytes: rgba.into() })).map_err(|e| e.to_string())
+    clipboard(|c| c.set_image(arboard::ImageData { width, height, bytes: rgba.as_slice().into() })).map_err(|e| e.to_string())
 }
 
 /// Reihenfolge: Dateien, Text, Bild (z. B. kopiert Word Text *und* ein Bild davon).
@@ -317,6 +342,18 @@ impl ClipShare {
 
 #[cfg(test)]
 mod tests {
+    /// Kopiertes bleibt lesbar, auch für andere (Linux: braucht X oder Wayland, z. B. `xvfb-run cargo test -- --ignored kopiertes`).
+    #[cfg(desktop)]
+    #[test]
+    #[ignore]
+    fn kopiertes_bleibt_in_der_zwischenablage() {
+        super::set_text("sesam-probe").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let other = std::thread::spawn(|| arboard::Clipboard::new().unwrap().get_text().unwrap()).join().unwrap();
+        assert_eq!(other, "sesam-probe");
+        assert_eq!(super::get_text().unwrap(), "sesam-probe");
+    }
+
     use super::*;
 
     #[test]
