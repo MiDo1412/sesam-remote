@@ -293,7 +293,55 @@ export function updateNotice() {
     void invoke("update_install").catch((e) => ($("update-notice-text").textContent = `Installation nicht möglich: ${e}`));
 }
 
+type LauncherOffer = { from: string; to: string };
+const LAUNCHER_LATER = "sesam.launcher.later";
+
+/** Linux-AppImage: Sesam in den Programmstarter aufnehmen (src-tauri/src/launcher.rs). Beim Start einmal fragen,
+ *  danach nur noch über Einstellungen › Über (`asked`). */
+export async function offerLauncher(asked = false) {
+  const o = await invoke<LauncherOffer | null>("launcher_offer").catch(() => null);
+  if (!o || (!asked && localStorage.getItem(LAUNCHER_LATER))) return;
+  const moves = o.to !== o.from;
+  const box = $("ask-check");
+  const input = box.querySelector("input")!;
+  box.hidden = false;
+  input.checked = false;
+  box.querySelector("span")!.textContent = "Auch eine Verknüpfung auf dem Schreibtisch";
+  const d = $("ask-detail");
+  d.hidden = !moves;
+  d.textContent = moves ? o.to : "";
+  const ok = await ask(
+    "Sesam bei den Programmen einrichten?",
+    moves
+      ? "Sesam zieht in den Ordner «Applications» in deinem Benutzerordner und erscheint danach im Programmstarter wie jede andere App. Updates installieren sich weiterhin von selbst."
+      : "Sesam erscheint danach im Programmstarter wie jede andere App. Die Datei bleibt, wo sie ist.",
+    "Einrichten",
+    "Später",
+  ).finally(() => {
+    box.hidden = true;
+    d.hidden = true;
+  });
+  if (!ok) {
+    if (!asked) localStorage.setItem(LAUNCHER_LATER, "1");
+    return;
+  }
+  try {
+    await invoke<string>("launcher_install", { desktop: input.checked });
+    await tell("Sesam ist eingerichtet", "Du findest Sesam jetzt bei deinen Programmen und kannst es von dort an die Leiste anheften.");
+  } catch (e) {
+    await tell("Einrichten nicht möglich", String(e));
+  }
+  void renderLauncher();
+}
+
+async function renderLauncher() {
+  const o = await invoke<LauncherOffer | null>("launcher_offer").catch(() => null);
+  $("launcher-row").hidden = !o;
+  $("launcher-add").onclick = () => void offerLauncher(true);
+}
+
 async function renderUpdate(s?: UpdateStatus) {
+  void renderLauncher();
   const box = $("update-box");
   try {
     s ??= await invoke<UpdateStatus>("update_status");

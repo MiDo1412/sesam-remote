@@ -1939,5 +1939,16 @@
  "Zurück zum Schlüsselbund?": "Back to the keychain?",
  "Zurückschreiben": "Write back",
  "{} Geheimnisse liegen jetzt in «tresor.sesam». Die Einträge im Schlüsselbund bleiben unverändert liegen.": "{} secrets are now in “tresor.sesam”. The entries in the keychain stay as they are.",
- "{} Geheimnisse liegen wieder im Schlüsselbund.": "{} secrets are back in the keychain."
+ "{} Geheimnisse liegen wieder im Schlüsselbund.": "{} secrets are back in the keychain.",
+ "Auch eine Verknüpfung auf dem Schreibtisch": "Also add a shortcut to the desktop",
+ "Bei den Programmen einrichten …": "Add to Applications …",
+ "Du findest Sesam jetzt bei deinen Programmen und kannst es von dort an die Leiste anheften.": "Sesam is now in your applications, and you can pin it to the dock or panel from there.",
+ "Einrichten": "Add",
+ "Einrichten nicht möglich": "Could not add Sesam",
+ "Nur unter Linux": "Linux only",
+ "Sesam bei den Programmen einrichten?": "Add Sesam to your applications?",
+ "Sesam erscheint danach im Programmstarter wie jede andere App. Die Datei bleibt, wo sie ist.": "Sesam will then appear in the app launcher like any other app. The file stays where it is.",
+ "Sesam ist eingerichtet": "Sesam has been added",
+ "Sesam zieht in den Ordner «Applications» in deinem Benutzerordner und erscheint danach im Programmstarter wie jede andere App. Updates installieren sich weiterhin von selbst.": "Sesam moves to the Applications folder in your home folder and then appears in the app launcher like any other app. Updates keep installing automatically.",
+ "Sesam ist schon im Programmstarter": "Sesam is already in the app launcher"
 }

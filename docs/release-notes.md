@@ -28,9 +28,16 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Verschlüsselte Datei statt Schlüsselbund:** Unter Linux ohne Secret Service und im portablen Betrieb legt Sesam Passwörter und Schlüssel auf Wunsch in `tresor.sesam`, mit eigenem Passwort verschlüsselt. Im portablen Betrieb reisen die Zugangsdaten so mit.
 - **Keeper-Verweis in Verbindungen:** Das Feld `secretRef` (`keeper:<UID>`) in Verbindungsdateien verknüpft eine Verbindung mit einem Keeper-Eintrag, ohne dass ein Passwort in der Datei steht.
 
+### Verbessert
+
+- **Linux einfacher installieren:** Die Website lädt jetzt das .deb-Paket. Datei öffnen, «Installieren» wählen, und Sesam steht im Programmstarter, ohne Verschieben, Rechte setzen oder eigene Verknüpfung.
+- **AppImage richtet sich selbst ein:** Beim ersten Start fragt Sesam, ob es sich bei den Programmen einrichten soll. Es zieht dann aus «Downloads» nach `~/Applications`, erscheint im Programmstarter und auf Wunsch auf dem Schreibtisch. Später unter Einstellungen › Über Sesam.
+- **Updates für das .deb-Paket:** Ein neues Update meldet sich im Hauptfenster; «Jetzt neu starten» fragt nach dem Passwort und installiert es.
+
 ### Betrieb
 
 - **Keeper:** Braucht Keeper Business oder Enterprise mit dem Zusatzmodul Secrets Manager. In Keeper eine Application mit einem geteilten Ordner anlegen und pro Gerät ein Einmal-Token erzeugen.
+- **latest.json:** Bekommt das .deb-Paket als eigenes Ziel `linux-x86_64-deb` (`scripts/updates.mjs` nimmt `bundle/deb` samt `.sig` mit). Ohne diesen Eintrag findet eine .deb-Installation kein Update.
 
 ## 26.12.1 — 2026-12-11
 

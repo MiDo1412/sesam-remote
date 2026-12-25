@@ -29,6 +29,8 @@ mod ftp;
 mod library;
 mod managed;
 mod perms;
+#[cfg(target_os = "linux")]
+mod launcher;
 mod portable;
 #[cfg(desktop)]
 mod update;
@@ -510,7 +512,9 @@ pub fn run() {
             update_status,
             update_set_auto,
             update_check,
-            update_install
+            update_install,
+            launcher_offer,
+            launcher_install
         ])
         .build(tauri::generate_context!())
         .expect("Sesam Remote konnte nicht starten")

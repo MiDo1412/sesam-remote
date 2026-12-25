@@ -6,6 +6,7 @@ test("Plattform aus dem Dateinamen", () => {
   assert.equal(platformOf("Sesam Remote.app.tar.gz", "aarch64"), "darwin-aarch64");
   assert.equal(platformOf("Sesam Remote_26.11.2_x64_de-DE.msi"), "windows-x86_64");
   assert.equal(platformOf("sesam-remote_26.11.2_amd64.AppImage"), "linux-x86_64");
+  assert.equal(platformOf("Sesam Remote_26.12.2_amd64.deb"), "linux-x86_64-deb");
   assert.equal(platformOf("Sesam Remote_26.11.2_aarch64.dmg"), null);
 });
 

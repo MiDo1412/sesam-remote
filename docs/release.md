@@ -44,7 +44,8 @@ node scripts/updates.mjs windows-x86_64 "Sesam Remote_<Version>_x64_de-DE.msi"
 node scripts/updates.mjs windows-x86_64-portable sesam-remote.exe
 ```
 
-Linux entsprechend mit dem AppImage (`linux-x86_64`).
+Linux entsprechend mit dem AppImage (`linux-x86_64`) und dem .deb-Paket (`linux-x86_64-deb`, eigenes Ziel: ohne
+Eintrag findet eine .deb-Installation kein Update, statt die AppImage als Paket zu installieren).
 
 ## Veröffentlichen
 
@@ -67,6 +68,7 @@ Freiwillig (Rückfall, falls GitHub einmal wegfällt): `test-build/release/<Vers
 - Windows-MSI im Programme-Ordner: ebenfalls beim Beenden, Windows fragt dabei einmal nach Administratorrechten.
   Für Standardbenutzer ohne Rechte nur Hinweis; mit `AUTOUPDATE=0` bzw. der Richtlinie ganz aus (`docs/intune.md`).
 - Portabel (Windows, macOS, AppImage): ersetzt sich an Ort und Stelle.
+- Linux-.deb: Hinweis «Update … ist bereit», «Jetzt neu starten» fragt nach dem Passwort (pkexec `dpkg -i`).
 - iPad: App Store.
 - Nur neuere Versionen; die Signatur bindet die Version (kein Zurückstufen über eine gefälschte latest.json).
 

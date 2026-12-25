@@ -15,7 +15,7 @@ import { clipHistory, initClipHistory } from "./cliphistory";
 import { initTitlebar, isMac, isMobile, isPhone, keyLabel } from "./titlebar";
 import { explainRdpError, fetchPorts } from "./ubuntu";
 import { initTerminal, openTerminal } from "./terminal";
-import { appSettings, applyAppearance, LINKS, openLink, openSettings, openWebsite, settingsWindow, updateNotice } from "./settings";
+import { appSettings, applyAppearance, LINKS, offerLauncher, openLink, openSettings, openWebsite, settingsWindow, updateNotice } from "./settings";
 import { openFirstAid, serviceOf, type Service } from "./firstaid";
 import { unlockDesktop } from "./unlock";
 import { openPermissions } from "./permissions";
@@ -1628,7 +1628,12 @@ if (!detachedWindow && !settingsWindow) onOpenUrl((urls) => urls.forEach((x) => 
 if (!detachedWindow && !settingsWindow) listen<string>("link", (e) => handleLink(e.payload));
 // Aufruf über die Konsole, während Sesam schon läuft (src-tauri/src/cli.rs)
 if (!detachedWindow && !settingsWindow) listen<string>("cli-link", (e) => handleLink(e.payload, true));
-if (!detachedWindow && !settingsWindow && !isMobile) updateNotice();
+if (!detachedWindow && !settingsWindow && !isMobile) {
+  updateNotice();
+  // Linux-AppImage: einmal anbieten, Sesam bei den Programmen einzurichten (kurz nach dem Start).
+  const launcher = () => (document.querySelector("dialog[open]") ? setTimeout(launcher, 3000) : void offerLauncher());
+  setTimeout(launcher, 1500);
+}
 // Abgleich über einen Ordner (Einstellungen › Zugangsdaten): beim Start, kurz nach Änderungen und alle 5 Minuten.
 let syncTimer = 0;
 const syncSoon = (ms = 8000) => {

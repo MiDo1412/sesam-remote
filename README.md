@@ -72,11 +72,11 @@ mit dem Betreff «Sicherheit», nicht als öffentliches Issue.
 |---|---|---|
 | **macOS** (Apple-Chip) | [Sesam-Remote_macOS.dmg](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS.dmg) · [portabel (ZIP)](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS_portabel.zip) | Signiert und von Apple notarisiert. Nicht im Mac App Store, weil dessen Sandbox lokales Terminal und Tastenkürzel verbietet. |
 | **Windows** 10 und 11 | [Sesam-Remote_Windows.msi](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows.msi) · [portabel (ZIP)](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows_x64_portabel.zip) | Noch ohne Signatur: SmartScreen › Weitere Informationen › Trotzdem ausführen. MSI still installierbar, auch über Intune ([docs/intune.md](docs/intune.md)). |
-| **Linux** x86-64 | [Sesam-Remote_Linux.AppImage](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.AppImage) · [.deb](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb) · [portabel (ZIP)](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux_x64_portabel.zip) | Mit WebKitGTK, etwa Ubuntu ab 24.04. |
+| **Linux** x86-64 | [Sesam-Remote_Linux.deb](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb) · [AppImage](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.AppImage) · [portabel (ZIP)](https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux_x64_portabel.zip) | Ubuntu ab 24.04, Debian: .deb öffnen und «Installieren» (oder `sudo apt install ./Sesam-Remote_Linux.deb`). Andere Systeme: AppImage ausführbar machen und starten, Sesam bietet dann an, sich selbst bei den Programmen einzurichten. |
 | **iPhone, iPad** | [App Store](https://apps.apple.com/ch/app/sesam-remote/id6834800137) (weltweit ausser Frankreich und China) | Ab iOS bzw. iPadOS 16 ([docs/app-store.md](docs/app-store.md)). |
 
 Alle Dateien und Prüfsummen (`SHA256SUMS`): [neueste Version](https://github.com/MiDo1412/sesam-remote/releases/latest).
-Die Mac-App, das AppImage und die portablen Fassungen aktualisieren sich selbst.
+Die Mac-App, das AppImage, das .deb-Paket und die portablen Fassungen aktualisieren sich selbst.
 
 **Portabel:** Liegt neben der App eine Datei `portable` oder ein Ordner `Sesam-Daten`, legt Sesam Bibliothek
 und Einstellungen dort ab ([docs/portabel.md](docs/portabel.md)).

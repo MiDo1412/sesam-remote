@@ -27,6 +27,8 @@ export function platformOf(file, arch = process.arch === "arm64" ? "aarch64" : "
   if (file.endsWith(".app.tar.gz")) return `darwin-${arch}`;
   if (file.endsWith(".msi")) return "windows-x86_64";
   if (file.endsWith(".AppImage")) return "linux-x86_64";
+  // .deb eigenes Ziel: die App fragt es ausdrücklich ab (src-tauri/src/update.rs), sonst bekäme sie die AppImage.
+  if (file.endsWith(".deb")) return "linux-x86_64-deb";
   return null;
 }
 
@@ -54,7 +56,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2]) found.push([process.argv[2], process.argv[3]]);
   else {
     const bundle = join(root, "src-tauri", "target", "release", "bundle");
-    for (const dir of ["macos", "msi", "appimage"]) {
+    for (const dir of ["macos", "msi", "appimage", "deb"]) {
       const d = join(bundle, dir);
       if (!existsSync(d)) continue;
       for (const f of readdirSync(d)) {

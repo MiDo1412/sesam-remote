@@ -7,7 +7,8 @@
 //! - Windows-Installer: ebenfalls beim Beenden; im Programme-Ordner fragt Windows dabei einmal nach Rechten (nur
 //!   wenn der Benutzer Administrator ist, sonst nur anzeigen). Mit der Richtlinie `HKLM\Software\Policies\Sesam Remote\AutoUpdate = 0` (MSI-Eigenschaft
 //!   `AUTOUPDATE=0`, docs/intune.md) ganz aus, Intune verteilt die Versionen.
-//! - Linux-Paket (.deb): nur anzeigen, die Paketverwaltung aktualisiert.
+//! - Linux-Paket (.deb): melden, «Jetzt installieren» fragt nach dem Passwort (pkexec dpkg -i) und startet neu.
+//!   Eigenes Ziel `linux-x86_64-deb` in latest.json, damit nie die AppImage als Paket landet.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -178,7 +179,29 @@ fn target() -> Option<String> {
     if cfg!(windows) && crate::portable::data_dir().is_some() {
         return Some("windows-x86_64-portable".into());
     }
+    if is_deb() {
+        return Some(format!("linux-{}-deb", std::env::consts::ARCH));
+    }
     None
+}
+
+/// Aus dem .deb-Paket installiert (der Bundler vermerkt die Art im Programm).
+fn is_deb() -> bool {
+    cfg!(target_os = "linux") && tauri::utils::platform::bundle_type() == Some(tauri::utils::config::BundleType::Deb)
+}
+
+/// Updater, der beim Installieren den aktuellen Ort der AppImage kennt (nach dem Umzug in ~/Applications).
+fn updater<R: Runtime>(app: &AppHandle<R>) -> Result<tauri_plugin_updater::Updater, String> {
+    use tauri_plugin_updater::UpdaterExt;
+    let mut b = app.updater_builder();
+    if let Some(t) = target() {
+        b = b.target(t);
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(p) = crate::launcher::moved() {
+        b = b.executable_path(p);
+    }
+    b.build().map_err(|e| e.to_string())
 }
 
 fn kind() -> Install {
@@ -206,7 +229,6 @@ pub fn set_auto(auto: bool) -> Result<(), String> {
 
 /// Einmal prüfen und (wenn still installierbar) herunterladen. `manual`: auch bei ausgeschaltetem Automatismus.
 pub async fn check<R: Runtime>(app: &AppHandle<R>, manual: bool) -> Result<(), String> {
-    use tauri_plugin_updater::UpdaterExt;
     let st = app.state::<State>();
     let Ok(_busy) = st.busy.try_lock() else { return Ok(()) };
     let kind = kind();
@@ -215,11 +237,7 @@ pub async fn check<R: Runtime>(app: &AppHandle<R>, manual: bool) -> Result<(), S
     }
     st.status.lock().unwrap().checking = true;
     let r: Result<(), String> = async {
-        let mut b = app.updater_builder();
-        if let Some(t) = target() {
-            b = b.target(t);
-        }
-        let updater = b.build().map_err(|e| e.to_string())?;
+        let updater = updater(app)?;
         let found = updater.check().await.map_err(|e| e.to_string())?;
         let mut s = st.status.lock().unwrap().clone();
         s.checked = Some(chrono::Utc::now().timestamp());
@@ -243,6 +261,11 @@ pub async fn check<R: Runtime>(app: &AppHandle<R>, manual: bool) -> Result<(), S
                 }
             }
             Some(u) => {
+                // .deb: Hinweis im Hauptfenster, «Neu starten» installiert mit Passwortabfrage.
+                if is_deb() && s.ready.as_deref() != Some(&u.version) {
+                    use tauri::Emitter;
+                    let _ = app.emit("update-ready", &u.version);
+                }
                 s.ready = Some(u.version.clone());
                 *st.pending.lock().unwrap() = Some((u, None));
             }
@@ -307,6 +330,13 @@ pub async fn install_now<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         app.restart();
     }
     u.install(&bytes).map_err(|e| e.to_string())?;
+    // AppImage umgezogen: `$APPIMAGE` (und damit restart()) zeigt noch auf den alten Ort.
+    #[cfg(target_os = "linux")]
+    if let Some(p) = crate::launcher::moved() {
+        app.cleanup_before_exit();
+        let _ = std::process::Command::new(p).spawn();
+        std::process::exit(0);
+    }
     app.restart();
 }
 

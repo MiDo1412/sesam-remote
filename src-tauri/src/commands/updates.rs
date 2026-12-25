@@ -52,6 +52,30 @@ pub(crate) async fn update_install(app: AppHandle) -> Result<(), String> {
     }
 }
 
+// ---------- Linux-AppImage im Programmstarter (src/launcher.rs) ----------
+
+#[tauri::command]
+pub(crate) fn launcher_offer(app: AppHandle) -> Option<serde_json::Value> {
+    #[cfg(target_os = "linux")]
+    return launcher::offer(&app).and_then(|o| serde_json::to_value(o).ok());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        None
+    }
+}
+
+#[tauri::command]
+pub(crate) fn launcher_install(app: AppHandle, desktop: bool) -> Result<String, String> {
+    #[cfg(target_os = "linux")]
+    return launcher::install(&app, desktop).map(|p| p.display().to_string());
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (app, desktop);
+        Err("Nur unter Linux".into())
+    }
+}
+
 /// Endungen, deren Standardaktion auf diesem System etwas ausführt statt es zu öffnen.
 #[cfg(windows)]
 pub(crate) const RUNS_ON_OPEN: &[&str] = &[
