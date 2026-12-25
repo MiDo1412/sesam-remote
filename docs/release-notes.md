@@ -20,6 +20,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ### Neu
 
+- **Kurzbefehl «sesam»:** Im Ausführen-Dialog von Windows, in cmd, PowerShell und im Linux-Terminal (.deb) genügt `sesam`, auch mit Parametern wie `sesam "Büro-PC"`. Mac und AppImage: einmal unter Einstellungen › Über einrichten. Die Konsole bleibt frei, während Sesam läuft.
 - **Aufruf über die Konsole:** `sesam-remote "Büro-PC"` öffnet eine gespeicherte Verbindung, `sesam-remote rdp://host --user mike` eine schnelle; dazu `--view`, `--fullscreen`, `--credential`, `--workspace`, `--list`, `--import` und `--export`. So lässt sich Sesam in einer anderen Software als Remote-Werkzeug eintragen. Hilfe › Konsole und KI-Assistenten.
 - **MCP-Schnittstelle:** `sesam-remote --mcp` macht Sesam zum MCP-Server für KI-Assistenten wie Claude: Verbindungen auflisten, in Sesam öffnen, Serverzustand lesen. Befehle nur auf Verbindungen mit dem neuen Schalter «KI darf Befehle ausführen» (ab Werk aus). Zugangsdaten gibt Sesam nie heraus.
 - **Links für schnelle Verbindungen:** `sesam://connect?proto=ssh&host=…`; aus einer Webseite oder Mail fragt Sesam vorher nach.

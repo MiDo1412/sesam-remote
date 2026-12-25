@@ -1961,5 +1961,16 @@
  "Signatur der Verwaltung stimmt nicht (falscher Schlüssel oder veränderte Antwort)": "Management signature does not match (wrong key or altered response)",
  "Verwaltung antwortet mit {}": "Management responds with {}",
  "Verwaltung nicht erreichbar: {}": "Management unreachable: {}",
- "Verwaltung: Token falsch oder fehlt (Richtlinie ManagerToken)": "Management: token wrong or missing (policy ManagerToken)"
+ "Verwaltung: Token falsch oder fehlt (Richtlinie ManagerToken)": "Management: token wrong or missing (policy ManagerToken)",
+ "Befehl «sesam» im Terminal einrichten …": "Set Up “sesam” Command in Terminal …",
+ "Befehl «sesam» einrichten?": "Set up the “sesam” command?",
+ "Danach startet «sesam» im Terminal Sesam, zum Beispiel «sesam Büro-PC» oder «sesam --help». Sesam legt dafür {} an.": "Afterwards, “sesam” in the terminal starts Sesam, for example “sesam Office-PC” or “sesam --help”. Sesam creates {} for this.",
+ "Befehl eingerichtet": "Command set up",
+ "Nicht eingerichtet": "Not set up",
+ "Der Befehl «sesam» ist schon eingerichtet.": "The “sesam” command is already set up.",
+ "Nicht eingerichtet: {}": "Not set up: {}",
+ "In einem neuen Terminal-Fenster startet «sesam» jetzt Sesam ({}).": "In a new Terminal window, “sesam” now starts Sesam ({}).",
+ "In einem neuen Terminal startet «sesam» jetzt Sesam ({}).": "In a new terminal, “sesam” now starts Sesam ({}).",
+ "Eingerichtet in {}. Der Ordner kommt bei der nächsten Anmeldung in PATH; bis dahin den vollen Pfad nehmen.": "Set up in {}. The folder joins PATH at your next sign-in; until then use the full path.",
+ "Nur auf dem Desktop": "Desktop only"
 }

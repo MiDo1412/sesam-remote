@@ -213,7 +213,9 @@ mod tests {
 
     fn ask(m: Value) -> Option<Value> {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        let dir = std::env::temp_dir().join(format!("sesam-mcp-{}", std::process::id()));
+        // eigener Ordner je Aufruf: die Tests laufen parallel
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let dir = std::env::temp_dir().join(format!("sesam-mcp-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         std::fs::create_dir_all(&dir).unwrap();
         let c = crate::library::Connection { id: "w1".into(), name: "Web".into(), address: "10.0.0.9".into(), ..Default::default() };
         crate::library::save(&dir.join("library.json"), &[c]).unwrap();

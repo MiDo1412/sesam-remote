@@ -10,11 +10,19 @@ Sesam lässt sich mit Parametern starten, zum Beispiel aus einer Dokumentations-
 | macOS | `/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote` |
 | Linux (.deb) | `sesam-remote` |
 
+**Kurz: `sesam`.** Unter Windows tippst du im Ausführen-Dialog (Win+R), in cmd oder PowerShell einfach `sesam`, ebenso unter Linux mit dem .deb-Paket. Das richtet die Installation selbst ein; ein Konsolenfenster, das schon vorher offen war, kennt den Befehl erst nach einem Neustart. Auf dem Mac und mit der AppImage richtest du ihn einmal unter *Einstellungen › Über › Befehl «sesam» im Terminal einrichten* ein. Die Konsole bleibt dabei frei: Sesam öffnet sein Fenster und gibt die Eingabe gleich zurück.
+
+```
+sesam
+sesam "Büro-PC"
+sesam --list
+```
+
 **Gespeicherte Verbindung** per Name oder ID:
 
 ```
-sesam-remote "Büro-PC"
-sesam-remote "Webserver" --view files
+sesam "Büro-PC"
+sesam "Webserver" --view files
 ```
 
 **Schnelle Verbindung** zu einer Adresse, ohne etwas in der Bibliothek zu speichern:

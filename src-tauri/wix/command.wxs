@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kurzbefehl «sesam» (docs/hilfe/konsole.md): App Paths für Win+R und den Explorer, Programmordner in PATH für
+     cmd und PowerShell (dort liegt sesam.cmd, tauri.windows.conf.json). Beides verschwindet mit der App. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="ShortCommand" Guid="3B8E6F1D-92A4-4C7B-A1E5-6D0F4B2C9A38" Win64="yes">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\sesam.exe" Type="string" Value="[INSTALLDIR]sesam-remote.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\sesam.exe" Name="Path" Type="string" Value="[INSTALLDIR]" />
+        <Environment Id="SesamPath" Name="PATH" Value="[INSTALLDIR]" Permanent="no" Part="last" Action="set" System="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

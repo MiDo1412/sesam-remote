@@ -338,6 +338,18 @@ async function renderLauncher() {
   const o = await invoke<LauncherOffer | null>("launcher_offer").catch(() => null);
   $("launcher-row").hidden = !o;
   $("launcher-add").onclick = () => void offerLauncher(true);
+  // macOS, AppImage: «sesam» im Terminal (Windows: MSI, .deb: Paket richten ihn selbst ein)
+  const target = await invoke<string | null>("shell_command_offer").catch(() => null);
+  $("command-row").hidden = !target;
+  $("command-add").onclick = async () => {
+    if (!(await ask("Befehl «sesam» einrichten?", `Danach startet «sesam» im Terminal Sesam, zum Beispiel «sesam Büro-PC» oder «sesam --help». Sesam legt dafür ${target} an.`, "Einrichten"))) return;
+    try {
+      await tell("Befehl eingerichtet", await invoke<string>("shell_command_install"));
+    } catch (e) {
+      await tell("Nicht eingerichtet", String(e));
+    }
+    void renderLauncher();
+  };
 }
 
 async function renderUpdate(s?: UpdateStatus) {

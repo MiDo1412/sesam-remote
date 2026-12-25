@@ -39,6 +39,7 @@ fn not_found(t: impl Into<String>) -> Error {
 pub const HELP: &str = "Sesam Remote – Aufruf über die Konsole
 
   sesam-remote [ZIEL] [OPTIONEN]
+  sesam [ZIEL] [OPTIONEN]        kurz, nach der Installation (Windows, .deb) bzw. Einstellungen › Über
 
 ZIEL
   NAME oder ID                   gespeicherte Verbindung öffnen
@@ -305,6 +306,107 @@ pub fn list_text(lib: &Lib, json: bool) -> String {
     items.iter().map(|c| format!("{:<w$}  {:<14}  {:<28}  {}\n", c.name, c.group, c.address, services(c).join(" "))).collect()
 }
 
+const DETACHED: &str = "SESAM_DETACHED";
+
+/// Kam dieser Prozess aus `detach`? Die Marke verschwindet gleich wieder, sonst erbten sie die Shells im
+/// lokalen Terminal und ein «sesam» dort hielte die Konsole fest.
+pub fn take_detached_mark() -> bool {
+    let set = std::env::var_os(DETACHED).is_some();
+    // SAFETY: läuft als Erstes in `run()`, bevor weitere Threads entstehen
+    unsafe { std::env::remove_var(DETACHED) };
+    set
+}
+
+/// Mit einer Konsole verbunden: Unix-Terminal bzw. Windows-Konsole des aufrufenden Programms (eine Batch-Datei wie
+/// sesam.cmd wartet sonst, bis Sesam beendet ist).
+fn from_console() -> bool {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::System::Console::{AttachConsole, FreeConsole, ATTACH_PARENT_PROCESS};
+        if AttachConsole(ATTACH_PARENT_PROCESS).is_ok() {
+            let _ = FreeConsole();
+            return true;
+        }
+        false
+    }
+    #[cfg(not(windows))]
+    {
+        use std::io::IsTerminal;
+        std::io::stderr().is_terminal()
+    }
+}
+
+/// Oberfläche losgelöst von der Konsole starten (gleiche Parameter); `true` = dieser Prozess kann enden.
+/// Nur im Release: `tauri dev` braucht den Prozess im Terminal.
+pub fn detach(args: &[String]) -> bool {
+    if cfg!(debug_assertions) || !from_console() {
+        return false;
+    }
+    // AppImage: die eingehängte Datei verschwindet mit diesem Prozess, darum die AppImage selbst starten
+    let Some(exe) = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok()) else { return false };
+    let mut c = std::process::Command::new(exe);
+    c.args(args).env(DETACHED, "1").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut c, 0); // Strg+C und Schliessen des Terminals treffen Sesam nicht
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0000_0008); // DETACHED_PROCESS
+    c.spawn().is_ok()
+}
+
+/// Kurzbefehl «sesam» für macOS und die Linux-AppImage (Windows: MSI, .deb: Paket). `(Ziel, Inhalt)`;
+/// `None`, wenn nicht nötig oder schon eingerichtet.
+pub fn command_offer() -> Option<(PathBuf, String)> {
+    if cfg!(windows) {
+        return None;
+    }
+    let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok())?;
+    if exe.starts_with("/usr/") {
+        return None; // .deb legt /usr/bin/sesam selbst an
+    }
+    let target = if cfg!(target_os = "macos") { PathBuf::from("/usr/local/bin/sesam") } else { dirs::home_dir()?.join(".local/bin/sesam") };
+    let body = command_script(&exe);
+    (std::fs::read_to_string(&target).ok().as_deref() != Some(body.as_str())).then_some((target, body))
+}
+
+/// Kleines Skript statt eines Links: Sesam findet so seinen echten Ort (portabler Betrieb, Mac-App).
+pub fn command_script(exe: &Path) -> String {
+    format!("#!/bin/sh\n# Sesam Remote: Kurzbefehl «sesam» (Einstellungen › Über)\nexec '{}' \"$@\"\n", exe.to_string_lossy().replace('\'', "'\\''"))
+}
+
+/// Schreibt den Kurzbefehl; macOS fragt dafür nach dem Administrator-Passwort (/usr/local/bin gehört root).
+pub fn command_install() -> Result<String, String> {
+    let (target, body) = command_offer().ok_or("Der Befehl «sesam» ist schon eingerichtet.")?;
+    #[cfg(target_os = "macos")]
+    {
+        let tmp = std::env::temp_dir().join(format!("sesam-befehl-{}", std::process::id()));
+        std::fs::write(&tmp, &body).map_err(|e| e.to_string())?;
+        let q = |p: &Path| format!("'{}'", p.to_string_lossy().replace('\'', "'\\''"));
+        let sh = format!("mkdir -p /usr/local/bin && install -m 755 {} {}", q(&tmp), q(&target));
+        let script = format!("do shell script \"{}\" with administrator privileges", sh.replace('\\', "\\\\").replace('"', "\\\""));
+        let out = std::process::Command::new("osascript").args(["-e", &script]).output().map_err(|e| e.to_string());
+        let _ = std::fs::remove_file(&tmp);
+        let out = out?;
+        if !out.status.success() {
+            return Err(format!("Nicht eingerichtet: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        }
+        return Ok(format!("In einem neuen Terminal-Fenster startet «sesam» jetzt Sesam ({}).", target.display()));
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = target.parent().ok_or("Kein Ordner")?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        std::fs::write(&target, body).map_err(|e| e.to_string())?;
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        let on_path = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d == dir));
+        Ok(if on_path {
+            format!("In einem neuen Terminal startet «sesam» jetzt Sesam ({}).", target.display())
+        } else {
+            format!("Eingerichtet in {}. Der Ordner kommt bei der nächsten Anmeldung in PATH; bis dahin den vollen Pfad nehmen.", target.display())
+        })
+    }
+}
+
 /// Windows-Release ist eine Fenster-App ohne eigene Konsole: Ausgabe in die Konsole, aus der Sesam gestartet wurde.
 pub fn attach_console() {
     #[cfg(windows)]
@@ -356,6 +458,12 @@ mod tests {
         assert_eq!(p(&["rdp://host:99999"]).unwrap_err().code, EXIT_USAGE);
         assert_eq!(p(&["rdp://"]).unwrap_err().code, EXIT_USAGE);
         assert_eq!(p(&["ssh://h", "--credential", "nix"]).unwrap_err().code, EXIT_NOT_FOUND);
+    }
+
+    #[test]
+    fn kurzbefehl_skript() {
+        assert_eq!(command_script(Path::new("/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote")), "#!/bin/sh\n# Sesam Remote: Kurzbefehl «sesam» (Einstellungen › Über)\nexec '/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote' \"$@\"\n");
+        assert!(command_script(Path::new("/home/a'b/x")).contains("exec '/home/a'\\''b/x'"));
     }
 
     #[test]

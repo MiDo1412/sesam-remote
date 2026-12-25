@@ -87,8 +87,17 @@ fn cli_link(args: &[String]) -> Option<cli::Cmd> {
 #[cfg(desktop)]
 fn cli_startup() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with("-psn_")).collect();
+    let detached = cli::take_detached_mark();
+    // Aus einer Konsole gestartet: die Oberfläche ohne Konsole neu starten, damit die Konsole frei bleibt
+    let gui = |l: Option<String>| {
+        if !detached && cli::detach(&args) {
+            return Some(0);
+        }
+        *CLI_START.lock().unwrap() = l;
+        None
+    };
     if args.is_empty() {
-        return None;
+        return gui(None);
     }
     let lib = || cli::library_file().map(|f| cli::Lib::load(&f)).unwrap_or_default();
     let out = |code: i32, text: &str| {
@@ -97,7 +106,7 @@ fn cli_startup() -> Option<i32> {
         Some(code)
     };
     match cli::parse(&args, &lib()) {
-        Ok(cli::Cmd::Start) => None,
+        Ok(cli::Cmd::Start) => gui(None),
         Ok(cli::Cmd::Help) => out(0, cli::HELP),
         Ok(cli::Cmd::Version) => out(0, &format!("Sesam Remote {}\n", env!("CARGO_PKG_VERSION"))),
         Ok(cli::Cmd::List { json }) => out(0, &cli::list_text(&lib(), json)),
@@ -107,10 +116,7 @@ fn cli_startup() -> Option<i32> {
             Ok(t) => out(0, &t),
             Err(e) => out(e.code, &e.text),
         },
-        Ok(cli::Cmd::Link(l)) => {
-            *CLI_START.lock().unwrap() = Some(l);
-            None
-        }
+        Ok(cli::Cmd::Link(l)) => gui(Some(l)),
         Err(e) => out(e.code, &e.text),
     }
 }
@@ -122,6 +128,22 @@ fn cli_start_link() -> Option<String> {
     return CLI_START.lock().unwrap().take();
     #[cfg(not(desktop))]
     None
+}
+
+/// Einstellungen › Über: Kurzbefehl «sesam» anbieten (macOS, AppImage) und einrichten.
+#[tauri::command]
+fn shell_command_offer() -> Option<String> {
+    #[cfg(desktop)]
+    return cli::command_offer().map(|(t, _)| t.display().to_string());
+    #[cfg(not(desktop))]
+    None
+}
+#[tauri::command]
+async fn shell_command_install() -> Result<String, String> {
+    #[cfg(desktop)]
+    return cli::command_install();
+    #[cfg(not(desktop))]
+    Err("Nur auf dem Desktop".into())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -364,6 +386,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             cli_start_link,
+            shell_command_offer,
+            shell_command_install,
             key_capture,
             relabel_menu,
             library_list,

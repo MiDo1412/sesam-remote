@@ -55,6 +55,12 @@
       "../docs/lizenzen/FluentSystemIcons-MIT.txt": "lizenzen/FluentSystemIcons-MIT.txt"
     },
     "publisher": "Sesam Remote",
+    "linux": {
+      "deb": {
+        "postInstallScript": "linux/deb-postinst.sh",
+        "postRemoveScript": "linux/deb-postrm.sh"
+      }
+    },
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper",
@@ -66,10 +72,12 @@
           "de-DE"
         ],
         "fragmentPaths": [
-          "wix/autoupdate.wxs"
+          "wix/autoupdate.wxs",
+          "wix/command.wxs"
         ],
         "componentRefs": [
-          "AutoUpdatePolicy"
+          "AutoUpdatePolicy",
+          "ShortCommand"
         ]
       }
     }
