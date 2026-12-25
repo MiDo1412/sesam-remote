@@ -1906,5 +1906,11 @@
  "Welcher Keeper-Eintrag? Danach kannst du ihn wie andere Zugangsdaten Verbindungen zuweisen.": "Which Keeper record? You can then assign it to connections like any other credentials.",
  "Zugangsdaten aus Keeper Secrets Manager: Benutzer, Passwort und Schlüssel bleiben in Keeper, Sesam holt sie bei jedem Verbinden. Dafür erzeugt die IT in Keeper ein Einmal-Token für dieses Gerät (Application mit freigegebenem Ordner).": "Credentials from Keeper Secrets Manager: user name, password and key stay in Keeper, and Sesam fetches them on every connect. Your IT creates a one-time token for this device in Keeper (an application with a shared folder).",
  "{} Einträge freigegeben.": "{} records shared.",
- "· aus Keeper": "· from Keeper"
+ "· aus Keeper": "· from Keeper",
+ "Filter durchsucht Unterordner": "Filter searches subfolders",
+ "Nur versteckte Dateien – Ansicht › «Versteckte Dateien zeigen»": "Only hidden files – View › “Show hidden files”",
+ "Versteckte Dateien zeigen": "Show hidden files",
+ "wird geladen": "downloading",
+ "wird hochgeladen": "uploading",
+ "Dieser Computer daneben zeigen": "Show This Computer Alongside"
 }

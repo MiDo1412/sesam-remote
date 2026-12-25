@@ -15,7 +15,7 @@ import { localNetworkText } from "./ubuntu";
 
 import { askPerms } from "./files/perms";
 import { editText } from "./files/editor";
-import { el, fileKind, formatDate, formatSize, permText, type Pane, type Side, type SortKey } from "./files/format";
+import { el, fileIcon, formatDate, formatSize, permText, type Pane, type Side, type SortKey } from "./files/format";
 
 export { formatSize };
 
@@ -189,14 +189,26 @@ const openPlaces = () =>
     filter.type = "search";
     filter.placeholder = "Filtern";
     filter.setAttribute("aria-label", `${title} filtern`);
-    const hidden = el("label", "pane-hidden");
+    // Ansichtsoptionen im Menü statt dauernd sichtbarer Kästchen (ruhigere Leiste); die Kästchen halten nur den Zustand.
     const hiddenBox = Object.assign(document.createElement("input"), { type: "checkbox" });
-    hidden.append(hiddenBox, document.createTextNode(" Versteckte Dateien"));
-    const deepLabel = el("label", "pane-hidden");
     const deepBox = Object.assign(document.createElement("input"), { type: "checkbox" });
-    deepLabel.append(deepBox, document.createTextNode(" Unterordner"));
-    deepLabel.title = "Filter durchsucht auch Unterordner (höchstens 5000 Einträge)";
-    tools.append(filter, deepLabel, hidden);
+    const viewBtn = el("button", "plain act act-view") as HTMLButtonElement;
+    viewBtn.type = "button";
+    viewBtn.innerHTML = ICON.eye;
+    viewBtn.title = "Ansicht";
+    viewBtn.setAttribute("aria-label", "Ansicht");
+    viewBtn.onclick = async () => {
+      const v = await openMenu(viewBtn, [
+        { value: "hidden", label: "Versteckte Dateien zeigen", checked: hiddenBox.checked },
+        { value: "deep", label: "Filter durchsucht Unterordner", checked: deepBox.checked },
+      ]);
+      const box = v === "hidden" ? hiddenBox : v === "deep" ? deepBox : null;
+      if (!box) return;
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event("change"));
+      viewBtn.classList.toggle("on", hiddenBox.checked || deepBox.checked);
+    };
+    tools.append(filter, viewBtn);
     const acts = el("span", "pane-acts");
     if (isMobile) {
       const selBtn = el("button", "plain pane-select", "Auswählen") as HTMLButtonElement;
@@ -499,7 +511,7 @@ const openPlaces = () =>
       return;
     }
     p.body.replaceChildren(...visible(p).map((e) => entryRow(p, e, e.name)));
-    if (!p.body.children.length) emptyRow(p, !p.listing!.entries.length ? "Leerer Ordner" : p.filter ? "Keine Treffer" : "Nur versteckte Dateien – «Versteckte Dateien» einschalten");
+    if (!p.body.children.length) emptyRow(p, !p.listing!.entries.length ? "Leerer Ordner" : p.filter ? "Keine Treffer" : "Nur versteckte Dateien – Ansicht › «Versteckte Dateien zeigen»");
   }
 
   function emptyRow(p: Pane, why: string) {
@@ -585,7 +597,7 @@ const openPlaces = () =>
     tr.classList.toggle("cursor", p.cursor === name);
     const td = el("td", "name");
     if (lead) td.append(lead);
-    td.append(el("span", `icon ${fileKind(e.name, e.dir)}`), el("span", "fname", e.name));
+    td.append(fileIcon(e.name, e.dir), el("span", "fname", e.name));
     const dirSize = e.dir ? dirSizes.get(join(p, name)) : undefined;
     tr.append(td, el("td", "size", e.dir ? (dirSize != null ? formatSize(dirSize) : "—") : formatSize(e.size)), el("td", "date", formatDate(e.modified)));
     const at = { ...e, name };
@@ -795,7 +807,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
           tr = el("tr", "ghost");
           tr.title = (left ? row.l : row.r) ? `${o.name}: auf dieser Seite ausgeblendet (Filter oder versteckte Datei)` : `${o.name}: nur auf der anderen Seite`;
           const name = el("td", "name");
-          name.append(twisty, el("span", `icon ${fileKind(o.name, o.dir)}`), el("span", "fname", o.name));
+          name.append(twisty, fileIcon(o.name, o.dir), el("span", "fname", o.name));
           tr.append(name, el("td", "size", "—"), el("td", "date", formatDate(o.modified)));
         }
         if (left) tr.append(statusCell(row));
@@ -901,6 +913,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
 
   function toggleCompare() {
     comparing = !comparing;
+    if (comparing && !isMobile) showLocal(true); // Vergleichen braucht beide Seiten
     if (!comparing) (expanded.clear(), subLists.clear());
     renderAll();
   }
@@ -1184,6 +1197,22 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     btns.append(pause, cancel);
     row.append(label, bar, state, btns);
     transferList.prepend(row);
+    // Ziel sichtbar: die Datei erscheint gleich dort, mit Fortschritt in der Zeile.
+    // shortcut: die Zeile geht verloren, wenn die Seite während der Übertragung neu gezeichnet wird; danach zeigt nur die Übertragungsliste den Stand.
+    const dest = upload ? panes.remote : panes.local;
+    let inline: HTMLProgressElement | null = null;
+    if (!then && dest.listing?.path === destDir && !dest.listing.entries.some((e) => e.name === name)) {
+      const tr = el("tr", "pending");
+      const td = el("td", "name");
+      inline = el("progress");
+      inline.max = 1;
+      inline.value = 0;
+      inline.setAttribute("aria-label", `Fortschritt ${name}`);
+      td.append(fileIcon(name, false), el("span", "fname", name), inline);
+      tr.append(td, el("td", "size", "…"), el("td", "date", upload ? "wird hochgeladen" : "wird geladen"));
+      dest.body.querySelector("td.empty")?.parentElement?.remove();
+      dest.body.prepend(tr);
+    }
     let tid: string | null = null;
     let [lastAt, lastDone, speed] = [0, 0, 0];
     const finish = (text: string, ok = false) => {
@@ -1213,6 +1242,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
         if (p.state === "running") {
           if (paused) return;
           bar.value = p.total ? p.done / p.total : 0;
+          if (inline) inline.value = bar.value;
           // Geschwindigkeit gleitend, Restzeit daraus
           const now = performance.now();
           if (lastAt) speed = speed * 0.7 + (((p.done - lastDone) / Math.max(1, now - lastAt)) * 1000) * 0.3;
@@ -1742,14 +1772,28 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
   };
   addEventListener("sesam:shell-cwd", onShellCwd);
 
+  // Zweiter Bereich auf Wunsch (Desktop): nur der Server, oder «Dieser Computer» daneben. Gemerkt für alle Dateifenster.
+  const LOCAL_KEY = "sesam.files.local";
+  const localBtn = toolButton(ICON.splitRight, `${localName} daneben zeigen`, () => showLocal(localBtn.getAttribute("aria-pressed") !== "true"), { secondary: true });
+  function showLocal(on: boolean) {
+    if (isMobile) return;
+    if (on) delete grid.dataset.show;
+    else grid.dataset.show = "remote";
+    localBtn.setAttribute("aria-pressed", String(on));
+    localBtn.classList.toggle("on", on);
+    localStorage.setItem(LOCAL_KEY, on ? "1" : "0");
+  }
+  localBtn.hidden = isMobile;
+  showLocal(localStorage.getItem(LOCAL_KEY) !== "0");
   const compareBtn = toolButton(ICON.compare, "Vergleichen", () => toggleCompare(), { text: true, shortcut: "linken und rechten Ordner", compact: isPhone });
   compareBtn.setAttribute("aria-pressed", "false");
   // Oben nur, was beide Seiten betrifft; Ordner, Datei, Umbenennen, Löschen, Neu laden stehen bei jeder Seite.
   ctx.toolbar.append(
-    toolButton(ICON.upload, "Hochladen", () => (isMobile && !panes.local.selected.size ? void pickAndUpload() : transfer(panes.local, [...panes.local.selected])), { text: true }),
+    toolButton(ICON.upload, "Hochladen", () => ((isMobile || grid.dataset.show === "remote") && !panes.local.selected.size ? void pickAndUpload() : transfer(panes.local, [...panes.local.selected])), { text: true }),
     toolButton(ICON.download, "Herunterladen", () => transfer(panes.remote, [...panes.remote.selected]), { text: true }),
     compareBtn,
     followBtn,
+    localBtn,
     toolSep(),
     toolButton(ICON.disconnect, "Trennen", () => ctx.closeSelf(), { text: true }),
   );
