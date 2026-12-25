@@ -32,7 +32,8 @@ JSON, UTF-8. Am einfachsten in Sesam einrichten und exportieren; die Datei enth�
   und Adresse; ändert sich eines davon, gilt die Verbindung dann als neu.
 - **Felder**: dieselben wie in der Bibliothek (`library.rs`, `Connection`, Namen in camelCase), z. B. `name`, `address`,
   `group`, `os`, `vncPort`, `sshPort`, `rdpPort`, `ftpPort`, `user`, `rdpUser`, `rdpDomain`, `rdpGateway`, `jumpHost`,
-  `forwards`, `defaultView`, `sharedClipboard`. **Dienste, die nicht genannt sind, sind aus** (keine Ports = keine
+  `forwards`, `defaultView`, `sharedClipboard`, `startupCommand` (Befehle nach dem Anmelden, eine Zeile je Befehl;
+  nur aus verteilten Dateien und der Sesam-Verwaltung, «Importieren» lässt sie weg). **Dienste, die nicht genannt sind, sind aus** (keine Ports = keine
   Dienste); ist nur `rdpPort` genannt, öffnet der Desktop per RDP.
 - **Nie in der Datei** (werden beim Einlesen ignoriert): Passwörter, Schlüssel, zugewiesene Zugangsdaten
   (`credentialId` …), zuletzt benutzt, eigenes Bild. Ein Export lässt dazu den lokalen Ordner (`sharedFolder`) weg.

@@ -81,6 +81,8 @@ export interface Connection {
   sshTunnel: boolean;
   /** "" = aus, "tmux" = Shell auf dem Server halten. */
   persistShell?: string;
+  /** Befehle, die Sesam nach dem Anmelden in die Shell tippt (eine Zeile je Befehl). */
+  startupCommand?: string;
   /** KI-Assistenten dürfen über MCP Befehle ausführen (ab Werk aus). */
   aiCommands?: boolean;
   /** Von der IT verteilt: Name der Quelle («firma.json»); leer = eigene Verbindung (src-tauri/src/managed.rs). */

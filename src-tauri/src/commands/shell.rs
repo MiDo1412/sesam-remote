@@ -309,3 +309,55 @@ pub(crate) async fn ai_explain(text: String, os: String, lang: String, model: St
     diag::add_secret(&key);
     crate::assist::explain(&key, &model, &text, &os, &lang).await
 }
+
+/// Container-Türen: Docker/Podman-Container auf dem Server dieser Shell.
+#[tauri::command]
+pub(crate) async fn shell_containers(shells: State<'_, ssh::Shells>, sid: String) -> Result<crate::containers::Listing, String> {
+    let h = shells.0.lock().await.get(&sid).ok_or("Shell geschlossen")?.handle();
+    crate::containers::list(&h).await
+}
+
+#[tauri::command]
+pub(crate) async fn shell_container_action(shells: State<'_, ssh::Shells>, sid: String, engine: String, sudo: bool, name: String, action: String) -> Result<(), String> {
+    let h = shells.0.lock().await.get(&sid).ok_or("Shell geschlossen")?.handle();
+    crate::containers::act(&h, &engine, sudo, &name, &action).await
+}
+
+/// Shell-Aufzeichnung (asciicast): fertige Zeilen anhängen; `false` = Grenze erreicht, nichts mehr geschrieben.
+#[tauri::command]
+pub(crate) async fn rec_append(path: State<'_, LibraryPath>, name: String, lines: String, days: u32) -> Result<bool, String> {
+    let dir = crate::record::dir(&path.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        // Beim ersten Schreiben einer Datei aufräumen (Kopfzeile kommt zuerst).
+        if lines.starts_with("{\"version\"") {
+            crate::record::prune(&dir, days.clamp(1, 3650) as u64);
+        }
+        crate::record::append(&dir, &name, &lines)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) fn rec_list(path: State<LibraryPath>) -> Vec<crate::record::Entry> {
+    crate::record::list(&crate::record::dir(&path.0))
+}
+
+#[tauri::command]
+pub(crate) async fn rec_read(path: State<'_, LibraryPath>, name: String) -> Result<String, String> {
+    let dir = crate::record::dir(&path.0);
+    tauri::async_runtime::spawn_blocking(move || crate::record::read(&dir, &name)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) fn rec_delete(path: State<LibraryPath>, name: String) -> Result<(), String> {
+    crate::record::delete(&crate::record::dir(&path.0), &name)
+}
+
+/// Ordner der Aufzeichnungen (zum Zeigen im Finder/Explorer).
+#[tauri::command]
+pub(crate) fn rec_dir(path: State<LibraryPath>) -> Result<String, String> {
+    let d = crate::record::dir(&path.0);
+    std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+    Ok(d.to_string_lossy().into_owned())
+}

@@ -41,6 +41,12 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("terminal.rightClickCopy", Kind::Bool, "sesam.terminal#rightClickCopy"),
     ("terminal.memory", Kind::Bool, "sesam.terminal#memory"),
     ("terminal.memoryDays", Kind::Choice(&["7", "30", "90", "365"]), "sesam.terminal#memoryDays"),
+    ("terminal.notify", Kind::Bool, "sesam.terminal#notify"),
+    ("terminal.highlight", Kind::Bool, "sesam.terminal#highlight"),
+    ("terminal.highlightRules", Kind::List, "sesam.terminal#highlightRules"),
+    ("terminal.snippets", Kind::List, "sesam.snippets"),
+    ("terminal.record", Kind::Bool, "sesam.terminal#record"),
+    ("terminal.recordDays", Kind::Choice(&["7", "30", "90", "365"]), "sesam.terminal#recordDays"),
     ("terminal.profiles", Kind::List, "sesam.terminalProfiles"),
     ("terminal.defaultProfile", Kind::Text, "sesam.terminalDefault"),
     ("terminal.profileThemes", Kind::Map, "sesam.terminalThemes"),
@@ -48,6 +54,7 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("terminal.memoryExclude", Kind::Ids, "sesam.terminal#memoryExclude"),
     ("ai.model", Kind::Text, "sesam.terminal#aiModel"),
     ("ai.url", Kind::Url, "sesam.terminal#aiUrl"),
+    ("security.lockMinutes", Kind::Choice(&["0", "5", "10", "15", "30", "60"]), "sesam.app#lockMinutes"),
     ("updates.auto", Kind::Bool, "app:updates"),
 ];
 
@@ -190,6 +197,10 @@ mod tests {
         assert!(check("terminal.memoryExclude", &serde_json::json!([1])).is_err());
         assert!(check("terminal.profileThemes", &serde_json::json!({"pwsh": "powershell"})).is_ok());
         assert!(check("terminal.profileThemes", &serde_json::json!({"pwsh": 1})).is_err());
+        assert!(check("terminal.snippets", &serde_json::json!([{"name": "Logs", "text": "journalctl -f"}])).is_ok());
+        assert!(check("terminal.snippets", &serde_json::json!(["nur Text"])).is_err());
+        assert_eq!(check("security.lockMinutes", &serde_json::json!(15)).unwrap(), "15");
+        assert!(check("security.lockMinutes", &serde_json::json!(7)).is_err());
     }
 
     /// Jeder Speicherort ist eindeutig (sonst überschreiben sich zwei Einstellungen).

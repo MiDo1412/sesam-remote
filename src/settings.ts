@@ -16,6 +16,8 @@ import { initFieldHelp } from "./fieldhelp";
 import { enhanceSelect } from "./menu";
 import { renderCredList } from "./creds";
 import { renderProfiles } from "./termprofiles";
+import { initShellExtras } from "./shellsettings";
+import { api } from "./api";
 import { renderGroupSettings } from "./groups";
 import { hasTabs } from "./tabs";
 import { lockSettings } from "./policy";
@@ -29,7 +31,7 @@ export type SystemKeys = "remote" | "fullscreen" | "local";
 /** Womit Dateien aus dem Dateifenster bearbeitet werden: Sesams Editor, Standardprogramm oder ein gewähltes Programm. */
 export type FileEditor = "sesam" | "system" | "custom";
 
-export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean; confirmDisconnect: boolean; editor: FileEditor; editorPath: string } {
+export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean; confirmDisconnect: boolean; editor: FileEditor; editorPath: string; lockMinutes?: number } {
   const base = { appearance: "auto" as Appearance, systemKeys: "remote" as SystemKeys, onlineProbe: true, confirmDisconnect: false, editor: "sesam" as FileEditor, editorPath: "" };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
@@ -242,6 +244,7 @@ export async function openSettings(tab = "general") {
   $("settings-memory-clear").onclick = async () => {
     if (await ask("Gedächtnis löschen?", "Alle gemerkten Shell-Ausgaben auf diesem Gerät werden gelöscht.", "Löschen", "Abbrechen")) await invoke("memory_clear").catch((e) => tell("Nicht gelöscht", String(e)));
   };
+  initShellExtras(await api.groupsList().then((g) => g.map((x) => x.name)).catch(() => []));
   const aiKey = $<HTMLInputElement>("settings-ai-key");
   const aiModel = $<HTMLInputElement>("settings-ai-model");
   const aiState = $("settings-ai-state");

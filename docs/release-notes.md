@@ -18,6 +18,20 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ## In Arbeit
 
+### Neu
+
+- **Beim Verbinden ausführen:** Je Verbindung Befehle, die Sesam nach dem Anmelden in jede neue Shell tippt, etwa `cd /var/www`. Auch in der Sesam-Verwaltung; aus Importen übernimmt Sesam sie nie.
+- **Wecker:** Ein langer Befehl in einem Tab im Hintergrund ist fertig, die Shell klingelt oder ein gesuchter Text erscheint: Sesam markiert den Tab und meldet sich im Dock bzw. in der Taskleiste.
+- **Leuchtstift:** Fehler rot, Warnungen gelb, Erfolg grün hinterlegt, in den Farben des Schemas; eigene Regeln möglich.
+- **Container:** Docker- und Podman-Container des Servers aus der Shell öffnen, ihr Protokoll verfolgen, starten, stoppen, neu starten.
+- **Textbausteine für alle Verbindungen:** mit Namen, für eine Gruppe oder ein System, mit Platzhaltern wie `{{Dienst}}`; die IT kann sie vorgeben.
+- **Shell-Aufzeichnung:** SSH-Shells mit Zeit im Format asciicast aufzeichnen und in Sesam abspielen (bis 8×, Pausen gekürzt).
+- **Sesam sperren:** nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.
+
+### Betrieb
+
+- Neue Schlüssel für `settings.json` und die Sesam-Verwaltung: `terminal.notify`, `terminal.highlight`, `terminal.highlightRules`, `terminal.snippets`, `terminal.record`, `terminal.recordDays`, `security.lockMinutes`; neues Verbindungsfeld `startupCommand` (docs/einstellungen.md, docs/verteilen.md).
+
 ## 26.12.2 — 2026-12-25
 
 ### Neu

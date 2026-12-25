@@ -246,6 +246,14 @@ export interface TermSettings {
   aiModel?: string;
   /** OpenAI-kompatibles lokales Modell (Ollama, LM Studio); leer = Claude. */
   aiUrl?: string;
+  /** Wecker: Shell im Hintergrund meldet Klingel und lange Befehle, die fertig sind (fehlt = ein). */
+  notify?: boolean;
+  /** Leuchtstift: Fehler, Warnungen, Erfolg farbig hinterlegen (fehlt = ein); eigene Regeln statt der eingebauten. */
+  highlight?: boolean;
+  highlightRules?: { pattern: string; color: string }[];
+  /** Shell-Aufzeichnung (asciicast) für jede SSH-Shell; Aufbewahrung in Tagen. */
+  record?: boolean;
+  recordDays?: number;
 }
 
 const KEY = "sesam.terminal";

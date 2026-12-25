@@ -49,7 +49,32 @@ Bricht eine RDP-Verbindung ab, etwa durch WLAN-Wechsel oder Ruhezustand, verbind
 In jeder Shell unter **…**:
 
 - **Textbausteine:** häufige Befehle je Verbindung speichern und mit einem Klick einfügen. Endet ein Baustein mit `\n`, wird er gleich ausgeführt. Keine Passwörter speichern, die Bausteine liegen unverschlüsselt.
+- **Textbausteine für alle Verbindungen:** unter *Einstellungen › Shell*, mit Namen, auf Wunsch nur für eine Gruppe oder ein System. Jede Zeile wird ausgeführt. `{{Name}}` fragt beim Einfügen nach einem Wert (`journalctl -u {{Dienst}} -f`), `{{host}}`, `{{user}}` und `{{name}}` setzt Sesam selbst ein. Die IT kann Bausteine über die Konfigurationsdatei oder die Sesam-Verwaltung vorgeben (`terminal.snippets`).
 - **An alle Shells senden:** Was du tippst, geht zusätzlich an alle anderen offenen Shells, etwa um dasselbe Update auf mehreren Servern zu starten. Nochmals wählen schaltet es aus.
+
+## Beim Verbinden ausführen
+
+Im Blatt der Verbindung unter *Shell und Dateien*: Zeilen, die Sesam nach dem Anmelden in jede neue SSH-Shell tippt, zum Beispiel `cd /var/www` oder `sudo -i`. Bei einer gehaltenen Shell (tmux) nur beim ersten Verbinden des Tabs, damit nichts in eine laufende Sitzung geht. Aus einer importierten Datei übernimmt Sesam diese Zeilen nie; von der IT verteilte Verbindungen dürfen sie mitbringen.
+
+## Wecker
+
+Läuft ein Befehl länger als 15 Sekunden und du bist in einem anderen Tab oder Programm, markiert Sesam den Tab und meldet sich im Dock (macOS) bzw. in der Taskleiste (Windows, Linux), sobald die Eingabeaufforderung zurück ist. Ebenso beim Klingelzeichen der Shell. Der Knopf **Wecker** in der Shell meldet gezielt, wenn der laufende Befehl fertig ist oder ein bestimmter Text erscheint (etwa «Build succeeded» oder «ERROR»). Ausschalten unter *Einstellungen › Shell*.
+
+## Leuchtstift
+
+Fehler (rot), Warnungen (gelb) und Erfolgsmeldungen (grün) hinterlegt Sesam in neuen Zeilen der Shell, in den Farben des Farbschemas; Deutsch und Englisch. Eigene Regeln (regulärer Ausdruck und Farbe) unter *Einstellungen › Shell › Regeln*. In Vollbild-Programmen wie vim, less oder htop bleibt alles, wie es ist.
+
+## Container
+
+Läuft auf dem Server Docker oder Podman, listet der Knopf **Container** in der Shell alle Container, laufende zuerst. Pro Container: **Shell im Container** (neuer Tab mit bash, sonst sh), **Protokoll verfolgen**, **Neu starten**, **Stoppen** bzw. **Starten**. Ist der Benutzer nicht in der Gruppe `docker`, nimmt Sesam `sudo`, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.
+
+## Aufzeichnung
+
+Unter *Einstellungen › Shell › Aufzeichnung* zeichnet Sesam jede SSH-Shell mit Zeit auf, im offenen Format asciicast v2 (wie asciinema). **Ansehen …** listet die Aufzeichnungen; der Abspieler kürzt lange Pausen, spielt schneller (bis 8×) und springt mit dem Regler. Die Dateien liegen unverschlüsselt im Ordner `recordings` neben der Bibliothek und werden nach der eingestellten Zeit gelöscht; eine Datei wird höchstens 200 MB gross. Passwörter, die der Server beim Tippen nicht anzeigt, stehen nicht darin. Befehlspalette: «Aufzeichnungen der Shell …».
+
+## Sesam sperren
+
+Unter *Einstellungen › Sicherheit › Sesam sperren nach* deckt Sesam nach 5 bis 60 Minuten ohne Bedienung alle Fenster zu; Sitzungen laufen darunter weiter. Entsperren mit Touch ID, Face ID oder dem Gerätepasswort (Mac, iPad, iPhone) bzw. Windows Hello. Unter Linux und auf Windows ohne Hello ist die Sperre ein Sichtschutz ohne Prüfung. Sofort sperren: Befehlspalette › «Sesam sperren».
 
 ## Verbindungsqualität
 

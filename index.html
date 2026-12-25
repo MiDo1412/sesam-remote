@@ -230,6 +230,9 @@
           </div>
         </fieldset>
         <label class="option span"><span><b>Shell auf dem Server halten (tmux)</b><small>Die Shell läuft in einer tmux-Sitzung weiter, wenn die Verbindung abbricht (Ruhezustand, Netzwechsel); beim Neuverbinden hängt Sesam sie wieder an, laufende Befehle laufen weiter. Braucht tmux auf dem Server, Sesam installiert nichts.</small></span><input type="checkbox" name="persistShell" /></label>
+        <label class="span" data-tip="Sesam tippt diese Zeilen nach dem Anmelden in jede neue Shell, eine Zeile je Befehl. Nicht beim Wiederanhängen einer gehaltenen Shell. Keine Passwörter hineinschreiben.">Beim Verbinden ausführen
+          <textarea name="startupCommand" rows="2" class="mono" spellcheck="false" placeholder="cd /var/www&#10;sudo -i"></textarea>
+        </label>
         <label class="option span"><span><b>KI darf Befehle ausführen</b><small>Ein KI-Assistent, der Sesam über die MCP-Schnittstelle nutzt, darf auf dieser Verbindung Befehle per SSH ausführen, mit deinen Zugangsdaten. Nur für Server einschalten, bei denen du das willst; dein KI-Programm fragt zusätzlich vor jedem Befehl.</small></span><input type="checkbox" name="aiCommands" /></label>
         <fieldset class="span svc">
           <legend>Dateien über FTP <small>FTPS, FTP</small> <button type="button" class="help-btn" tabindex="-1" data-help="ftp" aria-label="Hilfe zu FTP">?</button></legend>
@@ -450,6 +453,21 @@
             <label class="set-row" id="settings-memory-days-row"><span class="set-label">Aufbewahren</span><span class="set-ctl"><select id="settings-memory-days" aria-label="Aufbewahren"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></span></label>
             <div class="set-row"><span class="set-label">Gemerktes löschen</span><button type="button" id="settings-memory-clear" class="danger">Löschen …</button></div>
           </div>
+          <h3 class="set-head">Wecker und Leuchtstift</h3>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Läuft ein Befehl länger als 15 Sekunden und du bist in einem anderen Tab oder Programm, markiert Sesam den Tab und meldet sich im Dock bzw. in der Taskleiste, sobald er fertig ist. Auch beim Klingelzeichen. Gezielt: Knopf «Wecker» in der Shell.">Melden, wenn eine Shell fertig ist</span><input class="switch" type="checkbox" id="settings-notify" /></label>
+            <label class="set-row"><span class="set-label" data-tip="Fehler rot, Warnungen gelb, Erfolg grün hinterlegt, in den Farben des Schemas. Nicht in Vollbild-Programmen wie vim oder htop.">Fehler und Warnungen hervorheben</span><input class="switch" type="checkbox" id="settings-highlight" /></label>
+            <div class="set-row" id="settings-hl-row"><span class="set-label">Regeln<small class="set-sub" id="settings-hl-state"></small></span><button type="button" id="settings-hl-edit">Bearbeiten …</button></div>
+          </div>
+          <h3 class="set-head"><span data-tip="Erscheinen in jeder Shell unter «Textbausteine». {{Name}} fragt beim Einfügen nach einem Wert, {{host}} und {{user}} setzt Sesam selbst ein. Deine IT kann sie vorgeben.">Textbausteine für alle Verbindungen</span></h3>
+          <div id="settings-snippets" class="certs"></div>
+          <div class="pane-actions"><button type="button" id="snippet-new">Neuer Baustein …</button></div>
+          <h3 class="set-head">Aufzeichnung</h3>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Jede SSH-Shell als Datei im Format asciicast (wie asciinema), mit Zeit. Zum Nachvollziehen und Dokumentieren. Unverschlüsselt auf diesem Gerät; Passwörter, die der Server nicht anzeigt, stehen nicht darin.">SSH-Shells aufzeichnen</span><input class="switch" type="checkbox" id="settings-record" /></label>
+            <label class="set-row" id="settings-record-days-row"><span class="set-label">Aufbewahren</span><span class="set-ctl"><select id="settings-record-days" aria-label="Aufzeichnungen aufbewahren"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></span></label>
+            <div class="set-row"><span class="set-label">Aufzeichnungen<small class="set-sub" id="settings-record-state"></small></span><button type="button" id="settings-record-open">Ansehen …</button></div>
+          </div>
           <h3 class="set-head"><span data-tip="Rechtsklick auf markierte Zeilen › «Erklären». Sesam schickt nur den markierten Text, nur auf Klick.">Fehler erklären</span></h3>
           <div class="set-group">
             <div class="set-row"><span class="set-label">Modell</span>
@@ -492,6 +510,9 @@
         </section>
         <section class="settings-pane" id="settings-security" hidden>
           <h2>Sicherheit</h2>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Ohne Bedienung deckt Sesam nach dieser Zeit alle Fenster zu; offene Sitzungen laufen weiter. Entsperren mit Touch ID, Face ID oder Windows Hello. Unter Linux und ohne Windows Hello ist es ein Sichtschutz ohne Prüfung.">Sesam sperren nach<small class="set-sub" id="settings-lock-sub"></small></span><span class="set-ctl"><select id="settings-lock" aria-label="Sesam sperren nach"><option value="0">Nie</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">1 Stunde</option></select></span></label>
+          </div>
           <h3 class="set-head">Gemerkte Zertifikate <small>RDP, VNC über TLS, FTPS</small></h3>
           <div id="settings-certs" class="certs"></div>
           <h3 class="set-head">SSH-Server</h3>

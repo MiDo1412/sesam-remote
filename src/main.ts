@@ -36,6 +36,8 @@ import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { enhanceSelect } from "./menu";
 import { initPolicy } from "./policy";
 import { loadCustomThemes } from "./termthemes";
+import { initAppLock, lockNow } from "./applock";
+import { openRecordings } from "./player";
 
 // Native Auswahllisten durch eigene Menüs ersetzen (einmal beim Start).
 function thumbEl(c: Connection, kind: string) {
@@ -1207,6 +1209,7 @@ const blank = (): Connection => ({
   skipCertCheck: false,
   sshTunnel: false,
   persistShell: "",
+  startupCommand: "",
   aiCommands: false,
   rdpNoNtlm: false,
   rdpLoginScreen: false,
@@ -1322,6 +1325,7 @@ function edit(c: Connection | null, asNew = false) {
   f.skipCertCheck.checked = editing.skipCertCheck;
   f.sshTunnel.checked = !!editing.sshTunnel;
   f.persistShell.checked = editing.persistShell === "tmux";
+  f.startupCommand.value = editing.startupCommand ?? "";
   f.aiCommands.checked = !!editing.aiCommands;
   (form.elements.namedItem("os") as HTMLSelectElement).value = editing.os ?? "";
   fillCreds(editing.credentialId ?? null);
@@ -1563,6 +1567,7 @@ form.onsubmit = async (ev) => {
     skipCertCheck: fd.get("skipCertCheck") !== null,
     sshTunnel: fd.get("sshTunnel") !== null,
     persistShell: fd.get("persistShell") !== null ? "tmux" : "",
+    startupCommand: s("startupCommand").replace(/\r/g, "").trim(),
     aiCommands: fd.get("aiCommands") !== null,
     os: s("os") as Connection["os"],
     credentialId: s("credentialId") || null,
@@ -1717,6 +1722,7 @@ if (isMobile) {
 }
 applyAppearance();
 // Einstellungen der IT (policy.ts): beim Start vor allem anderen, spätere Änderungen ohne Neuladen.
+initAppLock();
 void initPolicy(() => (loadCustomThemes(), applyAppearance(), dispatchEvent(new CustomEvent("sesam:terminal-settings"))));
 $("open-settings").onclick = () => openSettings();
 // Befehle aus dem App-Menü und Tastenkürzel
@@ -1739,6 +1745,9 @@ const palette = initPalette(() => [
   { label: "Vorheriger Tab", keywords: "sitzung wechseln", run: () => runTool("Vorheriger Tab") },
   { label: "Nächster Tab", keywords: "sitzung wechseln", run: () => runTool("Nächster Tab") },
   ...workspaces.map((w) => ({ label: `Arbeitsbereich: ${w.name}`, hint: `${w.tabs.length} Tabs`, keywords: "workspace anordnung öffnen", run: () => void runWorkspace(w) })),
+  { label: "Sesam sperren", keywords: "sperre lock bildschirm weg pause schützen", run: () => lockNow() },
+  { label: "Aufzeichnungen der Shell …", keywords: "aufnahme asciinema cast abspielen protokoll nachvollziehen", run: () => void openRecordings() },
+  { label: "Textbausteine für alle Verbindungen …", keywords: "snippets befehle vorlagen team", run: () => void openSettings("shell") },
   { label: "Shell-Gedächtnis durchsuchen …", keywords: "verlauf ausgabe befehl suchen history erinnern", run: () => openRecall() },
   { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
   { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },

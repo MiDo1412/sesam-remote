@@ -356,6 +356,14 @@ const SETTINGS = [
     { key: "terminal.rightClickCopy", label: "Rechtsklick kopiert die Markierung", type: "bool" },
     { key: "terminal.memory", label: "Shell-Ausgaben merken (verschlüsselt auf dem Gerät)", type: "bool" },
     { key: "terminal.memoryDays", label: "Gedächtnis aufbewahren", options: [["7", "7 Tage"], ["30", "30 Tage"], ["90", "90 Tage"], ["365", "1 Jahr"]] },
+    { key: "terminal.notify", label: "Melden, wenn eine Shell fertig ist", type: "bool", hint: "Lange Befehle und Klingel im Hintergrund: Tab markiert, Dock/Taskleiste meldet sich" },
+    { key: "terminal.highlight", label: "Fehler und Warnungen hervorheben", type: "bool" },
+    { key: "terminal.highlightRules", label: "Regeln für den Leuchtstift", type: "list", unit: ["Regel", "Regeln"], hint: "Leer lassen = eingebaute Regeln (Fehler rot, Warnungen gelb, Erfolg grün)",
+      fields: [{ k: "pattern", label: "Ausdruck (regulär)", mono: true, required: true, placeholder: "\\b(error|fehler)\\b" }, { k: "color", label: "Farbe", options: [["red", "Rot"], ["yellow", "Gelb"], ["green", "Grün"], ["blue", "Blau"], ["magenta", "Violett"], ["cyan", "Türkis"]] }] },
+    { key: "terminal.snippets", label: "Textbausteine für alle Verbindungen", type: "list", unit: ["Baustein", "Bausteine"], hint: "In jeder Shell unter «Textbausteine»; {{Name}} fragt nach einem Wert",
+      fields: [{ k: "name", label: "Name", required: true, placeholder: "Webserver neu laden" }, { k: "text", label: "Text oder Befehle", area: true, mono: true, required: true, placeholder: "sudo systemctl reload nginx" }, { k: "group", label: "Nur für Gruppe", placeholder: "leer = alle" }, { k: "os", label: "Nur für System", options: [["", "Alle Systeme"], ["linux", "Linux"], ["ubuntu", "Ubuntu"], ["raspberry", "Raspberry Pi"], ["macos", "macOS"], ["windows", "Windows"]] }] },
+    { key: "terminal.record", label: "SSH-Shells aufzeichnen (asciicast)", type: "bool", hint: "Dateien bleiben auf dem Gerät, unverschlüsselt" },
+    { key: "terminal.recordDays", label: "Aufzeichnungen aufbewahren", options: [["30", "30 Tage"], ["7", "7 Tage"], ["90", "90 Tage"], ["365", "1 Jahr"]] },
     { key: "terminal.defaultProfile", label: "Standard-Terminal", type: "text", placeholder: "Profil-ID, z. B. powershell" },
     { key: "terminal.profiles", label: "Eigene Terminal-Profile", type: "json", hint: "Liste wie in Sesam (Einstellungen › Terminal)", example: '[{"id":"pwsh","name":"PowerShell 7","command":"pwsh.exe"}]' },
     { key: "terminal.profileThemes", label: "Design je Terminal-Profil", type: "json", shape: "map", hint: "Profil-ID → Design-ID", example: '{"pwsh":"powershell","wsl-Ubuntu":"ubuntu"}' },
@@ -365,6 +373,9 @@ const SETTINGS = [
   { group: "Fehler erklären", items: [
     { key: "ai.model", label: "Modell", type: "text", placeholder: "leer = Standard" },
     { key: "ai.url", label: "Lokales Modell (Adresse)", type: "text", placeholder: "http://localhost:11434" },
+  ] },
+  { group: "Sicherheit", items: [
+    { key: "security.lockMinutes", label: "Sesam sperren nach", options: [["0", "Nie"], ["5", "5 Minuten"], ["10", "10 Minuten"], ["15", "15 Minuten"], ["30", "30 Minuten"], ["60", "1 Stunde"]], hint: "Entsperren mit Touch ID, Face ID oder Windows Hello; Linux: Sichtschutz" },
   ] },
   { group: "Updates", items: [
     { key: "updates.auto", label: "Updates automatisch installieren", type: "bool", hint: "Die Windows-Richtlinie AutoUpdate geht vor" },
@@ -762,6 +773,7 @@ function editConnection(i) {
         <div class="grid2"><label class="field">RD-Gateway<input name="rdpGateway" class="mono" value="${esc(c.rdpGateway || "")}" placeholder="gateway.firma.ch" /></label>
           <label class="field">Domäne (RDP)<input name="rdpDomain" value="${esc(c.rdpDomain || "")}" placeholder="FIRMA" /></label></div>
         <div class="grid2">${tri("sharedClipboard", "Gemeinsame Zwischenablage")}${tri("playAudio", "Ton übertragen")}</div>
+        <label class="field">Beim Verbinden ausführen (Shell)<textarea name="startupCommand" rows="2" class="mono" spellcheck="false" placeholder="cd /srv/app&#10;sudo -i">${esc(c.startupCommand || "")}</textarea><small>Sesam tippt die Zeilen nach dem Anmelden in jede neue SSH-Shell. Keine Passwörter.</small></label>
         <label class="field">ID<input name="id" class="mono" value="${esc(c.id || "")}" placeholder="wird aus dem Namen gebildet" /><small>Bleibt gleich, damit Sesam die Verbindung wiedererkennt.</small></label>
       </div></details>
       <p class="error" id="cf-err"></p>
@@ -785,7 +797,7 @@ function editConnection(i) {
     e.preventDefault();
     const out = { ...c };
     const str = (k) => { const v = f[k].value.trim(); if (v) out[k] = v; else delete out[k]; };
-    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain"].forEach(str);
+    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain", "startupCommand"].forEach(str);
     for (const [k] of svc) {
       const p = Number(f[k + "Port"].value);
       if (f[k + "On"].checked) {
@@ -825,6 +837,7 @@ function tabSettings(el) {
     if (s.type === "bool") return `<select data-key="${s.key}" data-bool="1"><option value="true" ${v !== false ? "selected" : ""}>Ein</option><option value="false" ${v === false ? "selected" : ""}>Aus</option></select>`;
     if (s.type === "number") return `<input type="number" data-key="${s.key}" min="${s.min}" max="${s.max}" value="${esc(v ?? 13)}" />`;
     if (s.type === "json") return `<button type="button" class="btn" data-json="${s.key}" style="width:100%">${icon("code")}${v && typeof v === "object" ? showValue(s.key, v) : "Bearbeiten …"}</button>`;
+    if (s.type === "list") return `<button type="button" class="btn" data-json="${s.key}" style="width:100%">${icon("edit")}${Array.isArray(v) && v.length ? plural(v.length, ...s.unit) : "Bearbeiten …"}</button>`;
     return `<input data-key="${s.key}" value="${esc(v ?? "")}" placeholder="${esc(s.placeholder || "")}" ${s.list ? `list="dl-${s.key}"` : ""} />${s.list ? `<datalist id="dl-${s.key}">${s.list.map((x) => `<option value="${x}">`).join("")}</datalist>` : ""}`;
   };
   el.innerHTML = `<p class="muted" style="margin:0 0 14px">Jede Einstellung aus Sesam lässt sich hier vorgeben. <b>Vorgabe</b>: gilt, bis die Person etwas anderes wählt. <b>Fest</b>: in Sesam gesperrt. Sesam prüft jeden Wert und meldet Ungültiges unter «Geräte».</p>
@@ -862,12 +875,52 @@ function tabSettings(el) {
       return;
     }
     const j = e.target.closest("[data-json]");
-    if (j) editSettingJson(j.dataset.json, valueOf(j.dataset.json), (v) => { const mode = modeOf(j.dataset.json) || "default"; c[mode === "fixed" ? "settings" : "defaults"] ??= {}; c[mode === "fixed" ? "settings" : "defaults"][j.dataset.json] = v; markDirty(); renderEditor(); });
+    if (j) (SETTING[j.dataset.json].type === "list" ? editSettingList : editSettingJson)(j.dataset.json, valueOf(j.dataset.json), (v) => { const mode = modeOf(j.dataset.json) || "default"; c[mode === "fixed" ? "settings" : "defaults"] ??= {}; c[mode === "fixed" ? "settings" : "defaults"][j.dataset.json] = v; markDirty(); renderEditor(); });
   };
   el.onchange = (e) => {
     const k = e.target.dataset?.key;
     if (k && modeOf(k)) put(k, modeOf(k));
   };
+}
+
+/** Liste von Einträgen (Textbausteine, Leuchtstift-Regeln) als Zeilen mit Feldern statt JSON. */
+function editSettingList(key, value, done) {
+  const s = SETTING[key];
+  let rows = structuredClone(Array.isArray(value) ? value : []);
+  const dlg = document.createElement("dialog");
+  dlg.style.width = "min(860px, calc(100vw - 32px))";
+  document.body.append(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  const field = (f, r, i) => {
+    const v = r[f.k] ?? "";
+    const attrs = `data-i="${i}" data-k="${f.k}" aria-label="${esc(f.label)}" ${f.mono ? 'class="mono"' : ""} placeholder="${esc(f.placeholder || "")}"`;
+    const ctl = f.options ? `<select ${attrs}>${f.options.map(([o, l]) => `<option value="${o}" ${String(v) === o ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`
+      : f.area ? `<textarea ${attrs} rows="2" spellcheck="false">${esc(v)}</textarea>` : `<input ${attrs} value="${esc(v)}" spellcheck="false" />`;
+    return `<label class="field" style="${f.area ? "grid-column:1/-1" : ""}">${esc(f.label)}${ctl}</label>`;
+  };
+  const draw = () => {
+    dlg.innerHTML = `<div class="sheet-head"><h2>${esc(s.label)}</h2></div><div class="sheet-body">${s.hint ? `<p class="muted small" style="margin:0">${esc(s.hint)}.</p>` : ""}
+      ${rows.map((r, i) => `<div class="card" style="display:grid;grid-template-columns:repeat(${Math.min(s.fields.filter((f) => !f.area).length, 3)},1fr) auto;gap:10px;align-items:end;padding:12px">${s.fields.map((f) => field(f, r, i)).join("")}<button type="button" class="btn" value="rm" data-i="${i}" aria-label="Entfernen">${icon("trash")}</button></div>`).join("") || '<p class="muted">Noch keine Einträge.</p>'}
+      <div><button type="button" class="btn" value="add">${icon("add")}${esc(s.unit[0])} hinzufügen</button></div><p class="error"></p></div>
+      <div class="sheet-foot"><button class="btn" value="cancel">Abbrechen</button><button class="btn primary" value="ok">Übernehmen</button></div>`;
+  };
+  dlg.oninput = (e) => { const t = e.target; if (t.dataset.k) rows[Number(t.dataset.i)][t.dataset.k] = t.value; };
+  dlg.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.value === "cancel") return dlg.close();
+    if (b.value === "add") return (rows.push(Object.fromEntries(s.fields.map((f) => [f.k, f.options ? f.options[0][0] : ""]))), draw());
+    if (b.value === "rm") return (rows.splice(Number(b.dataset.i), 1), draw());
+    if (b.value !== "ok") return;
+    const out = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v)));
+    const bad = out.findIndex((r) => s.fields.some((f) => f.required && !r[f.k]));
+    if (bad >= 0) return ($(".error", dlg).textContent = `Eintrag ${bad + 1}: ${s.fields.filter((f) => f.required).map((f) => f.label).join(" und ")} ausfüllen.`);
+    if (key === "terminal.highlightRules") for (const r of out) try { new RegExp(r.pattern); } catch { return ($(".error", dlg).textContent = `«${r.pattern}» ist kein gültiger Ausdruck.`); }
+    done(out);
+    dlg.close();
+  };
+  draw();
+  dlg.showModal();
 }
 
 function editSettingJson(key, value, done) {

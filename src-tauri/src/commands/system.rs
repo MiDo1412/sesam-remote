@@ -493,3 +493,23 @@ pub(crate) fn local_temp(app: AppHandle, sub: String) -> Result<String, String> 
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     Ok(d.to_string_lossy().into_owned())
 }
+
+/// App-Sperre nach Inaktivität (Einstellung `security.lockMinutes`): mit Touch ID/Face ID bzw. Windows Hello entsperren.
+/// `true` = bestätigt, `false` = dieses System kann nicht bestätigen (Linux, Windows ohne Hello): dann ist die Sperre
+/// nur ein Sichtschutz, und die Oberfläche sagt das.
+#[tauri::command]
+pub(crate) async fn app_unlock(window: tauri::WebviewWindow) -> Result<bool, String> {
+    let _ = &window;
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    {
+        tauri::async_runtime::spawn_blocking(|| auth::authenticate("Sesam entsperren")).await.map_err(|e| e.to_string())??;
+        return Ok(true);
+    }
+    #[cfg(windows)]
+    {
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+        return tauri::async_runtime::spawn_blocking(move || auth::hello(hwnd, "Sesam entsperren")).await.map_err(|e| e.to_string())?;
+    }
+    #[allow(unreachable_code)]
+    Ok(false)
+}

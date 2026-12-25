@@ -34,6 +34,12 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Desktop freischalten | ✓ | ✓ | ✓ | ✓ |
 | Türöffner (lokale Dienste über SSH) | ✓ | ✓ | ✓ | ✓ |
 | Rechtsklick kopiert die Markierung (Einstellungen › Shell, aus) | ✓ | ✓ | ✓ | ✓ mit Maus/Trackpad |
+| Beim Verbinden ausführen (Befehle nach dem Anmelden) | ✓ | ✓ | ✓ | ✓ |
+| Wecker: melden, wenn ein Befehl fertig ist, Text erscheint oder die Shell klingelt | ✓ Tab markiert, Dock-Symbol springt | ✓ Tab markiert, Taskleiste blinkt | ✓ Tab markiert, Fenster verlangt Aufmerksamkeit (je nach Desktop) | ↻ Tab markiert, solange Sesam vorne ist (iPadOS trennt im Hintergrund nach etwa 30 s) |
+| Leuchtstift (Fehler, Warnungen, Erfolg farbig; eigene Regeln) | ✓ | ✓ | ✓ | ✓ |
+| Container-Türen (Docker, Podman: Shell, Protokoll, Start/Stopp) | ✓ | ✓ | ✓ | ✓ |
+| Textbausteine für alle Verbindungen, mit Platzhaltern, auch von der IT | ✓ | ✓ | ✓ | ✓ |
+| Shell-Aufzeichnung (asciicast) mit Abspieler | ✓ «Ordner zeigen» im Finder | ✓ im Explorer | ✓ im Dateimanager | ✓ ohne «Ordner zeigen» |
 | Gehaltene Shell (tmux, «Nahtlos») | ✓ | ✓ | ✓ | ✓ wichtig, weil iPadOS Verbindungen im Hintergrund trennt |
 | Geteilte Ansicht (zwei Sitzungen in einem Fenster) | ✓ «Geteilte Ansicht» | ✓ «Bereich teilen» | ✓ «Bereich teilen» | ✓ «Geteilte Ansicht», hochkant automatisch untereinander |
 | Durchreiche (Dateien auf Shell/Remote-Bild ziehen) | ✓ | ✓ | ✓ | ✓ aus «Dateien» (Split View, Slide Over) ziehen; nur Dateien, keine Ordner |
@@ -70,6 +76,7 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Zugangsdaten | ✓ Schlüsselbund | ✓ Anmeldeinformationsverwaltung | ✓ Secret Service | ✓ Schlüsselbund |
 | Zugangsdaten aus Keeper (Secrets Manager, inkl. SSH-Einmalcode) | ✓ | ✓ | ✓ | ✓ |
 | Verschlüsselte Datei statt Schlüsselbund (`tresor.sesam`) | ✓ portabel | ✓ portabel | ✓ ohne Secret Service, portabel | – Schlüsselbund ist immer da |
+| Sesam sperren nach Inaktivität | ✓ Touch ID / Mac-Passwort | ✓ Windows Hello (ohne Hello: Sichtschutz) | ↻ Sichtschutz ohne Prüfung (kein einheitlicher Systemdialog) | ✓ Face ID / Touch ID / Gerätecode |
 | Passwort anzeigen mit Bestätigung | ✓ Touch ID / Mac-Passwort | … Windows Hello noch nicht | … | ✓ Face ID / Touch ID / Gerätecode |
 | Verschlüsselte Sicherung (Export/Import) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |
 | Verbindungen exportieren/importieren ohne Passwörter (`sesam-connections-1`, docs/verteilen.md) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |

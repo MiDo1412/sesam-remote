@@ -3,6 +3,11 @@
  *  als Inline-SVG mit currentColor; nur die gebrauchten Dateien kommen ins Bundle. macOS: SF Symbols (unten).
  *  Betriebssystem-Logos: siehe unten. Lizenzen: docs/lizenzen/README.md. */
 import fAdd from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
+import fAlert from "@fluentui/svg-icons/icons/alert_20_regular.svg?raw";
+import fCube from "@fluentui/svg-icons/icons/cube_20_regular.svg?raw";
+import fRecord from "@fluentui/svg-icons/icons/record_20_regular.svg?raw";
+import fLockClosed from "@fluentui/svg-icons/icons/lock_closed_20_regular.svg?raw";
+import fHighlight from "@fluentui/svg-icons/icons/highlight_20_regular.svg?raw";
 import fShieldLock from "@fluentui/svg-icons/icons/shield_lock_20_regular.svg?raw";
 import fEye from "@fluentui/svg-icons/icons/eye_20_regular.svg?raw";
 import fKey from "@fluentui/svg-icons/icons/key_20_regular.svg?raw";
@@ -129,6 +134,11 @@ export const ICON = {
   color: fl(fColor),
   health: fl(fHeartPulse),
   link: fl(fLink),
+  bell: fl(fAlert),
+  container: fl(fCube),
+  record: fl(fRecord),
+  lock: fl(fLockClosed),
+  highlight: fl(fHighlight),
   osLinux: logo(linuxLogo, 40),
   osUbuntu: logo(ubuntuLogo, 40),
   osMac: logo(appleLogo, 40),
@@ -149,6 +159,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   viewList: "list.bullet", settings: "gearshape", pin: "pin", windowed: "arrow.down.right.and.arrow.up.left", more: "ellipsis",
   permissions: "lock.shield", eye: "eye", key: "key", sidebar: "sidebar.left", info: "info.circle",
   color: "paintpalette", health: "waveform.path.ecg", link: "link",
+  bell: "bell", container: "shippingbox", record: "record.circle", lock: "lock", highlight: "highlighter",
 };
 
 /** macOS: SF Symbols statt Fluent. Das System zeichnet sie (src-tauri/src/sfsymbol.rs); als leeres <svg> mit Maske,

@@ -23,6 +23,7 @@ mod entra;
 #[cfg(target_os = "ios")]
 mod entra_ios;
 mod fido;
+mod containers;
 mod health;
 mod memory;
 mod ftp;
@@ -32,6 +33,7 @@ mod manager;
 mod passwordless;
 mod perms;
 mod policy;
+mod record;
 #[cfg(target_os = "linux")]
 mod launcher;
 mod portable;
@@ -428,6 +430,14 @@ pub fn run() {
             sync_now,
             shell_resize,
             shell_probe,
+            shell_containers,
+            shell_container_action,
+            rec_append,
+            rec_list,
+            rec_read,
+            rec_delete,
+            rec_dir,
+            app_unlock,
             shell_held_list,
             shell_upload,
             shell_door_open,

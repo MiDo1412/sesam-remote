@@ -110,6 +110,8 @@ pub struct Connection {
     pub ssh_tunnel: bool,
     /// Shell auf dem Server halten: "" = aus, "tmux" = in einer tmux-Sitzung (übersteht Unterbrüche).
     pub persist_shell: String,
+    /// Shell: Befehle, die Sesam nach dem Anmelden tippt (eine Zeile je Befehl), z. B. `cd /var/www` oder `sudo -i`.
+    pub startup_command: String,
     /// KI-Assistenten dürfen über die MCP-Schnittstelle (src/mcp.rs) Befehle per SSH ausführen. Ab Werk aus.
     pub ai_commands: bool,
     /// Von der IT verteilt (managed.rs): Name der Quelle, z. B. «firma.json»; leer = eigene Verbindung.
@@ -180,6 +182,7 @@ impl Default for Connection {
             mac: String::new(),
             ssh_tunnel: false,
             persist_shell: String::new(),
+            startup_command: String::new(),
             ai_commands: false,
             managed: String::new(),
             managed_keys: Vec::new(),
@@ -201,6 +204,10 @@ impl Connection {
     pub fn validate(&self) -> Result<(), String> {
         if !["", "tmux"].contains(&self.persist_shell.as_str()) {
             return Err("Ungültige Auswahl für «Shell halten»".into());
+        }
+        // Nur druckbare Zeilen: Steuerzeichen (Escape-Folgen) könnten das Terminal selbst steuern.
+        if self.startup_command.len() > 4000 || self.startup_command.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
+            return Err("«Beim Verbinden ausführen» ist zu lang oder enthält Steuerzeichen".into());
         }
         if !["", "login", "session"].contains(&self.rdp_target.as_str()) {
             return Err("Ungültige Auswahl für RDP".into());

@@ -260,6 +260,8 @@ pub fn suggestions(f: &File) -> Result<Vec<crate::import::Found>, String> {
         c.shared_folder.clear();
         // KI-Befehle über MCP gibt nur der Benutzer selbst frei, nie eine fremde Datei.
         c.ai_commands = false;
+        // Befehle, die Sesam beim Verbinden tippt, nur aus eigener Hand oder von der IT (verteilte Dateien), nie aus einem Import.
+        c.startup_command.clear();
         let jump = f.connections.iter().find(|(i, _)| *i == c.jump_host).and_then(|(_, m)| m.get("name")?.as_str()).unwrap_or("").to_string();
         out.push(crate::import::Found { connection: c, jump, key_file: String::new() });
     }

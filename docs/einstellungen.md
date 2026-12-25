@@ -63,6 +63,12 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `terminal.rightClickCopy` | `true`, `false` | Shell › Rechtsklick kopiert |
 | `terminal.memory` | `true`, `false` | Shell › Shell-Ausgaben merken |
 | `terminal.memoryDays` | `7`, `30`, `90`, `365` | Shell › Aufbewahren |
+| `terminal.notify` | `true`, `false` | Shell › Melden, wenn eine Shell fertig ist |
+| `terminal.highlight` | `true`, `false` | Shell › Fehler und Warnungen hervorheben |
+| `terminal.highlightRules` | Liste `{"pattern": "regulärer Ausdruck", "color": "red"}`; Farben `red`, `yellow`, `green`, `blue`, `magenta`, `cyan`; fehlt = eingebaute Regeln | Shell › Regeln |
+| `terminal.snippets` | Liste `{"name": "…", "text": "…", "group": "…", "os": "linux"}` (`group`, `os` optional); `{{Name}}` fragt nach einem Wert | Shell › Textbausteine für alle Verbindungen |
+| `terminal.record` | `true`, `false` | Shell › SSH-Shells aufzeichnen |
+| `terminal.recordDays` | `7`, `30`, `90`, `365` | Shell › Aufzeichnung › Aufbewahren |
 | `terminal.profiles` | Liste von Profilen wie in Sesam | Terminal |
 | `terminal.defaultProfile` | ID eines Profils | Terminal |
 | `terminal.profileThemes` | Profil-ID → Design-ID, z. B. `{"pwsh": "powershell"}` | Terminal › Design je Profil |
@@ -70,6 +76,7 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `terminal.memoryExclude` | Liste von Verbindungs-IDs, deren Ausgaben Sesam nie merkt | Shell › Gedächtnis für diese Verbindung |
 | `ai.model` | Modellname, leer = Standard | Shell › Fehler erklären |
 | `ai.url` | leer oder `http(s)://…` | Shell › Fehler erklären › Eigenes |
+| `security.lockMinutes` | `0` (nie), `5`, `10`, `15`, `30`, `60` | Sicherheit › Sesam sperren nach |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
 
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei

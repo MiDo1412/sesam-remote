@@ -12,7 +12,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import "@xterm/xterm/css/xterm.css";
 import { api, HOSTKEY_UNKNOWN } from "./api";
 import { ask, askHostKey, askText, tell } from "./ui";
-import { openMenu } from "./menu";
+import { fallbackAnchor, openMenu } from "./menu";
 import { ICON } from "./icons";
 import { handoffDone, toolButton, toolSep, type TabCtx, type TabHandle } from "./tabs";
 import { createKeyboard, isTouch, termSequence } from "./osk";
@@ -23,6 +23,9 @@ import { localNetworkText } from "./ubuntu";
 import { isMobile, keyLabel } from "./titlebar";
 import { explain, recorder, remembers, toggleExclude } from "./recall";
 import { saveShellPeek } from "./thumbs";
+import { tr } from "./i18n";
+import { openSettings } from "./settings";
+import { castRecorder, containerAction, containerCommand, containerList, duration, fillPlaceholders, highlighter, looksLikePrompt, plainText, teamSnippets, type Container } from "./shellplus";
 
 const FONT = "'JetBrains Mono Variable', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace";
 
@@ -85,6 +88,9 @@ export function shellTab(ctx: TabCtx): TabHandle {
     term.loadAddon(gl);
   } catch {}
   if (isTouch()) touchScroll(host);
+  const hl = highlighter(term);
+  const cast = castRecorder(c, term);
+  term.onResize(({ cols, rows }) => cast.resize(cols, rows));
   // Rollbalken nur zeigen, wenn es Verlauf gibt (sonst stand er als volle Leiste rechts).
   const scrollbarState = () => host.classList.toggle("no-scroll", term.buffer.active.baseY === 0);
   term.onWriteParsed(scrollbarState);
@@ -120,6 +126,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   allShells.add(me);
   const targets = () => [...allShells].filter((s) => s !== me && !s.local);
   term.onData((d) => {
+    if (d.includes("\r")) enterAt ||= Date.now();
     send(d);
     if (broadcast) for (const s of targets()) s.send(d);
   });
@@ -251,6 +258,101 @@ export function shellTab(ctx: TabCtx): TabHandle {
     term.focus();
   }
 
+  // ---------- Wecker: melden, wenn eine Shell im Hintergrund klingelt oder ein langer Befehl fertig ist ----------
+  let enterAt = 0; // erste Eingabe mit Enter seit der letzten Eingabeaufforderung
+  let quietTimer = 0;
+  let watch: { done?: boolean; text?: string } | null = null;
+  let tail = "";
+  const outDec = new TextDecoder();
+  const away = () => !ctx.isActive() || !document.hasFocus();
+  const ring = (text: string) => {
+    status.textContent = `${c.name}: ${text}`;
+    ctx.attention(text);
+    bellBtn.classList.toggle("on", !!watch);
+  };
+  term.onBell(() => termSettings().notify !== false && away() && ring(tr("Die Shell hat sich gemeldet.")));
+  const checkDone = () => {
+    const b = term.buffer.active;
+    if (!enterAt || b.type !== "normal" || !looksLikePrompt(b.getLine(b.baseY + b.cursorY)?.translateToString(true) ?? "")) return;
+    const took = Date.now() - enterAt;
+    enterAt = 0;
+    if (watch?.done) {
+      watch = null;
+      ring(tr("Fertig nach {}").replace("{}", duration(took)));
+    } else if (termSettings().notify !== false && took > 15_000 && away()) ring(tr("Fertig nach {}").replace("{}", duration(took)));
+  };
+  function onOutput(bytes: Uint8Array) {
+    if (watch?.text) {
+      tail = (tail + plainText(outDec.decode(bytes, { stream: true }))).slice(-4000);
+      if (tail.toLowerCase().includes(watch.text.toLowerCase())) {
+        const t = watch.text;
+        watch = null;
+        tail = "";
+        ring(tr("«{}» ist erschienen").replace("{}", t));
+      }
+    }
+    clearTimeout(quietTimer);
+    quietTimer = window.setTimeout(checkDone, 1200);
+  }
+  const bellMenu = async () => {
+    const v = await openMenu(bellBtn, [
+      { value: "done", label: "Melden, wenn der Befehl fertig ist", checked: !!watch?.done, section: "Wecker" },
+      { value: "text", label: watch?.text ? `Melden bei «${watch.text}»` : "Melden, wenn ein Text erscheint …", checked: !!watch?.text },
+      ...(watch ? [{ value: "off", label: "Nicht mehr melden", icon: ICON.close, separator: true }] : []),
+    ]);
+    if (v === "done") watch = watch?.done ? null : { done: true };
+    else if (v === "text") {
+      const t = await askText("Melden, wenn ein Text erscheint", "Sesam meldet sich, sobald dieser Text in der Ausgabe steht, auch wenn du in einem anderen Tab oder Programm bist. Gross-/Kleinschreibung egal.", "Melden", watch?.text ?? "");
+      if (t?.trim()) [watch, tail] = [{ text: t.trim() }, ""];
+    } else if (v === "off") watch = null;
+    if (watch?.done && !enterAt) enterAt = Date.now(); // schon laufender Befehl
+    bellBtn.classList.toggle("on", !!watch);
+    bellBtn.setAttribute("aria-pressed", String(!!watch));
+    if (v) status.textContent = watch?.done ? "Sesam meldet sich, wenn der Befehl fertig ist." : watch?.text ? `Sesam meldet sich bei «${watch.text}».` : "";
+    term.focus();
+  };
+  const bellBtn: HTMLButtonElement = toolButton(ICON.bell, "Wecker", () => void bellMenu(), { secondary: true });
+
+  // ---------- Container-Türen (Docker, Podman) ----------
+  const containers = async () => {
+    // Steht der Knopf im Menü «…», hängt das Menü dort; die Vorgabe gilt nur während des Klicks, darum gleich merken.
+    const anchor = contBtn.getClientRects().length ? contBtn : (fallbackAnchor ?? contBtn);
+    if (!sid) return tell("Nicht verbunden", "Die Liste kommt vom Server; bitte zuerst verbinden.");
+    status.textContent = tr("Suche Container …");
+    const l = await containerList(sid).catch((e) => (tell("Container nicht gelesen", String(e)), null));
+    status.textContent = "";
+    if (!l) return;
+    if (!l.containers.length)
+      return tell(
+        "Keine Container",
+        l.none
+          ? tr("Auf {} gibt es weder Docker noch Podman.").replace("{}", c.name)
+          : l.denied.length
+            ? tr("{} ist da, lässt diesen Benutzer aber nicht zu. Den Benutzer in die Gruppe «docker» aufnehmen oder sudo ohne Passwort erlauben.").replace("{}", l.denied.join(", "))
+            : tr("Auf {} gibt es keine Container.").replace("{}", c.name),
+      );
+    const up = l.containers.filter((x) => x.running);
+    const down = l.containers.filter((x) => !x.running);
+    const item = (x: Container, i: number, section: string) => ({ value: x.name, label: x.name, shortcut: x.image.length > 28 ? `${x.image.slice(0, 27)}…` : x.image, icon: ICON.container, section: i ? undefined : section });
+    const pick = await openMenu(anchor, [...up.map((x, i) => item(x, i, tr("Laufen"))), ...down.map((x, i) => item(x, i, tr("Gestoppt")))]);
+    const x = l.containers.find((y) => y.name === pick);
+    if (!x) return term.focus();
+    const v = await openMenu(anchor, [
+      { value: "shell", label: "Shell im Container", icon: ICON.shell, disabled: !x.running, section: `${x.name} · ${x.status}` },
+      { value: "logs", label: "Protokoll verfolgen", icon: ICON.viewList },
+      { value: "restart", label: "Neu starten", icon: ICON.refresh, disabled: !x.running, separator: true },
+      x.running ? { value: "stop", label: "Stoppen", icon: ICON.close } : { value: "start", label: "Starten", icon: ICON.refresh },
+    ]);
+    if (v === "shell" || v === "logs") ctx.openTab("shell", true, { command: containerCommand(x, v) });
+    else if (v === "restart" || v === "stop" || v === "start") {
+      if (v !== "start" && !(await ask(`${x.name} ${v === "stop" ? tr("stoppen") : tr("neu starten")}?`, tr("Der Container auf {} unterbricht dabei kurz seinen Dienst.").replace("{}", c.name), v === "stop" ? "Stoppen" : "Neu starten"))) return term.focus();
+      status.textContent = `${x.name}: ${v} …`;
+      await containerAction(sid, x, v).then(() => (status.textContent = `${x.name}: ${tr("erledigt")}`)).catch((e) => (status.textContent = `${x.name}: ${e}`));
+    }
+    term.focus();
+  };
+  const contBtn: HTMLButtonElement = toolButton(ICON.container, "Container", () => void containers(), { secondary: true, shortcut: "Docker, Podman" });
+
   // ---------- Werkzeugleiste ----------
   const copy = () => {
     const sel = term.getSelection();
@@ -321,16 +423,28 @@ export function shellTab(ctx: TabCtx): TabHandle {
     try {
       list = JSON.parse(localStorage.getItem(snipKey) ?? "[]");
     } catch {}
+    // Bausteine für alle Verbindungen (Einstellungen › Shell, auch von der IT), danach die eigenen dieser Verbindung.
+    const team = local ? [] : teamSnippets(c);
+    const short = (t: string) => (t.length > 60 ? `${t.slice(0, 57)}…` : t);
     const v = await openMenu(snipBtn, [
-      ...list.map((t, i) => ({ value: String(i), label: t.length > 60 ? `${t.slice(0, 57)}…` : t })),
-      { value: "new", label: "Neuer Textbaustein …", separator: list.length > 0 },
-      ...(list.length ? [{ value: "clear", label: "Alle Textbausteine löschen" }] : []),
+      ...team.map((t, i) => ({ value: `t${i}`, label: t.name || short(t.text), shortcut: t.name ? short(t.text.split("\n")[0]).slice(0, 30) : undefined, section: i ? undefined : tr("Für alle Verbindungen") })),
+      ...list.map((t, i) => ({ value: String(i), label: short(t), section: i || !team.length ? undefined : c.name, separator: i === 0 && team.length > 0 })),
+      { value: "new", label: "Neuer Textbaustein …", separator: list.length + team.length > 0 },
+      ...(list.length ? [{ value: "clear", label: "Eigene dieser Verbindung löschen" }] : []),
+      { value: "manage", label: "Bausteine für alle verwalten …", icon: ICON.settings },
     ]);
+    const run = async (text: string) => {
+      const filled = await fillPlaceholders(text, c);
+      // «\n» am Ende (eigene) oder echter Zeilenumbruch (für alle) führt aus.
+      if (filled !== null) send(filled.replace(/\\n$/, "\r").replace(/\r?\n/g, "\r"));
+    };
     if (v === "new") {
-      const t = await askText("Neuer Textbaustein", "Text oder Befehl, der mit einem Klick in die Shell geht. «\\n» am Ende führt ihn aus. Keine Passwörter speichern.", "Sichern");
+      const t = await askText("Neuer Textbaustein", "Text oder Befehl, der mit einem Klick in die Shell geht. «\\n» am Ende führt ihn aus, {{Name}} fragt beim Einfügen nach einem Wert. Keine Passwörter speichern.", "Sichern");
       if (t) localStorage.setItem(snipKey, JSON.stringify([...list, t]));
     } else if (v === "clear") localStorage.removeItem(snipKey);
-    else if (v !== null) send(list[Number(v)].replace(/\\n$/, "\r"));
+    else if (v === "manage") void openSettings("shell");
+    else if (v?.startsWith("t")) await run(team[Number(v.slice(1))].text);
+    else if (v !== null) await run(list[Number(v)]);
     term.focus();
   };
 
@@ -400,7 +514,8 @@ export function shellTab(ctx: TabCtx): TabHandle {
     toolButton(ICON.search, "Suchen", find, { shortcut: "Strg+Umschalt+F" }),
     broadcastBtn,
     snipBtn,
-    ...(local ? [] : [doorsBtn]),
+    bellBtn,
+    ...(local ? [] : [doorsBtn, contBtn]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
       status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
@@ -504,6 +619,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   };
 
   // ---------- Verbinden ----------
+  let startedOnce = false;
   const connect = async () => {
     refit();
     if (ctx.isActive()) term.focus(); // schon während «Verbinde …» tippen können
@@ -512,8 +628,11 @@ export function shellTab(ctx: TabCtx): TabHandle {
         const bytes = new Uint8Array(e.data);
         term.write(bytes);
         rec.feed(bytes);
+        if (!local) cast.feed(bytes);
+        onOutput(bytes);
       }
       else {
+        cast.end();
         status.textContent = e.reason;
         ctx.setState("closed");
         void offerHold();
@@ -536,6 +655,14 @@ export function shellTab(ctx: TabCtx): TabHandle {
         flushEarly();
         // Vorgegebener Befehl (z. B. Setup-Script): getippt, der Benutzer sieht und bestätigt alles im Terminal.
         if (ctx.extra?.command && !at) setTimeout(() => send(ctx.extra!.command!), 400);
+        // «Beim Verbinden ausführen» der Verbindung; gehaltene Shells (tmux) nur beim ersten Verbinden des Tabs, sonst
+        // liefe es beim Wiederanhängen in die laufende Sitzung.
+        // shortcut: eine gehaltene Sitzung aus einem früheren Tab bekommt die Zeilen trotzdem; erkennen hiesse tmux vorher fragen.
+        else if (!at && !local && c.startupCommand?.trim() && (c.persistShell !== "tmux" || !startedOnce)) {
+          const lines = c.startupCommand.split("\n").map((l) => l.trim()).filter(Boolean);
+          setTimeout(() => send(lines.join("\r") + "\r"), 400);
+        }
+        startedOnce = true;
         ctx.setState("connected");
         if (ctx.isActive()) term.focus();
         if (!local) void (watchHost(), refreshDoors());
@@ -580,6 +707,9 @@ export function shellTab(ctx: TabCtx): TabHandle {
         saveShellPeek(c.id, lines);
       }
       rec.flush();
+      cast.end();
+      hl.dispose();
+      clearTimeout(quietTimer);
       clearTimeout(hostTimer);
       ro.disconnect();
       kb.dispose();

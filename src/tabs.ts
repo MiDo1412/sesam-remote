@@ -8,7 +8,7 @@ import { ask, askText, choose, tell } from "./ui";
 import { GROUP_COLORS, colorMenu, dotSvg, groupDot } from "./groups";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWindow, UserAttentionType } from "@tauri-apps/api/window";
 import { isMobile, keyLabel } from "./titlebar";
 import { localProfile, openTerminal } from "./terminal";
 import { osIcon } from "./thumbs";
@@ -32,8 +32,10 @@ export interface TabCtx {
   isActive(): boolean;
   /** Statuspunkt im Tab und in der Bibliothek. */
   setState(s: "connecting" | "connected" | "closed"): void;
-  /** Weitere Shell usw. als neuen Tab öffnen. */
-  openTab(kind: Kind, fresh?: boolean): void;
+  /** Weitere Shell usw. als neuen Tab öffnen (mit `extra`, z. B. einem Befehl für die neue Shell). */
+  openTab(kind: Kind, fresh?: boolean, extra?: TabCtx["extra"]): void;
+  /** «Wecker»: Tab markieren und das Symbol im Dock bzw. in der Taskleiste melden, wenn man gerade woanders ist. */
+  attention(text: string): void;
   /** Nummer unter den offenen Tabs derselben Verbindung und Art (für gehaltene Shells). */
   slot(): number;
   /** Zusatzangaben beim Öffnen, z. B. ein Befehl, den die Shell nach dem Verbinden tippt,
@@ -376,7 +378,13 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
         renderActiveBar();
         reconnectBar(tab, was);
       },
-      openTab: (k, f) => openTab(conn, k, f),
+      openTab: (k, f, x) => openTab(conn, k, f, x),
+      attention: (text) => {
+        if (active === tab && document.hasFocus()) return;
+        tabEl.classList.add("attention");
+        tabEl.title = `${conn.name}\n${text}`;
+        void getCurrentWindow().requestUserAttention(UserAttentionType.Informational).catch(() => {});
+      },
       slot: () => tab.slot,
       extra,
       closeSelf: () => closeTab(tab),
@@ -841,6 +849,7 @@ function activate(tab: Tab) {
   }
   active = tab;
   tab.minimized = false;
+  tab.tabEl.classList.remove("attention");
   if (tab.group?.collapsed) (tab.group.collapsed = false), remember();
   layoutTabs();
   const panes = $("session-panes");
