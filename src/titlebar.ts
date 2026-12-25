@@ -52,6 +52,8 @@ export function initTitlebar(actions: { command(c: string): void; tool(t: string
   if (isMobile) return void (document.body.classList.add("mobile", ...(isPhone ? ["phone"] : [])), touchScale(), longPressMenus());
   if (isMac) return void document.body.classList.add("mac");
   document.body.classList.add("custom-titlebar");
+  // Linux: eigene Optik wie GNOME/libadwaita (Radien, Höhen, runde Fensterknöpfe), Windows bleibt Fluent.
+  if (navigator.userAgent.includes("Linux")) document.body.classList.add("linux");
   const win = getCurrentWindow();
 
   // Kurzes App-Menü (☰) oben rechts (wie Edge/Teams), höchstens 7 Einträge. Alles Weitere über die Befehlspalette,
