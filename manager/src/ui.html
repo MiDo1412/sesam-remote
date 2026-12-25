@@ -348,6 +348,10 @@ const SETTINGS = [
     { key: "editorPath", label: "Eigenes Programm (Pfad)", type: "text", placeholder: "C:\\Program Files\\Notepad++\\notepad++.exe" },
     { key: "trashDays", label: "Papierkorb auf dem Server", options: [["1", "1 Tag"], ["3", "3 Tage"], ["7", "7 Tage"], ["14", "14 Tage"], ["30", "30 Tage"]] },
     { key: "trashMaxMb", label: "Papierkorb nur bis", options: [["100", "100 MB"], ["500", "500 MB"], ["2000", "2 GB"], ["10000", "10 GB"]] },
+    { key: "files.archiveFormat", label: "Archivformat für «Komprimieren»", options: [["zip", "ZIP"], ["tar.gz", "TAR.GZ"], ["tar.xz", "TAR.XZ"], ["tar.bz2", "TAR.BZ2"], ["tar.zst", "TAR.ZST"], ["tar", "TAR"], ["7z", "7Z"]], hint: "iPad/iPhone lokal: ZIP, TAR, TAR.GZ" },
+    { key: "files.archiveLevel", label: "Komprimierung", options: [["fast", "Schnell"], ["normal", "Normal"], ["best", "Klein"]] },
+    { key: "files.extract", label: "Entpacken", options: [["auto", "Automatisch (ein Ordner oben: direkt)"], ["folder", "Immer in einen neuen Ordner"], ["here", "Hierhin"]] },
+    { key: "files.showFree", label: "Freien Speicher anzeigen", type: "bool" },
   ] },
   { group: "Shell", items: [
     { key: "terminal.theme", label: "Farbschema", type: "text", list: ["auto", "sesam-dark", "sesam-light", "windows-terminal", "powershell", "cmd", "mac-basic", "mac-pro", "ubuntu", "gnome", "linux-console", "solarized-dark", "solarized-light", "tango"], hint: "ID wie in Sesam, z. B. auto" },

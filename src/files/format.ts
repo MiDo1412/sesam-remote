@@ -85,6 +85,10 @@ export interface Pane {
   back: string[];
   fwd: string[];
   nav: { back: HTMLButtonElement; fwd: HTMLButtonElement; up: HTMLButtonElement };
+  /** Freier Platz am Ort (unten in der Werkzeugzeile). */
+  free?: HTMLElement;
+  /** Ergebnis von «Im Inhalt suchen»: Treffer mit relativem Pfad. */
+  found?: { q: string; entries: Entry[] } | null;
 }
 
 /** 0o755 → «rwxr-xr-x» (mit d für Ordner). */

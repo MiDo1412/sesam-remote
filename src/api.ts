@@ -152,6 +152,25 @@ export interface Listing {
   parent: string | null;
   entries: Entry[];
 }
+export interface ArchiveItem {
+  name: string;
+  size: number | null;
+}
+export type CopyOp = "copy" | "move" | "link";
+/** Eigenschaften (src-tauri/src/fileops.rs Props). */
+export interface Props {
+  kind: string;
+  size: number;
+  modified: number | null;
+  accessed: number | null;
+  created: number | null;
+  perm: number | null;
+  owner: string;
+  group: string;
+  link: string | null;
+  links: number | null;
+  describe: string;
+}
 export type Progress =
   | { state: "running"; done: number; total: number; file: string }
   | { state: "done"; target: string; trashed?: string }
@@ -307,8 +326,30 @@ export const api = {
   sftpChmod: (sid: string, path: string, mode: number) => invoke<void>("sftp_chmod", { sid, path, mode }),
   sftpTouch: (sid: string, dir: string, name: string) => invoke<string>("sftp_touch", { sid, dir, name }),
   sftpOwner: (sid: string, path: string) => invoke<string>("sftp_owner", { sid, path }),
-  sftpSetPerms: (sid: string, path: string, mode: number | null, owner: string | null, recursive: boolean, sudo: boolean, password?: string) =>
-    invoke<void>("sftp_set_perms", { sid, path, mode, owner, recursive, sudo, password }),
+  sftpSetPerms: (sid: string, path: string, mode: number | null, owner: string | null, recursive: boolean, sudo: boolean, password?: string, fileMode?: number | null) =>
+    invoke<void>("sftp_set_perms", { sid, path, mode, owner, recursive, sudo, password, fileMode: fileMode ?? null }),
+  // Archive, Kopieren/Verschieben, Eigenschaften, Suche (src-tauri/src/fileops.rs)
+  sftpArchive: (sid: string, dir: string, names: string[], out: string, format: string, level: string, sudo: boolean, password?: string) =>
+    invoke<string>("sftp_archive", { sid, dir, names, out, format, level, sudo, password }),
+  sftpExtract: (sid: string, archive: string, destDir: string, mode: string, sudo: boolean, password?: string) => invoke<string>("sftp_extract", { sid, archive, destDir, mode, sudo, password }),
+  sftpArchiveList: (sid: string, archive: string) => invoke<ArchiveItem[]>("sftp_archive_list", { sid, archive }),
+  sftpCopy: (sid: string, op: CopyOp, src: string, destDir: string, name: string, sudo: boolean, password?: string) => invoke<void>("sftp_copy", { sid, op, src, destDir, name, sudo, password }),
+  sftpProps: (sid: string, path: string) => invoke<Props>("sftp_props", { sid, path }),
+  sftpCount: (sid: string, path: string) => invoke<[number, number, number]>("sftp_count", { sid, path }),
+  sftpHash: (sid: string, path: string, algo: string) => invoke<string>("sftp_hash", { sid, path, algo }),
+  sftpFree: (sid: string, path: string) => invoke<[number, number]>("sftp_free", { sid, path }),
+  sftpGrep: (sid: string, dir: string, text: string, kase: boolean, hidden: boolean) => invoke<string[]>("sftp_grep", { sid, dir, text, case: kase, hidden }),
+  sftpOwners: (sid: string) => invoke<[string[], string[]]>("sftp_owners", { sid }),
+  localArchive: (dir: string, names: string[], out: string, format: string, level: string, password?: string) => invoke<string>("local_archive", { dir, names, out, format, level, password: password || null }),
+  localExtract: (archive: string, destDir: string, mode: string, password?: string) => invoke<string>("local_extract", { archive, destDir, mode, password: password || null }),
+  localArchiveList: (archive: string) => invoke<ArchiveItem[]>("local_archive_list", { archive }),
+  localCopy: (op: CopyOp, src: string, destDir: string, name: string) => invoke<string>("local_copy", { op, src, destDir, name }),
+  localProps: (path: string) => invoke<Props>("local_props", { path }),
+  localCount: (path: string) => invoke<[number, number, number]>("local_count", { path }),
+  localHash: (path: string, algo: string) => invoke<string>("local_hash", { path, algo }),
+  localFree: (path: string) => invoke<[number, number]>("local_free", { path }),
+  localChmod: (path: string, mode: number, recursive: boolean, fileMode?: number | null) => invoke<void>("local_chmod", { path, mode, recursive, fileMode: fileMode ?? null }),
+  localGrep: (dir: string, text: string, kase: boolean, hidden: boolean) => invoke<Entry[]>("local_grep", { dir, text, case: kase, hidden }),
   sftpTrash: (sid: string, path: string) => invoke<string>("sftp_trash", { sid, path }),
   sftpSize: (sid: string, path: string) => invoke<number>("sftp_size", { sid, path }),
   sftpTrashSlot: (sid: string) => invoke<string>("sftp_trash_slot", { sid }),

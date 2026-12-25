@@ -94,6 +94,13 @@ chrono = "0.4"
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 tauri-plugin-notification = "2"
+# Archive im Dateifenster (src/fileops.rs): ZIP mit Deflate über flate2 und AES-Passwort, TAR; zip und tar sind schon im Baum
+zip = { version = "9", default-features = false, features = ["deflate-flate2", "aes-crypto"] }
+tar = "0.4"
+walkdir = "2"
+# Prüfsummen in «Eigenschaften» (MD5, SHA-1) neben sha2; dieselbe digest-Version wie sha2
+md5_10 = { package = "md-5", version = "0.10" }
+sha1 = "0.10"
 
 # Nur Desktop: zweiter Start an die laufende App, Zwischenablage (Dateilisten, Bilder), lokales Terminal.
 # iPadOS/Android haben dafür keine Unterstützung bzw. keine eigenen Prozesse (src/clipshare.rs, src/localterm.rs).
@@ -111,6 +118,10 @@ tauri-plugin-updater = "2"
 trash = "5"
 
 # iPadOS: Schlüsselbund über den «protected»-Speicher (keyring 4 kennt iOS nur so, src/vault.rs); beide schon im Baum.
+# Freier Platz auf dem Laufwerk (statvfs) im Dateifenster
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "ios")'.dependencies]
 keyring-core = "1"
 apple-native-keyring-store = { version = "1", features = ["protected"] }
@@ -126,7 +137,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 [target.'cfg(windows)'.dependencies]
 ironrdp-cliprdr-native = "0.9"
 # H.264 (EGFX AVC) über Media Foundation; dieselbe Version wie bei cpal/ironrdp im Baum
-windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_Networking_WindowsWebServices", "Win32_System_Com", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_System_WinRT", "Security_Credentials_UI", "Foundation"] }
+windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_Networking_WindowsWebServices", "Win32_System_Com", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_FileSystem", "Win32_Storage_EnhancedStorage", "Win32_System_WinRT", "Security_Credentials_UI", "Foundation"] }
 # Windows Hello (src/auth.rs): Ergebnis der WinRT-Abfrage; schon im Baum über windows
 windows-future = "0.3"
 # Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA, Kanal «WebAuthN_Channel»): Windows Hello bzw. webauthn.dll

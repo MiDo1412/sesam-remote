@@ -256,6 +256,22 @@ impl Ftp {
         Ok(to)
     }
 
+    /// In einen anderen Ordner verschieben (RNFR/RNTO mit vollem Pfad); ein belegter Name wird nicht überschrieben.
+    pub async fn move_to(&self, path: &str, to: &str) -> Result<(), String> {
+        let dir = rparent(safe(to)?).ok_or("Ungültiges Ziel")?;
+        let name = to.rsplit('/').next().unwrap_or_default();
+        valid_name(name)?;
+        if to.starts_with(&format!("{}/", path.trim_end_matches('/'))) {
+            return Err("Ein Ordner lässt sich nicht in sich selbst verschieben".into());
+        }
+        let mut g = self.ctl().await?;
+        if self.names(&mut g.s, &dir).await?.contains(name) {
+            return Err(format!("{}«{name}» gibt es dort schon", crate::sftp::EXISTS));
+        }
+        g.s.rename(safe(path)?, to).await.map_err(|e| format!("{path}: {}", err(e)))?;
+        Ok(())
+    }
+
     /// Datei oder Ordner samt Inhalt löschen. Verknüpfungen werden gelöscht, nicht verfolgt.
     pub async fn remove(&self, path: &str) -> Result<(), String> {
         if rparent(safe(path)?).is_none() {

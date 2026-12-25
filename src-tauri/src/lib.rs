@@ -26,6 +26,7 @@ mod fido;
 mod containers;
 mod health;
 mod memory;
+mod fileops;
 mod ftp;
 mod library;
 mod managed;
@@ -515,6 +516,26 @@ pub fn run() {
             local_rename,
             local_touch,
             local_trash,
+            sftp_archive,
+            sftp_extract,
+            sftp_archive_list,
+            sftp_copy,
+            sftp_props,
+            sftp_count,
+            sftp_hash,
+            sftp_free,
+            sftp_grep,
+            sftp_owners,
+            local_archive,
+            local_extract,
+            local_archive_list,
+            local_copy,
+            local_props,
+            local_count,
+            local_hash,
+            local_free,
+            local_chmod,
+            local_grep,
             local_list,
             save_bytes,
             certs_list,

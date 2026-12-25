@@ -186,8 +186,16 @@ pub(crate) async fn sftp_owner(files: State<'_, Files>, sid: String, path: Strin
 /// Rechte und Besitzer setzen, auf Wunsch rekursiv und mit sudo (nur nach Bestätigung in der Oberfläche).
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn sftp_set_perms(files: State<'_, Files>, sid: String, path: String, mode: Option<u32>, owner: Option<String>, recursive: bool, sudo: bool, password: Option<String>) -> Result<(), String> {
-    let script = sftp::perms_script(&path, mode, owner.as_deref(), recursive)?;
+pub(crate) async fn sftp_set_perms(files: State<'_, Files>, sid: String, path: String, mode: Option<u32>, owner: Option<String>, recursive: bool, sudo: bool, password: Option<String>, file_mode: Option<u32>) -> Result<(), String> {
+    // Rekursiv getrennt: `mode` für Ordner, `file_mode` für Dateien (z. B. 755/644); Besitzer wie gewohnt.
+    let script = match (recursive, mode, file_mode) {
+        (true, Some(d), Some(f)) => {
+            let own = owner.as_deref().filter(|o| !o.trim().is_empty()).map(|o| sftp::perms_script(&path, None, Some(o), true)).transpose()?;
+            let split = fileops::split_perms_script(&path, d, f)?;
+            own.map_or(split.clone(), |o| format!("{split} && {o}"))
+        }
+        _ => sftp::perms_script(&path, mode, owner.as_deref(), recursive)?,
+    };
     ssh_files(&files, &sid).await?.exec(&script, sudo, password.as_deref()).await.map(|_| ())
 }
 
@@ -295,4 +303,186 @@ pub(crate) async fn local_trash(paths: Vec<String>) -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn term_profiles() -> Vec<profiles::Profile> {
     tauri::async_runtime::spawn_blocking(profiles::detect).await.unwrap_or_default()
+}
+
+// ---------- Archive, Kopieren/Verschieben, Eigenschaften, Suche (src/fileops.rs) ----------
+
+/// Archiv auf dem Server erstellen; gibt den Pfad zurück.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn sftp_archive(files: State<'_, Files>, sid: String, dir: String, names: Vec<String>, out: String, format: String, level: String, sudo: bool, password: Option<String>) -> Result<String, String> {
+    let script = fileops::create_script(&dir, &names, &out, fileops::fmt_for_create(&format)?, &level)?;
+    ssh_files(&files, &sid).await?.exec(&script, sudo, password.as_deref()).await?;
+    Ok(sftp::rjoin(&dir, &out))
+}
+
+/// Archiv auf dem Server entpacken; gibt den neuen Namen in `dest_dir` zurück.
+#[tauri::command]
+pub(crate) async fn sftp_extract(files: State<'_, Files>, sid: String, archive: String, dest_dir: String, mode: String, sudo: bool, password: Option<String>) -> Result<String, String> {
+    let script = fileops::extract_script(&archive, &dest_dir, &mode)?;
+    let out = ssh_files(&files, &sid).await?.exec(&script, sudo, password.as_deref()).await?;
+    Ok(out.lines().last().unwrap_or_default().to_string())
+}
+
+#[tauri::command]
+pub(crate) async fn sftp_archive_list(files: State<'_, Files>, sid: String, archive: String) -> Result<Vec<fileops::ArchiveItem>, String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::list_script(&archive)?, false, None).await?;
+    Ok(fileops::parse_list(&out))
+}
+
+/// Auf dem Server kopieren («copy»), verschieben («move») oder verknüpfen («link») nach `dest_dir/name`.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn sftp_copy(files: State<'_, Files>, sid: String, op: String, src: String, dest_dir: String, name: String, sudo: bool, password: Option<String>) -> Result<(), String> {
+    if let (FileSession::Ftp(f), "move") = (files_get(&files, &sid).await?, op.as_str()) {
+        return f.move_to(&src, &sftp::rjoin(&dest_dir, &name)).await;
+    }
+    let script = fileops::copy_script(&op, &src, &dest_dir, &name)?;
+    ssh_files(&files, &sid).await?.exec(&script, sudo, password.as_deref()).await.map(|_| ())
+}
+
+/// Eigenschaften einer Datei auf dem Server.
+#[tauri::command]
+pub(crate) async fn sftp_props(files: State<'_, Files>, sid: String, path: String) -> Result<fileops::Props, String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::props_script(&path)?, false, None).await?;
+    Ok(parse_props(&out))
+}
+
+fn parse_props(out: &str) -> fileops::Props {
+    let mut lines = out.lines();
+    let f: Vec<&str> = lines.next().unwrap_or_default().split('|').collect();
+    let num = |i: usize| f.get(i).and_then(|v| v.trim().parse::<u64>().ok());
+    let kind = f.first().map(|k| k.to_lowercase()).unwrap_or_default();
+    let link = f.get(8).map(|n| n.trim()).filter(|n| !n.is_empty()).and_then(|n| match n.split_once(" -> ") {
+        Some((_, t)) => Some(t.trim_matches(['\'', '"', '‘', '’']).to_string()),
+        None if kind.contains("link") && !n.starts_with('\'') && !n.starts_with('/') || kind.contains("link") => Some(n.trim_matches(['\'', '"']).to_string()),
+        None => None,
+    });
+    fileops::Props {
+        kind: if kind.contains("link") { "Verknüpfung".into() } else if kind.contains("directory") { "Ordner".into() } else if kind.contains("regular") { "Datei".into() } else { f.first().unwrap_or(&"").to_string() },
+        size: num(1).unwrap_or(0),
+        owner: f.get(2).unwrap_or(&"").to_string(),
+        group: f.get(3).unwrap_or(&"").to_string(),
+        perm: f.get(4).and_then(|p| u32::from_str_radix(p.trim(), 8).ok()),
+        modified: num(5),
+        accessed: num(6),
+        created: num(7).filter(|t| *t > 0),
+        link: if kind.contains("link") { link } else { None },
+        links: num(9),
+        describe: lines.next().unwrap_or_default().trim().to_string(),
+    }
+}
+
+/// Ordner zählen: (Dateien, Ordner, Byte).
+#[tauri::command]
+pub(crate) async fn sftp_count(files: State<'_, Files>, sid: String, path: String) -> Result<(u64, u64, u64), String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::count_script(&path)?, false, None).await?;
+    let n: Vec<u64> = out.split_whitespace().map(|v| v.parse().unwrap_or(0)).collect();
+    Ok((n.first().copied().unwrap_or(0), n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0) * 1024))
+}
+
+#[tauri::command]
+pub(crate) async fn sftp_hash(files: State<'_, Files>, sid: String, path: String, algo: String) -> Result<String, String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::hash_script(&path, &algo)?, false, None).await?;
+    let h = out.split_whitespace().next().unwrap_or_default().to_lowercase();
+    if h.is_empty() || !h.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(format!("Unerwartete Antwort: {out}"));
+    }
+    Ok(h)
+}
+
+/// (gesamt, frei) in Byte am Ort auf dem Server.
+#[tauri::command]
+pub(crate) async fn sftp_free(files: State<'_, Files>, sid: String, path: String) -> Result<(u64, u64), String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::free_script(if path.is_empty() { "." } else { &path })?, false, None).await?;
+    let n: Vec<u64> = out.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+    match n[..] {
+        [t, f, ..] => Ok((t, f)),
+        _ => Err("Freier Platz unbekannt".into()),
+    }
+}
+
+/// Text in Dateien suchen; relative Pfade.
+#[tauri::command]
+pub(crate) async fn sftp_grep(files: State<'_, Files>, sid: String, dir: String, text: String, case: bool, hidden: bool) -> Result<Vec<String>, String> {
+    let out = ssh_files(&files, &sid).await?.exec(&fileops::grep_script(&dir, &text, case, hidden)?, false, None).await?;
+    Ok(out.lines().filter(|l| !l.is_empty()).map(String::from).collect())
+}
+
+/// Benutzer und Gruppen auf dem Server, für die Auswahl im Rechte-Dialog.
+#[tauri::command]
+pub(crate) async fn sftp_owners(files: State<'_, Files>, sid: String) -> Result<(Vec<String>, Vec<String>), String> {
+    let out = ssh_files(&files, &sid).await?.exec(fileops::OWNERS_SCRIPT, false, None).await?;
+    let (u, g) = out.split_once("\n--").unwrap_or((&out, ""));
+    let list = |s: &str| s.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "--").map(String::from).collect();
+    Ok((list(u), list(g)))
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn local_archive(dir: String, names: Vec<String>, out: String, format: String, level: String, password: Option<String>) -> Result<String, String> {
+    blocking(move || fileops::local_create(&dir, &names, &out, &format, &level, password.as_deref())).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_extract(archive: String, dest_dir: String, mode: String, password: Option<String>) -> Result<String, String> {
+    blocking(move || fileops::local_extract(&archive, &dest_dir, &mode, password.as_deref())).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_archive_list(archive: String) -> Result<Vec<fileops::ArchiveItem>, String> {
+    blocking(move || fileops::local_list_archive(&archive)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_copy(op: String, src: String, dest_dir: String, name: String) -> Result<String, String> {
+    blocking(move || fileops::local_copy(&op, &src, &dest_dir, &name)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_props(path: String) -> Result<fileops::Props, String> {
+    blocking(move || fileops::local_props(&path)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_count(path: String) -> Result<(u64, u64, u64), String> {
+    blocking(move || fileops::local_count(&path)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_hash(path: String, algo: String) -> Result<String, String> {
+    blocking(move || fileops::local_hash(&path, &algo)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_free(path: String) -> Result<(u64, u64), String> {
+    blocking(move || fileops::local_free(&path)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_chmod(path: String, mode: u32, recursive: bool, file_mode: Option<u32>) -> Result<(), String> {
+    blocking(move || fileops::local_chmod(&path, mode, recursive, file_mode)).await
+}
+
+#[tauri::command]
+pub(crate) async fn local_grep(dir: String, text: String, case: bool, hidden: bool) -> Result<Vec<sftp::Entry>, String> {
+    blocking(move || fileops::local_grep(&dir, &text, case, hidden)).await
+}
+
+#[cfg(test)]
+mod props_tests {
+    #[test]
+    fn gnu_and_bsd() {
+        let p = super::parse_props("regular file|1234|www-data|www-data|644|1700000000|1700000001|0|'/srv/a'|1|42\nHTML document, ASCII text");
+        assert_eq!((p.kind.as_str(), p.size, p.perm, p.created, p.describe.as_str()), ("Datei", 1234, Some(0o644), None, "HTML document, ASCII text"));
+        let l = super::parse_props("symbolic link|9|mike|staff|777|1|1|1|'/srv/l' -> '/etc/hosts'|1|7");
+        assert_eq!((l.kind.as_str(), l.link.as_deref()), ("Verknüpfung", Some("/etc/hosts")));
+        let b = super::parse_props("Symbolic Link|9|mike|staff|755|1|1|1|/etc/hosts|1|7");
+        assert_eq!(b.link.as_deref(), Some("/etc/hosts"));
+        let d = super::parse_props("Directory|96|mike|staff|755|1|1|1||3|7");
+        assert_eq!((d.kind.as_str(), d.link), ("Ordner", None));
+    }
 }

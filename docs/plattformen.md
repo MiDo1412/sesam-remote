@@ -49,6 +49,15 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Rückfrage vor dem Überschreiben, Ordner zusammenführen | ✓ | ✓ | ✓ | ✓ |
 | Papierkorb auf dem Server, Rückgängig | ✓ ⌘Z | ✓ Strg+Z | ✓ Strg+Z | ✓ (⌘Z mit Tastatur) |
 | Werkzeugleiste je Seite (Neuer Ordner, Neue Datei, Umbenennen, Löschen) | ✓ lokal in den Papierkorb | ✓ lokal in den Papierkorb | ✓ lokal in den Papierkorb (Freedesktop) | ✓ lokal endgültig (iPadOS hat keinen Papierkorb); iPhone: «…» je Seite |
+| Archive erstellen (ZIP, TAR, TAR.GZ/XZ/BZ2/ZST, 7Z) und entpacken, Inhalt ansehen; auf dem Server mit zip/tar/7z/bsdtar/python3 dort | ✓ lokal alle Formate (ZIP/TAR/TAR.GZ eingebaut, andere mit `tar` des Systems) | ✓ lokal alle Formate (`tar.exe` von Windows 10/11) | ✓ lokal alle Formate | ✓ lokal ZIP, TAR, TAR.GZ (eingebaut); auf dem Server alle |
+| ZIP mit Passwort (AES-256) | ✓ lokal erstellen und entpacken; auf dem Server nur erstellen | ✓ ebenso | ✓ ebenso | ✓ ebenso |
+| Kopieren, Ausschneiden, Einfügen, Duplizieren, Verschieben/Kopieren nach …, auf Ordner ziehen (Alt = kopieren) | ✓ | ✓ | ✓ | ✓ (Ziehen mit Finger/Maus) |
+| Verknüpfung (Symlink) erstellen | ✓ | ✓ Entwicklermodus oder Administrator | ✓ | ✓ nur auf dem Server |
+| Rechte ändern mit Vorlagen, Besitzer/Gruppe aus der Liste des Servers, Ordner und Dateien getrennt | ✓ Server und lokal | ✓ Server; lokal regelt Windows die Rechte | ✓ Server und lokal | ✓ nur auf dem Server |
+| Eigenschaften (Grösse mit Inhalt, Zeiten, Rechte, Besitzer, Art) und Prüfsumme MD5/SHA-1/SHA-256/SHA-512 mit Vergleich | ✓ | ✓ | ✓ | ✓ |
+| Im Inhalt suchen (Text in Dateien, rekursiv) | ✓ | ✓ | ✓ | ✓ |
+| Mehrere umbenennen (Ersetzen mit Regex, Muster mit Nummer, Gross/klein) | ✓ | ✓ | ✓ | ✓ |
+| Freier Speicher je Seite | ✓ | ✓ | ✓ | ✓ |
 | Mit Administratorrechten (sudo auf dem Server) | ✓ | ✓ | ✓ | ✓ |
 
 ## Bedienung

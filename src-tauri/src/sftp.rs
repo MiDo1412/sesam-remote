@@ -620,7 +620,11 @@ pub fn local_list(path: &str) -> Result<Listing, String> {
         let Ok(m) = std::fs::metadata(e.path()) else { continue };
         let modified = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs());
         let size = if m.is_dir() { 0 } else { m.len() };
-        entries.push(Entry { name: e.file_name().to_string_lossy().into_owned(), dir: m.is_dir(), size, modified, perm: None });
+        #[cfg(unix)]
+        let perm = Some(std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o7777);
+        #[cfg(not(unix))]
+        let perm = None;
+        entries.push(Entry { name: e.file_name().to_string_lossy().into_owned(), dir: m.is_dir(), size, modified, perm });
     }
     sort(&mut entries);
     let parent = match p.parent() {

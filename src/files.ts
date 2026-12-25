@@ -1,9 +1,9 @@
 import { dropFiles } from "./dropfiles";
 import { locale, tr } from "./i18n";
-import { askConflict, type Choice } from "./conflict";
+import { askConflict, numbered, type Choice } from "./conflict";
 import { showPreview } from "./preview";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { api, CERT_CHANGED, CERT_UNKNOWN, filesProtocol, ftpLabel, HOSTKEY_UNKNOWN, type Entry, type Progress } from "./api";
+import { api, CERT_CHANGED, CERT_UNKNOWN, filesProtocol, ftpLabel, HOSTKEY_UNKNOWN, type CopyOp, type Entry, type Progress } from "./api";
 import { ask, askHostKey, askPassword, askText, choose, tell } from "./ui";
 import { compareDirs, type Mark } from "./compare";
 import { openMenu, type MenuItem } from "./menu";
@@ -14,6 +14,10 @@ import { handoffDone, toolButton, toolSep, type TabCtx, type TabHandle } from ".
 import { localNetworkText } from "./ubuntu";
 
 import { askPerms } from "./files/perms";
+import { askArchive, showArchive } from "./files/archive";
+import { showProps } from "./files/props";
+import { askBatchRename } from "./files/batch";
+import { archiveStem, filesSettings, isArchive, type ExtractMode } from "./files/prefs";
 import { editText } from "./files/editor";
 import { appSettings } from "./settings";
 import { el, fileIcon, formatDate, formatSize, permText, type Pane, type Side, type SortKey } from "./files/format";
@@ -202,14 +206,17 @@ const openPlaces = () =>
       const v = await openMenu(viewBtn, [
         { value: "hidden", label: "Versteckte Dateien zeigen", checked: hiddenBox.checked },
         { value: "deep", label: "Filter durchsucht Unterordner", checked: deepBox.checked },
+        { value: "grep", label: "Im Inhalt suchen …", icon: ICON.findText, shortcut: isMacUi ? "⇧⌘F" : "Strg+Umschalt+F", separator: true, disabled: side === "remote" && !canExec() },
       ]);
+      if (v === "grep") return void findText(pane);
       const box = v === "hidden" ? hiddenBox : v === "deep" ? deepBox : null;
       if (!box) return;
       box.checked = !box.checked;
       box.dispatchEvent(new Event("change"));
       viewBtn.classList.toggle("on", hiddenBox.checked || deepBox.checked);
     };
-    tools.append(filter, viewBtn);
+    const free = el("span", "pane-free");
+    tools.append(filter, viewBtn, free);
     const acts = el("span", "pane-acts");
     if (isMobile) {
       const selBtn = el("button", "plain pane-select", "Auswählen") as HTMLButtonElement;
@@ -239,9 +246,12 @@ const openPlaces = () =>
       [ICON.renameItem, "Umbenennen", "F2", () => void renameIn(pane), "act-rename"],
       [ICON.trash, "Löschen", "Entf", () => void deleteIn(pane), "act-delete danger"],
     ];
+    // «…»: iPhone alle Befehle der Leiste, sonst die weiteren (Archive, Zwischenablage, Eigenschaften …), wie im Rechtsklick.
     const more = act(ICON.more, "Weitere Aktionen", "", async () => {
-      const v = await openMenu(more, ACTS.map(([icon, label], i) => ({ value: String(i), label, icon, disabled: root.querySelector<HTMLButtonElement>(`.${ACTS[i][4].split(" ")[0]}`)!.disabled })));
-      if (v !== null) ACTS[Number(v)][3]();
+      const base = isPhone ? ACTS.map(([icon, label], i) => ({ value: `act:${i}`, label, icon, disabled: root.querySelector<HTMLButtonElement>(`.${ACTS[i][4].split(" ")[0]}`)!.disabled })) : [];
+      const v = await openMenu(more, [...base, ...moreItems(pane, base.length > 0)]);
+      if (v?.startsWith("act:")) ACTS[Number(v.slice(4))][3]();
+      else if (v) runItem(pane, v);
     }, "act-more");
     acts.append(...ACTS.map(([i, l, h, r, cls]) => act(i, l, h, r, cls)), more);
     tools.append(acts);
@@ -292,7 +302,7 @@ const openPlaces = () =>
     const scroller = el("div", "pane-list");
     scroller.append(table);
     root.append(head, tools, scroller);
-    const pane: Pane = { side, root, body, pathEl, listing: null, selected: new Set(), anchor: null, cursor: null, deepOn: false, deep: null, token: 0, selectMode: false, sep, sort: "name", desc: false, hidden: false, filter: "", back: [], fwd: [], nav: { back, fwd, up } };
+    const pane: Pane = { side, root, body, pathEl, listing: null, selected: new Set(), anchor: null, cursor: null, deepOn: false, deep: null, token: 0, selectMode: false, sep, sort: "name", desc: false, hidden: false, filter: "", back: [], fwd: [], nav: { back, fwd, up }, free, found: null };
     const goUp = () => pane.listing?.parent != null && load(pane, pane.listing.parent, "go");
     const reload = () => pane.listing && load(pane, pane.listing.path);
     up.onclick = goUp;
@@ -386,7 +396,7 @@ const openPlaces = () =>
         from.pop();
         if (cur != null) to.push(cur);
       }
-      if (cur !== l.path) (expanded.clear(), subLists.clear());
+      if (cur !== l.path) (expanded.clear(), subLists.clear(), (p.found = null), void showFree(p, l.path));
       p.listing = l;
       p.selected.clear();
       p.anchor = p.cursor = null;
@@ -507,6 +517,11 @@ const openPlaces = () =>
     p.nav.fwd.disabled = !p.fwd.length;
     p.nav.up.disabled = l.parent == null;
     if (cmpOn()) return renderCompare(p, cmpRows(cmpFilter));
+    if (p.found) {
+      p.body.replaceChildren(...p.found.entries.map((e) => entryRow(p, e, e.name)));
+      if (!p.body.children.length) emptyRow(p, `Keine Datei enthält «${p.found.q}»`);
+      return;
+    }
     if (p.deepOn && p.filter && p.deep) {
       p.body.replaceChildren(...p.deep.map((e) => entryRow(p, e, e.name)));
       if (!p.body.children.length) emptyRow(p, "Keine Treffer in den Unterordnern");
@@ -595,13 +610,14 @@ const openPlaces = () =>
     const tr = el("tr");
     tr.tabIndex = -1;
     tr.dataset.name = name;
+    if (e.dir) tr.dataset.dir = "1";
     tr.setAttribute("aria-selected", String(p.selected.has(name)));
     tr.classList.toggle("cursor", p.cursor === name);
     const td = el("td", "name");
     if (lead) td.append(lead);
     td.append(fileIcon(e.name, e.dir), el("span", "fname", e.name));
     const dirSize = e.dir ? dirSizes.get(join(p, name)) : undefined;
-    tr.append(td, el("td", "size", e.dir ? (dirSize != null ? formatSize(dirSize) : "—") : formatSize(e.size)), el("td", "date", formatDate(e.modified)));
+    tr.append(td, el("td", "size", e.dir ? (dirSize != null ? formatSize(dirSize) : "—") : p.found && !e.size ? "—" : formatSize(e.size)), el("td", "date", formatDate(e.modified)));
     const at = { ...e, name };
     tr.onclick = (ev) => {
       select(p, name, ev.ctrlKey || ev.metaKey || p.selectMode, ev.shiftKey);
@@ -617,6 +633,7 @@ const openPlaces = () =>
     };
     if (e.perm != null) tr.title = `${e.name}
 Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
+    if (isArchive(e.name) && !e.dir) tr.classList.add("archive");
     return tr;
   }
 
@@ -654,6 +671,18 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     const cmd = isMacUi ? ev.metaKey : ev.ctrlKey;
     const entry = (n: string | null) => (n == null ? null : (p.listing?.entries.find((e) => e.name === n) ?? null));
     if (cmd && ev.key.toLowerCase() === "a") return setSelection(p, new Set(rows)), true;
+    // Zwischenablage und weitere Befehle wie im Finder bzw. Explorer.
+    if (cmd && !ev.shiftKey && !ev.altKey) {
+      const k = ev.key.toLowerCase();
+      if (k === "c") return clipSet(p, false), true;
+      if (k === "x") return clipSet(p, true), true;
+      if (k === "v") return void paste(p), true;
+      if (k === "d") return void duplicate(p), true;
+      if (k === "i" && isMacUi) return void properties(p), true;
+    }
+    if (cmd && ev.shiftKey && ev.key.toLowerCase() === "f") return void findText(p), true;
+    if (ev.key === "Enter" && ev.altKey && !isMacUi) return void properties(p), true;
+    if (ev.key === "Escape" && p.found) return (p.found = null), render(p), true;
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "Home" || ev.key === "End") {
       if (isMacUi && ev.metaKey && ev.key === "ArrowDown") {
         const e = entry(p.cursor);
@@ -1040,7 +1069,18 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       const key = e.dir ? "dir" : "file";
       let choice = policy[key];
       if (!choice) {
-        const d = await askConflict(e, dst, upload ? localName : c.name, upload ? c.name : localName, destDir, left);
+        const d = await askConflict(e, dst, upload ? localName : c.name, upload ? c.name : localName, destDir, left, {
+          merge: true,
+          keepName: uniqueName(e.name, e.dir, new Set(existing.map((x) => x.name))),
+          verb: upload ? "hochladen" : "herunterladen",
+          safety: upload
+            ? ftp
+              ? "Die bisherige Fassung wird auf diesem Computer gesichert – mit «Rückgängig» zurückholbar."
+              : `Die bisherige Fassung kommt in den Papierkorb auf ${c.name} – mit «Rückgängig» zurückholbar.`
+            : isMobile
+              ? "Die bisherige Fassung auf diesem Gerät wird überschrieben."
+              : "Die bisherige Fassung kommt in den Papierkorb dieses Computers.",
+        });
         if (!d.choice) return false;
         choice = d.choice;
         if (d.all) policy[key] = choice;
@@ -1057,6 +1097,14 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       } else if (upload && ftp && dst.size > trashMax()) {
         // FTP: die alte Fassung wird auf diesem Computer gesichert, ausser sie ist grösser als die Grenze.
         if (await ask("Ohne Sicherung ersetzen?", `Die bisherige «${e.name}» ist grösser als ${mb()} und wird nicht gesichert. Trotzdem ersetzen, ohne Rückgängig?`, "Ersetzen")) start(true, src, destDir, e.name, true, undefined, false);
+      } else if (!upload && !isMobile) {
+        // Herunterladen und ersetzen: die Datei auf diesem Computer zuerst in den Papierkorb des Systems.
+        try {
+          await api.localTrash([pjoin(dSep, destDir, e.name)]);
+          start(false, src, destDir, e.name);
+        } catch {
+          start(false, src, destDir, e.name, true);
+        }
       } else start(upload, src, destDir, e.name, true);
     }
     return true;
@@ -1521,7 +1569,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       tell("Datei nicht angelegt", String(e));
     }
   }
-  const renameIn = (p: Pane) => (p.side === "remote" ? renameRemote() : renameLocal());
+  const renameIn = (p: Pane) => (p.selected.size > 1 ? batchRename(p) : p.side === "remote" ? renameRemote() : renameLocal());
   const deleteIn = (p: Pane) => (p.side === "remote" ? deleteRemote() : deleteLocal());
 
   /** Lokal löschen: in den Papierkorb des Systems; iPad/iPhone kennen keinen, dort endgültig. */
@@ -1591,13 +1639,28 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     if (!sid || !p.listing) return;
     const path = join(p, e.name);
     const s = sid;
-    const owner = await api.sftpOwner(s, path).catch(() => "");
-    const got = await askPerms(path, e, owner);
+    const [owner, owners] = await Promise.all([api.sftpOwner(s, path).catch(() => ""), api.sftpOwners(s).catch(() => null)]);
+    const got = await askPerms(path, e, owner, owners);
     if (!got) return;
-    const { mode, start, newOwner, recursive } = got;
+    const { mode, start, newOwner, recursive, fileMode } = got;
     if (mode === start && !newOwner && !recursive) return;
     try {
-      if (await withSudo("Rechte ändern", (sudo, pw) => api.sftpSetPerms(s, path, mode, newOwner, recursive, sudo, pw))) await load(p, p.listing!.path);
+      if (await withSudo("Rechte ändern", (sudo, pw) => api.sftpSetPerms(s, path, mode, newOwner, recursive, sudo, pw, fileMode))) await load(p, p.listing!.path);
+    } catch (err) {
+      tell("Berechtigungen nicht geändert", String(err));
+    }
+  }
+
+  /** Rechte auf diesem Computer (macOS, Linux). */
+  async function chmodLocal(e: Entry) {
+    const p = panes.local;
+    if (!p.listing) return;
+    const path = join(p, e.name);
+    const got = await askPerms(path, e, null, null, false);
+    if (!got || (got.mode === got.start && !got.recursive)) return;
+    try {
+      await api.localChmod(path, got.mode, got.recursive, got.fileMode);
+      await load(p, p.listing.path);
     } catch (err) {
       tell("Berechtigungen nicht geändert", String(err));
     }
@@ -1627,9 +1690,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     if (e) {
       items.push(
         { value: "transfer", label: remote ? "Herunterladen" : "Hochladen", icon: remote ? ICON.download : ICON.upload, disabled: !sid },
-        { value: "rename", label: "Umbenennen …", icon: ICON.rename, shortcut: remote ? "F2" : undefined, disabled: !one || (remote && scp) },
       );
-      if (remote) items.push({ value: "chmod", label: ftp ? "Rechte ändern …" : "Berechtigungen …", icon: ICON.permissions, disabled: !one || scp });
       if (!e.dir) items.push({ value: "preview", label: "Vorschau", icon: ICON.eye, shortcut: "Leertaste", disabled: !one });
       if (!e.dir) {
         // Erst «Bearbeiten» mit dem Editor aus den Einstellungen (F4), dann die übrigen Wege als Alternative.
@@ -1643,30 +1704,469 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
         ways[main] = { ...ways[main], shortcut: "F4" };
         items.push(ways[main], ...ways.filter((_, i) => i !== main));
       }
-      if (e.dir) items.push({ value: "size", label: "Grösse berechnen", icon: ICON.folder });
-      items.push({ value: "copy", label: "Pfad kopieren", icon: ICON.copy });
+      items.push({ value: "rename", label: p.selected.size > 1 ? `${p.selected.size} Elemente umbenennen …` : "Umbenennen …", icon: ICON.renameItem, shortcut: "F2", disabled: remote && (scp || !sid) });
+      items.push(...moreItems(p, true));
+      items.push({ value: "copyPath", label: p.selected.size > 1 ? "Pfade kopieren" : "Pfad kopieren", icon: ICON.copy });
       items.push({ value: "delete", label: "Löschen", icon: ICON.trash, shortcut: "Entf", disabled: remote && scp, separator: true });
-    }
-    if (p.listing?.entries.length) items.push({ value: "all", label: "Alle auswählen", shortcut: isMacUi ? "⌘A" : "Strg+A", separator: !!e });
-    if (p.listing?.path) {
-      items.push({ value: "mkdir", label: "Neuer Ordner …", icon: ICON.newFolder, separator: !!e, disabled: remote && !sid });
-      items.push({ value: "touch", label: "Neue Datei …", icon: ICON.plus, disabled: remote && (!sid || scp) });
+    } else {
+      if (clip) items.push({ value: "paste", label: pasteLabel(p), icon: ICON.paste, shortcut: keyLabel("Strg+V") });
+      if (p.listing?.entries.length) items.push({ value: "all", label: "Alle auswählen", shortcut: isMacUi ? "⌘A" : "Strg+A", separator: !!clip });
+      if (p.listing?.path) {
+        items.push({ value: "mkdir", label: "Neuer Ordner …", icon: ICON.newFolder, separator: true, disabled: remote && !sid });
+        items.push({ value: "touch", label: "Neue Datei …", icon: ICON.plus, disabled: remote && (!sid || scp) });
+        items.push({ value: "grep", label: "Im Inhalt suchen …", icon: ICON.findText, separator: true, disabled: remote && !canExec() });
+        items.push({ value: "here", label: "Eigenschaften dieses Ordners", icon: ICON.info });
+      }
     }
     if (!items.length) return;
     const v = await openMenu(anchor, items);
-    if (v === "transfer") transfer(p, [...p.selected]);
-    if (v === "rename") renameIn(p);
-    if (v === "chmod" && e) chmod(e);
-    if (v === "copy") api.clipWrite([...p.selected].map((n) => join(p, n)).join("\n")).catch(() => {});
-    if (v === "delete") deleteIn(p);
-    if (v === "mkdir") mkdir(p);
-    if (v === "touch") newFile(p);
-    if (v === "all") setSelection(p, new Set(rowNames(p)));
-    if (v === "preview") preview(p);
-    if (v === "edit") editFile(p, { ...appSettings(), editor: "system" });
-    if (v === "editCustom") editFile(p);
-    if (v === "editor" && e) void editInline(e, p);
-    if (v === "size") for (const n of p.selected) folderSize(p, n);
+    if (v) runItem(p, v, e);
+  }
+
+  /** Server-Aktionen, die Befehle auf dem Server brauchen (SFTP über SSH, nicht SCP oder FTP). */
+  const canExec = () => !!sid && !ftp && !scp;
+  /** Aktionen über Übertragen und Bearbeiten hinaus: Zwischenablage, Archive, Ort, Info (Rechtsklick und «…»). */
+  function moreItems(p: Pane, separate: boolean): MenuItem[] {
+    const remote = p.side === "remote";
+    const sel = [...p.selected];
+    const one = sel.length === 1;
+    const e = one ? entryOf(p, sel[0]) : undefined;
+    const exec = !remote || canExec();
+    const move = !remote || canExec() || (ftp && !!sid);
+    const mod = (k: string) => keyLabel(`Strg+${k}`);
+    const items: MenuItem[] = [
+      { value: "cut", label: "Ausschneiden", icon: ICON.cut, shortcut: mod("X"), disabled: !sel.length || !move, separator: separate },
+      { value: "copy", label: "Kopieren", icon: ICON.copy, shortcut: mod("C"), disabled: !sel.length },
+      { value: "paste", label: clip ? pasteLabel(p) : "Einfügen", icon: ICON.paste, shortcut: mod("V"), disabled: !clip || !p.listing?.path },
+      { value: "duplicate", label: "Duplizieren", icon: ICON.duplicate, shortcut: mod("D"), disabled: !sel.length || !exec },
+      { value: "moveTo", label: "Verschieben nach …", icon: ICON.moveTo, disabled: !sel.length || !move },
+      { value: "copyTo", label: "Kopieren nach …", icon: ICON.copy, disabled: !sel.length || !exec },
+      { value: "compress", label: one ? `«${sel[0]}» komprimieren …` : sel.length ? `${sel.length} Elemente komprimieren …` : "Komprimieren …", icon: ICON.archive, separator: true, disabled: !sel.length || !exec },
+    ];
+    if (e && !e.dir && isArchive(e.name)) {
+      const mode = filesSettings().extract;
+      items.push(
+        { value: "extract", label: mode === "here" ? "Hier entpacken" : mode === "folder" ? `In «${archiveStem(e.name)}» entpacken` : "Entpacken", icon: ICON.extract, disabled: !exec },
+        { value: mode === "here" ? "extractFolder" : "extractHere", label: mode === "here" ? `In «${archiveStem(e.name)}» entpacken` : "Hier entpacken", icon: ICON.extract, disabled: !exec },
+        { value: "archiveView", label: "Inhalt ansehen …", icon: ICON.archiveView, disabled: !exec },
+      );
+    }
+    items.push({ value: "link", label: "Verknüpfung erstellen …", icon: ICON.symlink, separator: true, disabled: !one || !exec || (!remote && isMobile) });
+    if (remote || (!isWin && !isMobile)) items.push({ value: "chmod", label: ftp && remote ? "Rechte ändern …" : "Berechtigungen …", icon: ICON.permissions, disabled: !one || (remote && (scp || !sid)) });
+    if (sel.some((n) => entryOf(p, n)?.dir)) items.push({ value: "size", label: "Grösse berechnen", icon: ICON.folder });
+    items.push({ value: "props", label: "Eigenschaften", icon: ICON.info, shortcut: isMacUi ? "⌘I" : "Alt+Enter", disabled: !one || (remote && !canExec()) });
+    return items;
+  }
+
+  function runItem(p: Pane, v: string, e: Entry | null = null) {
+    const sel = [...p.selected];
+    const first = sel[0] != null ? entryOf(p, sel[0]) : undefined;
+    const act: Record<string, () => unknown> = {
+      transfer: () => transfer(p, sel),
+      rename: () => renameIn(p),
+      chmod: () => first && (p.side === "remote" ? chmod(first) : chmodLocal(first)),
+      copyPath: () => api.clipWrite(sel.map((n) => join(p, n)).join("\n")).catch(() => {}),
+      delete: () => deleteIn(p),
+      mkdir: () => mkdir(p),
+      touch: () => newFile(p),
+      all: () => setSelection(p, new Set(rowNames(p))),
+      preview: () => preview(p),
+      edit: () => editFile(p, { ...appSettings(), editor: "system" }),
+      editCustom: () => editFile(p),
+      editor: () => e && editInline(e, p),
+      size: () => sel.forEach((n) => entryOf(p, n)?.dir && folderSize(p, n)),
+      cut: () => clipSet(p, true),
+      copy: () => clipSet(p, false),
+      paste: () => paste(p),
+      duplicate: () => duplicate(p),
+      moveTo: () => toFolder(p, "move"),
+      copyTo: () => toFolder(p, "copy"),
+      compress: () => compress(p),
+      extract: () => first && extract(p, first, filesSettings().extract),
+      extractHere: () => first && extract(p, first, "here"),
+      extractFolder: () => first && extract(p, first, "folder"),
+      archiveView: () => first && viewArchive(p, first),
+      link: () => first && makeLink(p, first),
+      props: () => properties(p),
+      grep: () => findText(p),
+      here: () => properties(p, true),
+    };
+    void act[v]?.();
+  }
+  const entryOf = (p: Pane, name: string) => (p.found?.entries ?? p.deep ?? p.listing?.entries ?? []).find((x) => x.name === name);
+
+  // ---------- Zwischenablage im Dateifenster: Kopieren, Ausschneiden, Einfügen (auch zwischen den Seiten) ----------
+  let clip: { side: Side; dir: string; items: Entry[]; cut: boolean } | null = null;
+  const pasteLabel = (p: Pane) => {
+    if (!clip) return "Einfügen";
+    const what = clip.items.length === 1 ? `«${clip.items[0].name}»` : `${clip.items.length} Elemente`;
+    if (clip.side !== p.side) return `${what} ${p.side === "remote" ? "hochladen" : "herunterladen"}`;
+    return `${what} hierher ${clip.cut ? "verschieben" : "kopieren"}`;
+  };
+  function clipSet(p: Pane, cut: boolean) {
+    const items = [...p.selected].map((n) => entryOf(p, n)).filter((x): x is Entry => !!x);
+    if (!items.length || !p.listing) return void (status.textContent = "Erst etwas auswählen.");
+    // Treffer aus Unterordnern (Suche) tragen ihren relativen Pfad im Namen: Ordner und Name trennen.
+    const dir = p.listing.path;
+    clip = { side: p.side, dir, items, cut };
+    for (const r of p.body.querySelectorAll<HTMLElement>("tr.cut")) r.classList.remove("cut");
+    if (cut) for (const r of p.body.querySelectorAll<HTMLElement>("tr[aria-selected=true]")) r.classList.add("cut");
+    status.textContent = `${items.length === 1 ? `«${items[0].name}»` : `${items.length} Elemente`} ${cut ? "ausgeschnitten" : "kopiert"} – mit ${keyLabel("Strg+V")} einfügen.`;
+  }
+  async function paste(p: Pane) {
+    if (!clip || !p.listing?.path) return;
+    const c0 = clip;
+    // Auf die andere Seite: übertragen (Ausschneiden verschiebt nicht über die Grenze, das Original bleibt).
+    if (c0.side !== p.side) {
+      const upload = c0.side === "local";
+      await copyInto(upload, c0.dir, c0.items.filter((x) => !x.name.includes("/") && !x.name.includes("\\")), p.listing.path, p.listing.entries, {});
+      if (c0.cut) status.textContent = "Übertragen; das Original bleibt (Verschieben zwischen Computer und Server löscht nichts).";
+      return;
+    }
+    await sameSide(p, c0.cut ? "move" : "copy", c0.dir, c0.items, p.listing.path);
+    if (c0.cut) clip = null;
+  }
+
+  /** Kopieren oder verschieben auf derselben Seite (Server: cp/mv über SSH, mit sudo wenn nötig; lokal in Rust). */
+  async function sameSide(p: Pane, op: CopyOp, srcDir: string, items: Entry[], destDir: string) {
+    const remote = p.side === "remote";
+    if (remote && !sid) return;
+    const sep = remote ? "/" : p.sep;
+    let existing: Entry[];
+    try {
+      const l = await listOf(!remote, destDir);
+      existing = l.entries;
+      destDir = l.path || destDir; // «/home/pi/» und «/home/pi» sind derselbe Ordner
+    } catch (err) {
+      return tell("Ziel nicht lesbar", String(err));
+    }
+    const names = new Set(existing.map((x) => x.name));
+    const policy: { file?: Choice; dir?: Choice } = {};
+    let left = items.filter((x) => names.has(x.name.split(/[\\/]/).pop()!)).length;
+    let done = 0;
+    for (const it of items) {
+      const base = it.name.split(/[\\/]/).pop()!;
+      const src = pjoin(sep, srcDir, it.name);
+      let target = base;
+      let replace = "";
+      const same = srcDir === destDir && !it.name.includes("/") && !it.name.includes("\\");
+      if (same && op === "move") continue; // schon hier
+      if (same) target = copyName(base, it.dir, names);
+      else if (names.has(base)) {
+        left--;
+        const dst = existing.find((x) => x.name === base)!;
+        const key = it.dir ? "dir" : "file";
+        let choice = policy[key];
+        const keepName = uniqueName(base, it.dir, names);
+        if (!choice) {
+          const d = await askConflict({ ...it, name: base }, dst, remote ? c.name : localName, remote ? c.name : localName, destDir, left, {
+            merge: false,
+            keepName,
+            verb: op === "move" ? "verschieben" : "kopieren",
+            safety: remote ? (ftp ? "Die bisherige Fassung wird gelöscht." : `Die bisherige Fassung kommt in den Papierkorb auf ${c.name} – mit «Rückgängig» zurückholbar.`) : isMobile ? "Die bisherige Fassung wird gelöscht." : "Die bisherige Fassung kommt in den Papierkorb dieses Computers.",
+          });
+          if (!d.choice) break;
+          choice = d.choice;
+          if (d.all) policy[key] = choice;
+        }
+        if (choice === "skip" || (choice === "newer" && (it.modified ?? 0) <= (dst.modified ?? 0))) continue;
+        if (choice === "keep") target = keepName;
+        else {
+          replace = pjoin(sep, destDir, base);
+          // Das Ersetzte ist die Quelle selbst oder enthält sie: nie anfassen.
+          if (src === replace || src.startsWith(replace + sep)) {
+            tell("Nicht ersetzt", `«${base}» enthält das Original.`);
+            continue;
+          }
+          target = keepName;
+        }
+      }
+      const run = async (what: CopyOp, from: string, name: string) => {
+        if (!remote) return void (await api.localCopy(what, from, destDir, name)), true;
+        const s = sid!;
+        return !!(await withSudo(op === "move" ? "Verschieben" : "Kopieren", (sudo, pw) => api.sftpCopy(s, what, from, destDir, name, sudo, pw)));
+      };
+      try {
+        if (!(await run(op, src, target))) break;
+        if (replace) {
+          // Erst liegt das Neue sicher daneben, dann kommt das Alte weg: Ein Abbruch verliert nichts.
+          let gone = true;
+          try {
+            if (!remote) await api.localTrash([replace]);
+            else if (ftp) await api.sftpRemove(sid!, replace);
+            else gone = await trashOne(replace, `↺ ${base} (ersetzt)`);
+          } catch (err) {
+            gone = false;
+            tell("Nicht ersetzt", `${String(err)}\n\nDie neue Fassung heisst «${target}».`);
+          }
+          if (gone && (await run("move", pjoin(sep, destDir, target), base))) target = base;
+        }
+        names.add(target);
+        done++;
+      } catch (err) {
+        tell(op === "move" ? "Nicht verschoben" : "Nicht kopiert", explain(err));
+        break;
+      }
+    }
+    if (done) status.textContent = `${done} ${done === 1 ? "Element" : "Elemente"} ${op === "move" ? "verschoben" : "kopiert"}.`;
+    // Beide betroffenen Ordner neu einlesen, wenn sie offen sind.
+    for (const q of Object.values(panes)) if (q.side === p.side && q.listing && (q.listing.path === destDir || q.listing.path === srcDir)) await load(q, q.listing.path);
+  }
+  /** «bericht.pdf» → «bericht Kopie.pdf», dann «bericht Kopie (2).pdf». */
+  function copyName(name: string, dir: boolean, taken: Set<string>) {
+    const i = name.lastIndexOf(".");
+    const base = !dir && i > 0 ? `${name.slice(0, i)} Kopie${name.slice(i)}` : `${name} Kopie`;
+    return taken.has(base) ? uniqueName(base, dir, taken) : base;
+  }
+  function uniqueName(name: string, dir: boolean, taken: Set<string>) {
+    let n = 2;
+    while (taken.has(numbered(name, n, dir))) n++;
+    return numbered(name, n, dir);
+  }
+  async function duplicate(p: Pane) {
+    const items = [...p.selected].map((n) => entryOf(p, n)).filter((x): x is Entry => !!x && !x.name.includes("/"));
+    if (!items.length || !p.listing) return void (status.textContent = "Erst etwas auswählen.");
+    if (p.side === "remote" && !canExec()) return void (status.textContent = "Duplizieren geht nur über SSH (SFTP).");
+    await sameSide(p, "copy", p.listing.path, items, p.listing.path);
+  }
+  async function toFolder(p: Pane, op: CopyOp) {
+    const items = [...p.selected].map((n) => entryOf(p, n)).filter((x): x is Entry => !!x);
+    if (!items.length || !p.listing) return;
+    const where = p.side === "remote" ? `auf ${c.name}` : "auf diesem Computer";
+    const other_ = other(p).listing?.path;
+    const dest = await askText(op === "move" ? "Verschieben nach" : "Kopieren nach", `Ordner ${where}`, op === "move" ? "Verschieben" : "Kopieren", p.side === "local" && other_ == null ? p.listing.path : p.listing.path);
+    if (!dest || dest === p.listing.path) return;
+    await sameSide(p, op, p.listing.path, items, dest);
+  }
+
+  /** Verknüpfung (symbolischer Link) auf das gewählte Element anlegen, im selben Ordner oder anderswo. */
+  async function makeLink(p: Pane, e: Entry) {
+    if (!p.listing) return;
+    const remote = p.side === "remote";
+    const dir = p.listing.path;
+    const target = join(p, e.name);
+    const v = await askText("Verknüpfung erstellen", `Zeigt auf ${target}. Wo und unter welchem Namen? (Ordner${remote ? ` auf ${c.name}` : ""} und Name)`, "Erstellen", pjoin(remote ? "/" : p.sep, dir, `${e.name} (Verknüpfung)`));
+    if (!v) return;
+    const cut = Math.max(v.lastIndexOf("/"), remote ? -1 : v.lastIndexOf("\\"));
+    const [destDir, name] = cut > 0 ? [v.slice(0, cut) || "/", v.slice(cut + 1)] : [dir, v];
+    try {
+      if (!remote) await api.localCopy("link", target, destDir, name);
+      else {
+        const s = sid!;
+        if (!(await withSudo("Verknüpfung erstellen", (sudo, pw) => api.sftpCopy(s, "link", target, destDir, name, sudo, pw)))) return;
+      }
+      if (p.listing.path === destDir) await load(p, destDir);
+      status.textContent = `Verknüpfung «${name}» erstellt.`;
+    } catch (err) {
+      tell("Verknüpfung nicht erstellt", explain(err));
+    }
+  }
+
+  // ---------- Archive ----------
+  /** Fehler verständlich: fehlendes Werkzeug auf dem Server, Name belegt, Passwort. */
+  function explain(err: unknown) {
+    const m = String(err);
+    if (m.startsWith("NOTOOL:")) {
+      const tool = m.slice(7).trim();
+      const pkg = tool === "7z" ? "7zip (Debian/Ubuntu: 7zip oder p7zip-full)" : tool;
+      return `Auf ${c.name} fehlt das Programm «${tool}». Installieren, z. B.:\n\nsudo apt install ${tool === "7z" ? "7zip" : tool}   (Debian, Ubuntu, Raspberry Pi OS)\nsudo dnf install ${tool === "7z" ? "p7zip" : tool}   (Fedora, RHEL)\nbrew install ${tool === "7z" ? "sevenzip" : tool}   (macOS)\n\nPaket: ${pkg}. Oder ein anderes Format wählen.`;
+    }
+    if (m.startsWith("EXISTS:")) return m.slice(7);
+    return m;
+  }
+
+  /** Kleiner Eintrag in der Übertragungsliste für Aufgaben ohne Fortschrittsangabe (Archive). */
+  function jobRow(label: string) {
+    const row = el("div", "transfer");
+    const bar = el("progress");
+    bar.setAttribute("aria-label", label);
+    const state = el("span", "transfer-state", "Läuft …");
+    row.append(el("span", "transfer-name", label), bar, state, el("span"));
+    transferList.prepend(row);
+    return {
+      drop: () => row.remove(),
+      ok: (text: string): void => {
+        bar.max = 1;
+        bar.value = 1;
+        state.textContent = text;
+        row.classList.add("ok");
+      },
+      fail: (text: string): void => {
+        bar.max = 1;
+        bar.value = 0;
+        state.textContent = `Fehler: ${text}`;
+        state.classList.add("error");
+        state.title = text;
+      },
+    };
+  }
+
+  async function compress(p: Pane) {
+    const names = [...p.selected].filter((n) => !n.includes("/") && !n.includes("\\"));
+    if (!names.length || !p.listing) return void (status.textContent = "Erst auswählen, was ins Archiv soll.");
+    const remote = p.side === "remote";
+    if (remote && !canExec()) return void tell("Nicht möglich", "Archive auf dem Server gehen nur über SSH (SFTP), nicht über FTP oder SCP.");
+    const dir = p.listing.path;
+    const folder = dir.split(/[\\/]/).filter(Boolean).pop() ?? "Archiv";
+    const base = names.length === 1 ? names[0].replace(/\.[^.]+$/, (x) => (entryOf(p, names[0])?.dir ? x : "")) : folder;
+    const what = names.length === 1 ? `«${names[0]}» aus ${dir}${remote ? ` auf ${c.name}` : ""}` : `${names.length} Elemente aus ${dir}${remote ? ` auf ${c.name}` : ""}`;
+    const got = await askArchive(what, base, !remote, isMobile);
+    if (!got) return;
+    const job = jobRow(`${got.name}`);
+    try {
+      const s = sid!;
+      if (remote) {
+        if (!(await withSudo("Archiv erstellen", (sudo, pw) => api.sftpArchive(s, dir, names, got.name, got.format, got.level, sudo, pw).then(() => {})))) return job.fail("abgebrochen");
+      } else await api.localArchive(dir, names, got.name, got.format, got.level, got.password);
+      job.ok("Erstellt");
+      if (p.listing?.path === dir) {
+        await load(p, dir);
+        select(p, got.name, false);
+      }
+    } catch (err) {
+      job.fail(explain(err));
+      tell("Archiv nicht erstellt", explain(err));
+    }
+  }
+
+  async function extract(p: Pane, e: Entry, mode: ExtractMode, password?: string): Promise<void> {
+    if (!p.listing) return;
+    const remote = p.side === "remote";
+    if (remote && !canExec()) return void tell("Nicht möglich", "Entpacken auf dem Server geht nur über SSH (SFTP), nicht über FTP oder SCP.");
+    const dir = p.listing.path;
+    const archive = join(p, e.name);
+    const job = jobRow(`${e.name}`);
+    try {
+      let name = "";
+      if (remote) {
+        const s = sid!;
+        if (!(await withSudo("Entpacken", async (sudo, pw) => void (name = await api.sftpExtract(s, archive, dir, mode, sudo, pw))))) return job.fail("abgebrochen");
+      } else name = await api.localExtract(archive, dir, mode, password);
+      job.ok(name ? `→ ${name}` : "Entpackt");
+      if (p.listing?.path === dir) {
+        await load(p, dir);
+        if (name) select(p, name, false);
+      }
+    } catch (err) {
+      const m = String(err);
+      if (m.startsWith("PASSWORD:")) {
+        job.drop();
+        if (remote)
+          return tell(
+            "Archiv mit Passwort",
+            `«${e.name}» ist passwortgeschützt. Auf dem Server entpackt Sesam es nicht, weil das Passwort dort für andere Benutzer in der Prozessliste sichtbar wäre. Herunterladen und auf diesem Computer entpacken (dort fragt Sesam nach dem Passwort).`,
+          );
+        const pw = await askPassword("Passwort für das Archiv", `«${e.name}» ist verschlüsselt.`, "Entpacken");
+        if (pw) return extract(p, e, mode, pw);
+        return;
+      }
+      job.fail(explain(err));
+      tell("Nicht entpackt", explain(err));
+    }
+  }
+
+  async function viewArchive(p: Pane, e: Entry) {
+    const path = join(p, e.name);
+    status.textContent = `Lese «${e.name}» …`;
+    try {
+      const items = p.side === "remote" ? await api.sftpArchiveList(sid!, path) : await api.localArchiveList(path);
+      status.textContent = "";
+      const v = await showArchive(e.name, items, archiveStem(e.name));
+      if (v) void extract(p, e, v);
+    } catch (err) {
+      status.textContent = "";
+      tell("Inhalt nicht lesbar", explain(err));
+    }
+  }
+
+  // ---------- Eigenschaften, freier Platz, Suche im Inhalt ----------
+  async function properties(p: Pane, folder = false) {
+    if (!p.listing) return;
+    const remote = p.side === "remote";
+    const name = folder ? "" : (p.cursor && p.selected.has(p.cursor) ? p.cursor : [...p.selected][0]);
+    const e = folder ? { name: p.listing.path.split(/[\\/]/).filter(Boolean).pop() ?? p.listing.path, dir: true, size: 0, modified: null, perm: null } : name != null ? entryOf(p, name) : undefined;
+    if (!e) return void (status.textContent = "Erst ein Element auswählen.");
+    if (remote && !canExec()) return void tell("Nicht möglich", "Eigenschaften gehen nur über SSH (SFTP).");
+    const path = folder ? p.listing.path || "/" : join(p, e.name);
+    try {
+      const s = sid!;
+      const props = remote ? await api.sftpProps(s, path) : await api.localProps(path);
+      showProps({
+        name: e.name,
+        path,
+        where: remote ? c.name : localName,
+        props,
+        count: e.dir ? () => (remote ? api.sftpCount(s, path) : api.localCount(path)) : undefined,
+        hash: (algo) => (remote ? api.sftpHash(s, path, algo) : api.localHash(path, algo)),
+        editPerms: folder ? undefined : remote ? (scp ? undefined : () => void chmod({ ...e, perm: props.perm })) : !isWin && !isMobile ? () => void chmodLocal({ ...e, perm: props.perm }) : undefined,
+        copy: (t) => void api.clipWrite(t).catch(() => {}),
+      });
+    } catch (err) {
+      tell("Eigenschaften nicht lesbar", String(err));
+    }
+  }
+
+  /** Freier Platz am Ort, klein in der Werkzeugzeile; nur wenn gewünscht und erst nach einer kurzen Pause. */
+  const freeAt = new Map<Side, string>();
+  async function showFree(p: Pane, path: string) {
+    if (!p.free) return;
+    p.free.textContent = "";
+    p.free.title = "";
+    if (!filesSettings().showFree || (p.side === "remote" && !canExec()) || (p.side === "local" && !path)) return;
+    freeAt.set(p.side, path);
+    try {
+      const [total, free] = p.side === "remote" ? await api.sftpFree(sid!, path) : await api.localFree(path);
+      if (freeAt.get(p.side) !== path || !total) return;
+      p.free.textContent = `${formatSize(free)} frei`;
+      p.free.title = `${formatSize(free)} von ${formatSize(total)} frei (${Math.round((1 - free / total) * 100)} % belegt)`;
+      p.free.classList.toggle("low", free / total < 0.1);
+    } catch {}
+  }
+
+  async function findText(p: Pane) {
+    if (!p.listing?.path) return;
+    const remote = p.side === "remote";
+    if (remote && !canExec()) return void tell("Nicht möglich", "Suchen im Inhalt geht auf dem Server nur über SSH (SFTP).");
+    const q = await askText("Im Inhalt suchen", `Dateien in ${p.listing.path} und allen Unterordnern, die diesen Text enthalten (Gross/klein egal, ohne Binärdateien)`, "Suchen", p.found?.q ?? "");
+    if (!q) return;
+    const dir = p.listing.path;
+    status.textContent = `Suche «${q}» …`;
+    try {
+      const entries = remote ? (await api.sftpGrep(sid!, dir, q, false, p.hidden)).map((name) => ({ name, dir: false, size: 0, modified: null, perm: null })) : await api.localGrep(dir, q, false, p.hidden);
+      if (p.listing?.path !== dir) return;
+      p.found = { q, entries };
+      p.selected.clear();
+      render(p);
+      status.textContent = `${entries.length}${entries.length >= 500 ? "+" : ""} ${entries.length === 1 ? "Datei enthält" : "Dateien enthalten"} «${q}» · Esc zeigt wieder den Ordner`;
+    } catch (err) {
+      status.textContent = `Suche fehlgeschlagen: ${err}`;
+    }
+  }
+
+  async function batchRename(p: Pane) {
+    if (!p.listing) return;
+    const remote = p.side === "remote";
+    if (remote && (!sid || scp)) return;
+    const names = [...p.selected].filter((n) => !n.includes("/") && !n.includes("\\"));
+    const pairs = await askBatchRename(names, new Set(p.listing.entries.map((x) => x.name)));
+    if (!pairs?.length) return;
+    let done = 0;
+    for (const [a, b] of pairs) {
+      try {
+        const path = join(p, a);
+        if (!remote) await api.localRename(path, b);
+        else {
+          const s = sid!;
+          if (!(await withSudo("Umbenennen", (sudo, pw) => (sudo ? api.sftpSudoOp(s, "rename", path, b, pw) : api.sftpRename(s, path, b).then(() => {}))))) break;
+        }
+        done++;
+      } catch (err) {
+        tell("Nicht alles umbenannt", `${a} → ${b}: ${err}`);
+        break;
+      }
+    }
+    status.textContent = `${done} umbenannt.`;
+    await load(p, p.listing.path);
   }
 
   async function renameRemote() {
@@ -1845,10 +2345,17 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     const side = (document.elementFromPoint(x, y)?.closest(".pane") as HTMLElement | null)?.dataset.side as Side | undefined;
     return side && panes[side];
   }
+  /** Ordnerzeile unter dem Zeiger (Ziel zum Hineinlegen) und ihre Seite. */
+  function folderAt(x: number, y: number): { pane: Pane; row: HTMLElement } | null {
+    const row = document.elementFromPoint(x, y)?.closest<HTMLElement>("tr[data-dir]");
+    const pane = row && paneAt(x, y);
+    return row && pane ? { pane, row } : null;
+  }
   function startDrag(p: Pane, name: string, ev: PointerEvent) {
     if (ev.button !== 0) return;
     const [sx, sy] = [ev.clientX, ev.clientY];
     const target = ev.currentTarget as HTMLElement;
+    let into: { pane: Pane; row: HTMLElement } | null = null;
     const move = (m: PointerEvent) => {
       if (!ghost && Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return;
       if (!ghost) {
@@ -1859,7 +2366,16 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       }
       ghost.style.transform = `translate(${m.clientX + 12}px, ${m.clientY + 8}px)`;
       const over = paneAt(m.clientX, m.clientY);
-      for (const q of Object.values(panes)) q.root.classList.toggle("drop", q === over && q !== p);
+      // Auf einen Ordner: hinein (dieselbe Seite = verschieben, mit Alt/Option kopieren; andere Seite = übertragen).
+      const f = folderAt(m.clientX, m.clientY);
+      const ok = f && !(f.pane === p && p.selected.has(f.row.dataset.name!)) && !f.row.dataset.name!.includes("/") ? f : null;
+      if (into?.row !== ok?.row) into?.row.classList.remove("drop-into");
+      into = ok;
+      into?.row.classList.add("drop-into");
+      const copy = m.altKey || into?.pane !== p;
+      ghost.dataset.op = into ? (into.pane === p ? (copy ? "＋ kopieren nach" : "→ verschieben nach") : "→ nach") : "";
+      ghost.textContent = `${p.selected.size > 1 ? `${p.selected.size} Elemente` : name}${into ? ` ${ghost.dataset.op} «${into.row.dataset.name}»` : ""}`;
+      for (const q of Object.values(panes)) q.root.classList.toggle("drop", !into && q === over && q !== p);
     };
     const ac = new AbortController();
     // iPad bricht Berührungen mit pointercancel ab (Geste, Scrollen): aufräumen, nichts übertragen.
@@ -1869,7 +2385,17 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       ghost.remove();
       ghost = null;
       for (const q of Object.values(panes)) q.root.classList.remove("drop");
-      if (u.type === "pointerup" && paneAt(u.clientX, u.clientY) === other(p)) transfer(p, [...p.selected]);
+      into?.row.classList.remove("drop-into");
+      if (u.type !== "pointerup") return;
+      if (into && p.listing && into.pane.listing) {
+        const folder = into.row.dataset.name!;
+        const items = [...p.selected].map((n) => entryOf(p, n)).filter((x): x is Entry => !!x);
+        const dest = join(into.pane, folder);
+        if (into.pane === p) void sameSide(p, u.altKey ? "copy" : "move", p.listing.path, items, dest);
+        else void listOf(into.pane.side === "local", dest).then((l) => copyInto(p.side === "local", p.listing!.path, items.filter((x) => !x.name.includes("/")), l.path, l.entries, {}), (err) => tell("Ziel nicht lesbar", String(err)));
+        return;
+      }
+      if (paneAt(u.clientX, u.clientY) === other(p)) transfer(p, [...p.selected]);
     };
     target.addEventListener("pointermove", move, { signal: ac.signal });
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"] as const) target.addEventListener(t, end, { signal: ac.signal });

@@ -66,6 +66,15 @@ import fWindowConsole from "@fluentui/svg-icons/icons/window_console_20_regular.
 import fPanelLeft from "@fluentui/svg-icons/icons/panel_left_20_regular.svg?raw";
 import fInfo from "@fluentui/svg-icons/icons/info_20_regular.svg?raw";
 import fZoomIn from "@fluentui/svg-icons/icons/zoom_in_20_regular.svg?raw";
+import fFolderZip from "@fluentui/svg-icons/icons/folder_zip_20_regular.svg?raw";
+import fArchiveBack from "@fluentui/svg-icons/icons/archive_arrow_back_20_regular.svg?raw";
+import fCut from "@fluentui/svg-icons/icons/cut_20_regular.svg?raw";
+import fPaste from "@fluentui/svg-icons/icons/clipboard_paste_20_regular.svg?raw";
+import fDocCopy from "@fluentui/svg-icons/icons/document_copy_20_regular.svg?raw";
+import fFolderArrowRight from "@fluentui/svg-icons/icons/folder_arrow_right_20_regular.svg?raw";
+import fDocSearch from "@fluentui/svg-icons/icons/document_search_20_regular.svg?raw";
+import fFolderLink from "@fluentui/svg-icons/icons/folder_link_20_regular.svg?raw";
+import fBoxSearch from "@fluentui/svg-icons/icons/box_search_20_regular.svg?raw";
 // Betriebssystem-Logos einfarbig aus Simple Icons (CC0), gleiche 24-px-Box wie die Fluent-Symbole.
 import linuxLogo from "simple-icons/icons/linux.svg?raw";
 import appleLogo from "simple-icons/icons/apple.svg?raw";
@@ -145,6 +154,15 @@ export const ICON = {
   record: fl(fRecord),
   lock: fl(fLockClosed),
   highlight: fl(fHighlight),
+  archive: fl(fFolderZip),
+  extract: fl(fArchiveBack),
+  cut: fl(fCut),
+  paste: fl(fPaste),
+  duplicate: fl(fDocCopy),
+  moveTo: fl(fFolderArrowRight),
+  findText: fl(fDocSearch),
+  symlink: fl(fFolderLink),
+  archiveView: fl(fBoxSearch),
   osLinux: logo(linuxLogo, 40),
   osUbuntu: logo(ubuntuLogo, 40),
   osMac: logo(appleLogo, 40),
@@ -166,6 +184,8 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   permissions: "lock.shield", eye: "eye", key: "key", sidebar: "sidebar.left", info: "info.circle",
   color: "paintpalette", health: "waveform.path.ecg", link: "link",
   bell: "bell", sliders: "slider.horizontal.3", schedule: "calendar.badge.clock", play: "play", container: "shippingbox", record: "record.circle", lock: "lock", highlight: "highlighter",
+  archive: "doc.zipper", extract: "arrow.up.bin", cut: "scissors", paste: "doc.on.clipboard", duplicate: "plus.square.on.square",
+  moveTo: "arrowshape.turn.up.right", findText: "doc.text.magnifyingglass", symlink: "link.badge.plus", archiveView: "shippingbox",
 };
 
 /** macOS: SF Symbols statt Fluent. Das System zeichnet sie (src-tauri/src/sfsymbol.rs); als leeres <svg> mit Maske,

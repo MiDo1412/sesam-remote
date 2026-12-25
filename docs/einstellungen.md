@@ -57,6 +57,10 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `editorPath` | Pfad zum Programm (bei `custom`) | Allgemein › Bearbeiten mit |
 | `trashDays` | `1`, `3`, `7`, `14`, `30` | Allgemein › Papierkorb auf dem Server |
 | `trashMaxMb` | `100`, `500`, `2000`, `10000` | Allgemein › Papierkorb höchstens |
+| `files.archiveFormat` | `zip`, `tar.gz`, `tar.xz`, `tar.bz2`, `tar.zst`, `tar`, `7z` | Allgemein › Dateien › Archivformat |
+| `files.archiveLevel` | `fast`, `normal`, `best` | Allgemein › Dateien › Komprimierung |
+| `files.extract` | `auto`, `folder`, `here` | Allgemein › Dateien › Entpacken |
+| `files.showFree` | `true`, `false` | Allgemein › Dateien › Freien Speicher anzeigen |
 | `terminal.theme` | ID des Farbschemas, z. B. `auto`, `sesam-dark`, `powershell` | Shell › Farbschema |
 | `terminal.fontSize` | 8 bis 32 | Shell › Schriftgrösse |
 | `terminal.fontFamily` | Name der Schrift, leer = passend zum Design | Shell › Schriftart |

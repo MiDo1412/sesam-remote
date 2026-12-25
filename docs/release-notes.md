@@ -27,6 +27,10 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Textbausteine für alle Verbindungen:** mit Namen, für eine Gruppe oder ein System, mit Platzhaltern wie `{{Dienst}}`; die IT kann sie vorgeben.
 - **Shell-Aufzeichnung:** SSH-Shells mit Zeit im Format asciicast aufzeichnen und in Sesam abspielen (bis 8×, Pausen gekürzt).
 - **Sesam sperren:** nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.
+- **Archive im Dateifenster:** ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST und 7Z erstellen, entpacken und ansehen, auf dem Computer und direkt auf dem Server. ZIP lokal auch mit Passwort (AES-256).
+- **Kopieren und verschieben wie im Explorer:** Ausschneiden, Kopieren, Einfügen, Duplizieren, auf Ordner ziehen (mit Alt kopieren), Verknüpfungen, mehrere Dateien nach Muster umbenennen.
+- **Eigenschaften und Suche:** Grösse, Zeiten, Besitzer, Prüfsumme mit Vergleich, Suche im Inhalt der Dateien, freier Speicher je Seite.
+- **Berechtigungen:** Vorlagen, Benutzer und Gruppen des Servers zur Auswahl, Ordner und Dateien getrennt setzen.
 - **Sitzungen in der Übersicht trennen:** Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.
 
 - **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
@@ -36,12 +40,14 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ### Verbessert
 
+- **Dialog bei gleichen Namen:** Jede Wahl sagt in einer Zeile, was mit der vorhandenen Datei passiert. Beim Ersetzen kommt sie in den Papierkorb, wo es einen gibt.
 - **Einstellungen neu geordnet:** Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.
 - **Erscheinungsbild und Terminal-Designs mit Vorschau:** Automatisch, Hell und Dunkel als Vorschaubilder; jedes Terminal-Profil zeigt sein Design.
 - **Zugangsdaten übersichtlicher:** Suche, Neu und Sicherung in einer Leiste; Abgleich, Tresor und Keeper als Zeilen mit Status.
 
 ### Behoben
 
+- **Ziehen im Dateifenster:** Die Spaltenüberschrift bleibt nicht mehr als heller Balken stehen.
 - **Umgeleitete Konsolenausgabe unter Windows:** `sesam --version > datei`, Pipes und `2>&1` erhalten die Ausgabe wieder.
 - **Abgeschnittene Listen in den Einstellungen:** Zeilen werden nicht mehr gestaucht.
 

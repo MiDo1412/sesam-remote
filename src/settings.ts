@@ -22,6 +22,7 @@ import { api } from "./api";
 import { renderGroupSettings } from "./groups";
 import { hasTabs } from "./tabs";
 import { lockSettings } from "./policy";
+import { filesSettings, saveFilesSettings, type FilesSettings } from "./files/prefs";
 
 export type Appearance = "auto" | "light" | "dark";
 const KEY = "sesam.app";
@@ -69,6 +70,7 @@ let langMenu: ReturnType<typeof enhanceSelect> | undefined;
 let fontMenu: ReturnType<typeof enhanceSelect> | undefined;
 let trashMaxMenu: ReturnType<typeof enhanceSelect> | undefined;
 let keysMenu: { sync(): void } | undefined;
+const filesMenus: Record<string, ReturnType<typeof enhanceSelect>> = {};
 let sizeWatch: ResizeObserver | null = null;
 let onPhone: (() => void) | undefined;
 
@@ -130,6 +132,15 @@ export async function openSettings(tab = "general") {
   trashMax.onchange = () => localStorage.setItem("sesam.trashMaxMb", trashMax.value);
   trashMaxMenu ??= enhanceSelect(trashMax);
   trashMaxMenu.sync();
+  for (const [id, key] of [["settings-archive-format", "archiveFormat"], ["settings-archive-level", "archiveLevel"], ["settings-extract", "extract"]] as const) {
+    const sel = $<HTMLSelectElement>(id);
+    sel.value = filesSettings()[key];
+    sel.onchange = () => saveFilesSettings({ [key]: sel.value } as Partial<FilesSettings>);
+    (filesMenus[id] ??= enhanceSelect(sel)).sync();
+  }
+  const free = $<HTMLInputElement>("settings-show-free");
+  free.checked = filesSettings().showFree;
+  free.onchange = () => saveFilesSettings({ showFree: free.checked });
   const keys = dlg.querySelector<HTMLSelectElement>("[name=systemKeys]")!;
   keys.value = appSettings().systemKeys;
   keysMenu ??= enhanceSelect(keys);
