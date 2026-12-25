@@ -1032,8 +1032,10 @@ body.mobile:not(.phone) #editor-form { width: min(800px, calc(100vw - 48px - var
 /* Ungleiche Ränder (Kamera nur auf einer Seite): Blätter in der Mitte des freien Bereichs, nicht des Bildschirms */
 body.mobile dialog:not(#settings) { translate: calc((var(--sa-l) - var(--sa-r)) / 2) 0; }
 /* Importieren: Auswahl der gefundenen Verbindungen */
-.import-list { display: grid; gap: var(--s-1); max-height: 50vh; overflow: auto; margin: var(--s-3) 0; }
-.import-list .note { margin-left: auto; text-align: right; }
+.import-list { grid-column: 1 / -1; display: grid; gap: var(--s-1); min-width: min(440px, 80vw); max-height: 50vh; overflow: auto; margin: var(--s-3) 0; }
+/* Häkchen links, Name und darunter Adresse/Dienst (vorher brach die Zeile in drei Spalten um). */
+.import-list label { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s-3); align-items: center; padding: var(--s-1) 0; font-weight: 500; }
+.import-list label .note { grid-column: 2; margin: 0; text-align: left; font-weight: 400; }
 /* Eingebauter Editor (Dateien › In Sesam bearbeiten) mit Änderungsansicht */
 dialog.text-editor { width: min(960px, calc(100vw - 32px)); height: min(720px, calc(100vh - 32px)); display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); box-sizing: border-box; }
 dialog.text-editor h2 { margin: 0; overflow-wrap: anywhere; }
@@ -1075,3 +1077,13 @@ body.mobile .row-doors { grid-template-columns: 96px 74px 88px 1fr; }
 .card .thumb.has-peek { background-color: #101a16 !important; color: #bdefd3; }
 .card .thumb.has-peek .thumb-os { display: none; }
 .card .thumb.has-peek .thumb-peek { position: absolute; inset: 0; margin: 0; padding: 0 var(--s-3) 34px; font: 10px/1.5 var(--font-mono); white-space: pre; overflow: hidden; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; -webkit-mask: linear-gradient(transparent, #000 35%); mask: linear-gradient(transparent, #000 35%); }
+
+/* Von der IT verteilte Verbindung (src-tauri/src/managed.rs): kleines Schloss am Namen, Hinweis im Blatt. */
+.managed-badge { flex: none; display: inline-grid; place-items: center; margin-left: var(--s-2); color: var(--muted); vertical-align: -2px; }
+.managed-badge svg { width: 14px; height: 14px; }
+#managed-state { white-space: pre-line; }
+/* Von der IT gesperrte Felder: erkennbar grau, Text bleibt lesbar und kopierbar. */
+.sheet input:disabled:not([type=checkbox], [type=radio]), .sheet textarea:disabled { background: var(--fill); color: var(--muted); cursor: not-allowed; }
+.sheet input[type=checkbox]:disabled, .sheet input[type=radio]:disabled { opacity: 0.5; cursor: not-allowed; }
+.sheet label:has(> input:disabled) { cursor: not-allowed; }
+.segmented label:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }

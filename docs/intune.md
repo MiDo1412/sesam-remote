@@ -80,3 +80,9 @@ gleicher UpgradeCode entfernt das MSI die alte Version selbst.
 
 Bibliothek und Einstellungen liegen pro Benutzer unter `%APPDATA%\ch.sesam.remote\`, Zugangsdaten in der
 Windows-Anmeldeinformationsverwaltung. Die Deinstallation lässt beides stehen.
+
+## Verbindungen mitverteilen
+
+Verbindungen (ohne Passwörter) legt die IT als Datei in `%ProgramFiles%\Sesam Remote\managed\` oder gibt per Richtlinie
+`ManagedConnections` eine Datei auf einer Freigabe vor; Sesam übernimmt sie bei jedem Start. Format, Sperren,
+Platzhalter wie `%USERNAME%` und Intune-Skripte für Windows, macOS und iPad: `docs/verteilen.md`.

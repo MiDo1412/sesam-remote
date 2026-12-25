@@ -109,6 +109,10 @@ pub struct Connection {
     pub persist_shell: String,
     /// KI-Assistenten dürfen über die MCP-Schnittstelle (src/mcp.rs) Befehle per SSH ausführen. Ab Werk aus.
     pub ai_commands: bool,
+    /// Von der IT verteilt (managed.rs): Name der Quelle, z. B. «firma.json»; leer = eigene Verbindung.
+    pub managed: String,
+    /// Felder, die die Quelle festlegt (camelCase wie in der Datei); die übrigen darf man selbst setzen.
+    pub managed_keys: Vec<String>,
 }
 
 impl Default for Connection {
@@ -173,6 +177,8 @@ impl Default for Connection {
             ssh_tunnel: false,
             persist_shell: String::new(),
             ai_commands: false,
+            managed: String::new(),
+            managed_keys: Vec::new(),
         }
     }
 }

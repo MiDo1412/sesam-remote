@@ -26,6 +26,7 @@ mod health;
 mod memory;
 mod ftp;
 mod library;
+mod managed;
 mod perms;
 mod portable;
 #[cfg(desktop)]
@@ -201,6 +202,7 @@ pub fn run() {
                     .item(&MenuItemBuilder::with_id("cmd:quick", "Schnelle Verbindung …").accelerator("CmdOrCtrl+K").build(app)?)
                     .item(&MenuItemBuilder::with_id("cmd:terminal", "Neues Terminal").accelerator("CmdOrCtrl+T").build(app)?)
                     .item(&MenuItemBuilder::with_id("cmd:import", "Importieren …").build(app)?)
+                    .item(&MenuItemBuilder::with_id("cmd:export", "Exportieren …").build(app)?)
                     .separator()
                     // ⌘W wie in Safari: aktiven Tab schliessen, in der Bibliothek das Fenster (src/main.ts «close»)
                     .item(&MenuItemBuilder::with_id("cmd:close", "Schliessen").accelerator("CmdOrCtrl+W").build(app)?)
@@ -320,6 +322,17 @@ pub fn run() {
             jumps::dock::install(app.handle().clone());
             jumps::changed(&dir.join("library.json"));
             app.manage(LibraryPath(dir.join("library.json")));
+            // IT-verteilte Verbindungen (managed.rs) im Hintergrund: eine Freigabe im Netz kann dauern.
+            {
+                let (h, lib) = (app.handle().clone(), LibraryPath(dir.join("library.json")));
+                std::thread::spawn(move || match managed_refresh(&lib) {
+                    Ok(true) => {
+                        let _ = h.emit("library-reload", ());
+                    }
+                    Ok(false) => {}
+                    Err(e) => eprintln!("Verteilte Verbindungen: {e}"),
+                });
+            }
             app.manage(ssh::Shells::default());
             app.manage(Desktops::default());
             app.manage(Files::default());
@@ -357,6 +370,8 @@ pub fn run() {
             shell_write,
             ssh_prompt_answer,
             import_file,
+            connections_export,
+            managed_status,
             ssh_config_path,
             discover_network,
             sync_status,

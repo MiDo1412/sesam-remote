@@ -8,7 +8,7 @@ import { desktopTab } from "./desktop";
 import { filesTab } from "./files";
 import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, openWorkspace, snapshotTabs, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
 import { ask, askPassword, askText, choose, tell } from "./ui";
-import { openImport } from "./importer";
+import { openExport, openImport } from "./importer";
 import { openHelp, topicFor, topics } from "./help";
 import { connectionCommands, initPalette } from "./palette";
 import { clipHistory, initClipHistory } from "./cliphistory";
@@ -476,7 +476,7 @@ function render() {
         "button",
         { type: "button", class: "card", "aria-pressed": String(c.id === selected), "data-id": c.id },
         thumbEl(c, kind),
-        el("div", { class: "card-name" }, c.name),
+        el("div", { class: "card-name" }, c.name, ...managedBadge(c)),
         el("div", { class: "card-sub" }, onlineDot(c), c.user ? `${c.user}@${c.address}` : c.address),
       );
       card.onclick = () => pick(c);
@@ -540,6 +540,14 @@ async function workspaceMenu(anchor: HTMLElement, w: Workspace) {
 addEventListener("sesam:save-workspace", () => void saveWorkspace());
 
 /** Hinweis neben dem Namen, wenn die letzte Zustandsprüfung etwas gefunden hat. */
+/** Schloss an Verbindungen, die die IT verteilt (src-tauri/src/managed.rs). */
+function managedBadge(c: Connection) {
+  if (!c.managed) return [];
+  const t = tr("Von der IT verteilt ({})").replace("{}", tr(c.managed));
+  const b = el("span", { class: "managed-badge", role: "img", "aria-label": t, title: t });
+  b.innerHTML = ICON.permissions;
+  return [b];
+}
 function attnBadge(c: Connection) {
   const a = healthOf(c.id)?.h?.attention ?? [];
   if (!a.length) return [];
@@ -654,7 +662,7 @@ function renderTable(visible: Connection[]): Connection[] {
     os.innerHTML = osIcon(c.os, 18) || ICON.desktop;
     // Gruppe nur als Marke, wenn die Liste nicht schon nach Gruppen gegliedert ist.
     const grp = !grouped && c.group ? [el("span", { class: "row-group" }, groupDot(groups.find((g) => g.name === c.group)?.color ?? ""), c.group)] : [];
-    const name = el("td", { class: "name" }, os, el("span", { class: "row-name" }, c.name), ...attnBadge(c), ...grp);
+    const name = el("td", { class: "name" }, os, el("span", { class: "row-name" }, c.name), ...managedBadge(c), ...attnBadge(c), ...grp);
     const act = el("td", { class: "act-col" }, el("span", { class: "row-doors" }, ...rowDoors(c), favButton(c)));
     if (favs.has(c.id)) act.classList.add("is-fav");
     const tr = el("tr", { "aria-selected": String(c.id === selected), "data-id": c.id }, name, el("td", { class: "mono addr" }, c.user ? `${c.user}@${c.address}` : c.address), el("td", { class: "reach-col" }, reachLabel(c)), act, date);
@@ -997,7 +1005,8 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     ...same.map((x) => ({ value: `merge:${x.id}`, label: `«${x.name}» hier übernehmen …`, icon: ICON.compare })),
     // Verknüpfungen auf dem Schreibtisch gibt es nur auf Computern.
     ...(isMobile || !usable.length ? [] : [{ value: "lnk", label: isMac ? "Verknüpfung auf dem Schreibtisch …" : "Verknüpfung auf dem Desktop …", icon: ICON.link }]),
-    { value: "delete", label: "Löschen …", icon: ICON.trash, separator: true },
+    // Verteilte Verbindungen entfernt nur die IT.
+    ...(c.managed ? [] : [{ value: "delete", label: "Löschen …", icon: ICON.trash, separator: true }]),
   ]);
   if (!v) return;
   const [cmd, arg] = v.split(":");
@@ -1347,7 +1356,8 @@ function edit(c: Connection | null, asNew = false) {
   form.querySelector<HTMLInputElement>(`[name=touchMode][value=${editing.touchMode || "touchpad"}]`)!.checked = true;
   form.querySelector<HTMLInputElement>(`[name=defaultView][value=${editing.defaultView}]`)!.checked = true;
   $("key-row").hidden = true;
-  $("editor-delete").hidden = isNew;
+  $("editor-delete").hidden = isNew || !!editing.managed;
+  lockManaged(editing);
   $("editor-error").textContent = "";
   ($("editor-search") as HTMLInputElement).value = "";
   findOption("");
@@ -1378,6 +1388,35 @@ function findOption(q: string) {
   $("editor-nofind").hidden = !words.length || sections.some((h) => !h.hidden);
 }
 $("editor-search").addEventListener("input", (e) => findOption((e.target as HTMLInputElement).value));
+
+/** Formularnamen für Felder, die im Formular anders heissen (Schalter plus Port, Auswahl statt Ja/Nein). */
+const LOCK_NAMES: Record<string, string[]> = {
+  vncPort: ["vncOn", "vncPort"],
+  sshPort: ["sshOn", "sshPort"],
+  rdpPort: ["rdpOn", "rdpPort"],
+  ftpPort: ["ftpOn", "ftpPort"],
+  ftpActive: ["ftpMode"],
+  rdpUser: ["rdpOwn", "rdpUser"],
+};
+let lockedEls: (HTMLInputElement | HTMLButtonElement)[] = [];
+/** Verteilte Verbindung: was die IT festlegt, ist gesperrt (das Speichern behält es ohnehin); Hinweis oben im Blatt. */
+function lockManaged(c: Connection) {
+  for (const x of lockedEls) x.disabled = false;
+  lockedEls = [];
+  const note = $("editor-managed");
+  note.hidden = !c.managed;
+  if (!c.managed) return;
+  note.textContent = tr("Von der IT verteilt ({}). Gesperrte Felder legt die IT fest; Benutzername, Passwort und Zugangsdaten kannst du selbst setzen, wo sie frei sind.").replace("{}", tr(c.managed));
+  for (const k of c.managedKeys ?? [])
+    for (const n of LOCK_NAMES[k] ?? [k])
+      for (const x of form.querySelectorAll<HTMLInputElement>(`[name="${n}"]`)) {
+        x.disabled = true;
+        lockedEls.push(x);
+        // Aufbereitete Auswahl (menu.ts): der Knopf neben dem versteckten <select>.
+        const btn = x.tagName === "SELECT" ? x.nextElementSibling : null;
+        if (btn instanceof HTMLButtonElement && btn.classList.contains("menu-button")) (btn.disabled = true), lockedEls.push(btn);
+      }
+}
 
 /** Grüner Punkt an Schaltern und Auswahlen, die vom Standard einer neuen Verbindung abweichen. */
 function markChanged() {
@@ -1673,7 +1712,8 @@ const palette = initPalette(() => [
   ...items.flatMap((c) => connectionCommands(c, open, { desktop: !!desktopProtocol(c), files: !!filesProtocol(c) })),
   { label: "Neue Verbindung …", keywords: "hinzufügen anlegen", run: () => $("new").click() },
   { label: "Schnelle Verbindung …", hint: keyLabel("Strg+K"), keywords: "einmalig quick", run: () => $("quick").click() },
-  { label: "Importieren …", keywords: "ssh config rdp netzwerk bonjour mdns suchen übernehmen", run: () => void openImport() },
+  { label: "Importieren …", keywords: "ssh config rdp netzwerk bonjour mdns suchen übernehmen json intune", run: () => void openImport() },
+  { label: "Exportieren …", keywords: "verbindungen datei json weitergeben verteilen intune", run: () => void openExport(items, groups) },
   ...(isMobile ? [] : [{ label: "Neues Terminal", hint: keyLabel("Strg+T"), keywords: "shell konsole powershell", run: () => void openTerminal() }]),
   { label: "Einstellungen", hint: keyLabel("Strg+,"), keywords: "optionen", run: () => void openSettings() },
   { label: "Zugangsdaten …", keywords: "passwort schlüssel ssh-key verwaltung anmeldung", run: () => void openSettings("creds") },
@@ -1733,6 +1773,7 @@ const command = (cmd: string) => {
   else if (cmd === "new") edit(null);
   else if (cmd === "quick") quick.open();
   else if (cmd === "import") void openImport();
+  else if (cmd === "export") void openExport(items, groups);
   else if (cmd === "close") closeCommand();
 };
 /** ⌘W: Hat das Remote-Bild die Tastatur, gehört ⌘W dem Remotecomputer (⌘ ist schon gedrückt und dort angekommen);
@@ -1784,7 +1825,9 @@ $("search").addEventListener("keydown", (e) => {
   if (shown[0]) open(shown[0], mainView(shown[0]));
 });
 addEventListener("sesam:library-changed", () => reload());
+listen("library-reload", () => dispatchEvent(new Event("sesam:library-changed"))); // IT-verteilte Verbindungen beim Start
 addEventListener("sesam:creds-changed", () => reload()); // Benutzer aus dem Tresor in den Karten nachführen
+addEventListener("sesam:export", (e) => void openExport(items.filter((c) => c.group === (e as CustomEvent<string>).detail), groups, false));
 addEventListener("sesam:edit-connection", (e) => {
   const c = items.find((x) => x.id === (e as CustomEvent<string>).detail);
   if (c) edit(c);

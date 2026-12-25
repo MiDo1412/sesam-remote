@@ -83,6 +83,10 @@ export interface Connection {
   persistShell?: string;
   /** KI-Assistenten dürfen über MCP Befehle ausführen (ab Werk aus). */
   aiCommands?: boolean;
+  /** Von der IT verteilt: Name der Quelle («firma.json»); leer = eigene Verbindung (src-tauri/src/managed.rs). */
+  managed?: string;
+  /** Von der Quelle festgelegte Felder; im Formular gesperrt. */
+  managedKeys?: string[];
 }
 
 export interface Cred {
@@ -194,6 +198,8 @@ export const api = {
   backupExport: (file: string, password: string) => invoke<string>("backup_export", { file, password }),
   backupPreview: (file: string, password: string) =>
     invoke<{ newConnections: string[]; knownConnections: string[]; newCredentials: string[]; knownCredentials: string[]; withForwards: string[]; withSharedFolder: string[] }>("backup_preview", { file, password }),
+  connectionsExport: (file: string, ids: string[]) => invoke<string>("connections_export", { file, ids }),
+  managedStatus: () => invoke<{ location: string; sources: [string, number][]; errors: string[] }>("managed_status"),
   backupImport: (file: string, password: string) => invoke<string>("backup_import", { file, password }),
   credDuplicate: (id: string, newId: string, name: string) => invoke<Cred>("cred_duplicate", { id, newId, name }),
   credSave: (cred: Cred, password?: string, sshKey?: string) => invoke<Cred>("cred_save", { cred, password, sshKey }),

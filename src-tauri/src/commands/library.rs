@@ -82,6 +82,14 @@ pub(crate) fn library_save(
     gateway_password: Option<String>,
     ssh_key: Option<String>,
 ) -> Result<Connection, String> {
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut items = library::load(&path.0)?;
+    let old = items.iter().find(|c| c.id == connection.id);
+    // Verwaltet: was die IT festlegt, bleibt (die Oberfläche sperrt diese Felder auch). Ohne Vorgänger nie verwaltet.
+    match old {
+        Some(o) => managed::keep_locked(&mut connection, o)?,
+        None => (connection.managed.clear(), connection.managed_keys.clear()).1,
+    }
     connection.validate()?;
     // «quick-» gehört den schnellen Verbindungen (nur im Arbeitsspeicher), nie der Bibliothek.
     if connection.id.starts_with("quick-") {
@@ -90,9 +98,6 @@ pub(crate) fn library_save(
     if let Some(k) = ssh_key.as_deref().filter(|k| !k.trim().is_empty()) {
         ssh::check_private_key(k)?;
     }
-    let _g = LIBRARY_LOCK.lock().unwrap();
-    let mut items = library::load(&path.0)?;
-    let old = items.iter().find(|c| c.id == connection.id);
     connection.has_password = old.is_some_and(|c| c.has_password);
     connection.has_vnc_password = old.is_some_and(|c| c.has_vnc_password);
     connection.has_rdp_password = old.is_some_and(|c| c.has_rdp_password);
@@ -198,6 +203,9 @@ pub(crate) async fn probe_services(address: String, ports: Vec<u16>) -> Result<V
 pub(crate) fn library_delete(path: State<LibraryPath>, id: String) -> Result<(), String> {
     let _g = LIBRARY_LOCK.lock().unwrap();
     let mut items = library::load(&path.0)?;
+    if let Some(c) = items.iter().find(|c| c.id == id && !c.managed.is_empty()) {
+        return Err(format!("«{}» verteilt die IT ({}); entfernen lässt sie sich nur dort.", c.name, c.managed));
+    }
     if library::remove(&mut items, &id) {
         vault::delete(&id, Kind::Password)?;
         vault::delete(&id, Kind::SshKey)?;
@@ -417,10 +425,18 @@ pub(crate) fn import_unlink(conn: &mut Connection, fresh_creds: &std::collection
     if conn.id.starts_with("cred-") || conn.id.starts_with("quick-") {
         return Err("Ungültige Sicherung: Verbindung mit reservierter Kennung".into());
     }
+    // Aus einer Sicherung wird eine verwaltete Verbindung zur eigenen (sonst entfernte sie der nächste Start).
+    conn.managed.clear();
+    conn.managed_keys.clear();
     let mut n = 0;
     // Agent-Weiterleitung gibt dem Server den lokalen SSH-Agenten; aus einer fremden Datei nie still übernehmen.
     if conn.agent_forward {
         conn.agent_forward = false;
+        n += 1;
+    }
+    // KI-Befehle über MCP (src/mcp.rs) gibt nur der Benutzer auf diesem Gerät frei.
+    if conn.ai_commands {
+        conn.ai_commands = false;
         n += 1;
     }
     for r in [&mut conn.credential_id, &mut conn.rdp_credential_id, &mut conn.vnc_credential_id, &mut conn.gateway_credential_id] {
@@ -558,6 +574,9 @@ pub(crate) fn import_file(file: String) -> Result<Vec<import::Found>, String> {
     if bytes.len() > 1 << 20 {
         return Err("Datei zu gross für eine Konfiguration".into());
     }
+    if let Some(f) = managed::parse(&String::from_utf8_lossy(&bytes), &managed::user_vars)? {
+        return managed::suggestions(&f);
+    }
     if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("rdp")) {
         let name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         return Ok(vec![import::rdp_file(&bytes, &name)?]);
@@ -644,9 +663,19 @@ pub(crate) async fn sync_now(path: State<'_, LibraryPath>) -> Result<Option<(Str
 /// Meldung und ob sich hier etwas geändert hat.
 fn sync_apply(path: &LibraryPath, folder: &std::path::Path, password: &str) -> Result<(String, bool), String> {
     let _g = LIBRARY_LOCK.lock().unwrap();
-    let local = local_contents(path)?;
-    let merged = crate::sync::run(folder, &path.0.with_file_name("sync-base.sesam"), password, &local)?;
-    let conns: Vec<Connection> = merged.connections.iter().map(|v| serde_json::from_value(v.clone()).map_err(|e| format!("Verbindung nicht lesbar: {e}"))).collect::<Result<_, _>>()?;
+    let mut local = local_contents(path)?;
+    // Verwaltete Verbindungen verteilt die IT auf jedes Gerät selbst; im Abgleich kämen sie auf Geräte ohne die Datei
+    // und gingen dort beim nächsten Start wieder weg (und mit dem Abgleich auch hier).
+    let is_managed = |v: &serde_json::Value| v["managed"].as_str().is_some_and(|m| !m.is_empty());
+    let (kept, mine): (Vec<_>, Vec<_>) = std::mem::take(&mut local.connections).into_iter().partition(is_managed);
+    local.connections = mine;
+    let kept_ids: std::collections::HashSet<String> = kept.iter().filter_map(|v| v["id"].as_str().map(String::from)).collect();
+    local.secrets.retain(|(id, _, _)| !kept_ids.contains(id));
+    let mut merged = crate::sync::run(folder, &path.0.with_file_name("sync-base.sesam"), password, &local)?;
+    merged.connections.retain(|v| !is_managed(v) && !kept_ids.contains(v["id"].as_str().unwrap_or("")));
+    merged.secrets.retain(|(id, _, _)| !kept_ids.contains(id));
+    let conns: Vec<Connection> =
+        merged.connections.iter().chain(&kept).map(|v| serde_json::from_value(v.clone()).map_err(|e| format!("Verbindung nicht lesbar: {e}"))).collect::<Result<_, _>>()?;
     for c in &conns {
         c.validate()?;
     }
@@ -684,4 +713,65 @@ fn sync_apply(path: &LibraryPath, folder: &std::path::Path, password: &str) -> R
         library::save(&workspaces_path(path), &workspaces)?;
     }
     Ok(if changed > 0 { (format!("Abgeglichen: {} Verbindungen, {} Zugangsdaten.", conns.len(), merged.credentials.len()), true) } else { ("Abgeglichen, keine Änderungen.".into(), false) })
+}
+
+/// Verbindungen ohne Geheimnisse in eine Datei schreiben (`ids` leer = alle), zum Weitergeben oder Verteilen per Intune.
+#[tauri::command]
+pub(crate) fn connections_export(path: State<LibraryPath>, file: String, ids: Vec<String>) -> Result<String, String> {
+    let items: Vec<Connection> = library::load(&path.0)?.into_iter().filter(|c| ids.is_empty() || ids.contains(&c.id)).collect();
+    if items.is_empty() {
+        return Err("Keine Verbindungen zum Exportieren".into());
+    }
+    let groups = library::merged_groups(library::load_groups(&groups_path(&path))?, &items);
+    std::fs::write(&file, managed::export(&items, &groups)?).map_err(|e| format!("{file}: {e}"))?;
+    Ok(format!("{} Verbindung(en) exportiert, ohne Passwörter und Zugangsdaten.", items.len()))
+}
+
+/// Stand der IT-verteilten Verbindungen für die Einstellungen.
+#[derive(serde::Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ManagedStatus {
+    /// Wo Sesam sucht (Richtlinie oder Standardordner).
+    pub(crate) location: String,
+    /// (Quelle, Zahl der übernommenen Verbindungen).
+    pub(crate) sources: Vec<(String, usize)>,
+    pub(crate) errors: Vec<String>,
+}
+
+static MANAGED_STATUS: std::sync::Mutex<Option<ManagedStatus>> = std::sync::Mutex::new(None);
+
+#[tauri::command]
+pub(crate) fn managed_status() -> ManagedStatus {
+    MANAGED_STATUS.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// Verteilte Dateien lesen und in die Bibliothek übernehmen. `true`, wenn sich etwas geändert hat.
+pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
+    let at = managed::location();
+    let sources = managed::device_sources();
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut items = library::load(&path.0)?;
+    let mut groups = library::load_groups(&groups_path(path))?;
+    let (before, before_groups) = (items.clone(), groups.clone());
+    let o = managed::apply(&mut items, &mut groups, &sources);
+    *MANAGED_STATUS.lock().unwrap() = Some(ManagedStatus {
+        location: at.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        sources: sources.iter().map(|(n, _)| (n.clone(), items.iter().filter(|c| c.managed == *n).count())).collect(),
+        errors: o.errors.clone(),
+    });
+    for e in &o.errors {
+        eprintln!("Verteilte Verbindungen: {e}");
+    }
+    if items == before && groups == before_groups {
+        return Ok(false);
+    }
+    for id in &o.removed {
+        for (k, _) in SECRET_KINDS {
+            let _ = vault::delete(id, k);
+        }
+    }
+    library::validate_groups(&groups)?;
+    library::save(&path.0, &items)?;
+    library::save(&groups_path(path), &groups)?;
+    Ok(true)
 }

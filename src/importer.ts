@@ -1,10 +1,11 @@
 // Verbindungen übernehmen: eigene SSH-Konfiguration, eine Datei (.rdp oder ssh config) oder Geräte im lokalen Netz.
 // Die Vorschläge kommen aus src-tauri/src/import.rs; hier wählt man aus, gespeichert wird wie im Formular.
 import { invoke } from "@tauri-apps/api/core";
-import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api, type Connection } from "./api";
 import { openMenu } from "./menu";
 import { tell } from "./ui";
+import { tr } from "./i18n";
 import { isMobile } from "./titlebar";
 
 interface Found { connection: Connection; jump: string; keyFile: string }
@@ -13,7 +14,8 @@ interface Seen { name: string; host: string; address: string; port: number; serv
 const label = (f: Found) => {
   const c = f.connection;
   const port = c.sshPort ? `SSH ${c.sshPort}` : c.rdpPort ? `RDP ${c.rdpPort}` : c.vncPort ? `VNC ${c.vncPort}` : "";
-  return `${c.user || c.rdpUser ? `${c.user || c.rdpUser}@` : ""}${c.address} · ${port}`;
+  // Weiterleitungen öffnen Ports auf diesem Gerät: vor dem Übernehmen zeigen (wie bei der Sicherung).
+  return `${c.user || c.rdpUser ? `${c.user || c.rdpUser}@` : ""}${c.address} · ${port}${c.forwards?.length ? ` · ${tr("mit Port-Weiterleitungen")}` : ""}`;
 };
 const same = (a: Connection, b: Connection) =>
   a.address.toLowerCase() === b.address.toLowerCase() && ((!!b.sshPort && a.sshPort === b.sshPort) || (!!b.rdpPort && a.rdpPort === b.rdpPort) || (!!b.vncPort && a.vncPort === b.vncPort));
@@ -106,7 +108,7 @@ export async function openImport(anchor?: HTMLElement) {
   if (!anchor) document.body.append(at);
   const v = await openMenu(at, [
     ...(config ? [{ value: "config", label: "Aus meiner SSH-Konfiguration" }] : []),
-    { value: "file", label: "Datei wählen (.rdp oder SSH-Konfiguration) …" },
+    { value: "file", label: "Datei wählen (Sesam-Export, .rdp oder SSH-Konfiguration) …" },
     ...(isMobile ? [] : [{ value: "net", label: "Im Netzwerk suchen" }]),
   ]).finally(() => anchor || at.remove());
   try {
@@ -118,5 +120,36 @@ export async function openImport(anchor?: HTMLElement) {
     }
   } catch (e) {
     tell("Nicht übernommen", String(e));
+  }
+}
+
+/** Verbindungen ohne Passwörter in eine Datei (src-tauri/src/managed.rs): zum Weitergeben oder zum Verteilen per Intune.
+ *  `choose`: erst wählen, ob alle oder eine Gruppe (aus dem Menü einer Gruppe ist `conns` schon die Gruppe). */
+export async function openExport(conns: Connection[], groups: { name: string }[], choose = true) {
+  let list = conns;
+  let name = tr("Sesam-Verbindungen");
+  const used = groups.filter((g) => conns.some((c) => c.group === g.name));
+  if (choose && used.length) {
+    const at = Object.assign(document.createElement("span"), { style: `position:fixed;left:50%;top:30%;width:0;height:0` });
+    document.body.append(at);
+    const v = await openMenu(at, [
+      { value: "", label: `${tr("Alle Verbindungen")} (${conns.length})` },
+      ...used.map((g, i) => ({ value: String(i + 1), label: `${g.name} (${conns.filter((c) => c.group === g.name).length})`, separator: i === 0 })),
+    ]).finally(() => at.remove());
+    if (v === null) return;
+    if (v) (name = used[Number(v) - 1].name), (list = conns.filter((c) => c.group === name));
+  } else if (!choose && conns[0]?.group) name = conns[0].group;
+  if (!list.length) return tell("Nichts zu exportieren", "Die Bibliothek ist leer.");
+  const file = await saveDialog({ defaultPath: `${name.replace(/[\\/:*?"<>|]/g, "-")}.json`, filters: [{ name: tr("Sesam-Verbindungen"), extensions: ["json"] }] });
+  if (!file) return;
+  try {
+    const msg = await api.connectionsExport(file, list.map((c) => c.id));
+    const where = isMobile ? "" : (await api.managedStatus().catch(() => null))?.location;
+    tell(
+      "Exportiert",
+      `${tr(msg)}${where ? `\n\n${tr("Zum Verteilen auf andere Computer (etwa per Intune) die Datei in diesen Ordner legen; Sesam übernimmt sie beim nächsten Start: {}").replace("{}", where)}` : ""}`,
+    );
+  } catch (e) {
+    tell("Nicht exportiert", String(e));
   }
 }

@@ -205,6 +205,17 @@ export function initCreds() {
   $("cred-export").onclick = () => void exportBackup().catch((e) => tell("Nicht gesichert", String(e)));
   $("cred-import").onclick = () => void importBackup().catch((e) => tell("Nicht eingelesen", String(e)));
   void initSync();
+  void showManaged();
+}
+
+/** Von der IT verteilte Verbindungen (src-tauri/src/managed.rs): Quellen und Fehler, damit die IT sieht, was ankam. */
+async function showManaged() {
+  const st = await api.managedStatus().catch(() => null);
+  const p = $("managed-state");
+  p.hidden = !st || (!st.sources.length && !st.errors.length);
+  if (!st || p.hidden) return;
+  const list = st.sources.map(([n, k]) => `${tr(n)} (${k})`).join(", ");
+  p.textContent = [`${tr("Von der IT verteilt")}: ${list}${st.location ? ` · ${st.location}` : ""}`, ...st.errors.map((e) => `${tr("Nicht übernommen")}: ${tr(e)}`)].join("\n");
 }
 
 /** Abgleich über einen Ordner einrichten, auslösen, ausschalten (src-tauri/src/sync.rs). iPad/iPhone: Ordner aus «Dateien»
