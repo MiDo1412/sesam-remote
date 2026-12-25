@@ -153,6 +153,7 @@ pub(crate) async fn rdp_check(path: State<'_, LibraryPath>, id: String, trust: O
         entra: None,
         gateway,
         mic: None,
+        opts: super::rdp::rdp_options(&c, None),
     };
     let seen: rdp::SeenCert = Default::default();
     rdp::check_login(t, seen.clone()).await?;

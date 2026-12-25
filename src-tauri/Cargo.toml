@@ -90,6 +90,11 @@ getrandom04 = { package = "getrandom", version = "0.4", features = ["sys_rng"] }
 # Zwischenablage mit Dateilisten und Bildern; Bilder gehen als PNG auf den Server
 png = "0.18"
 chrono = "0.4"
+# RDP wie mstsc (src/rdpopts.rs): Zeitzone und Gerätename; beide schon im Baum (über chrono bzw. x11rb)
+iana-time-zone = "0.1"
+gethostname = "1"
+# Touch und Stift an Windows (MS-RDPEI); schon im Baum über ironrdp-session
+ironrdp-rdpei = "0.3"
 # Verschlüsselte Sicherung (src/backup.rs); beide schon im Baum (über sspi bzw. russh)
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
@@ -158,6 +163,10 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 # FIDO2-Sicherheitsschlüssel für SSH (src/fido.rs) über USB-HID; Windows nimmt webauthn.dll, iOS hat keinen HID-Zugang
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 ctap-hid-fido2 = "3.6"
+
+# Schon über Tauri dabei: schaltet im WebKit die Aufnahme (MediaRecorder) ein.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

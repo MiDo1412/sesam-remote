@@ -32,6 +32,14 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Eigenschaften und Suche:** Grösse, Zeiten, Besitzer, Prüfsumme mit Vergleich, Suche im Inhalt der Dateien, freier Speicher je Seite.
 - **Berechtigungen:** Vorlagen, Benutzer und Gruppen des Servers zur Auswahl, Ordner und Dateien getrennt setzen.
 - **Sitzungen in der Übersicht trennen:** Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.
+- **RDP wie mstsc, nur mehr:** Darstellung je nach Leitung, feste Skalierung, Tastaturlayout, Gerätename, Zeitzone mit Sommerzeit, Startprogramm mit Arbeitsordner und Verbindungsbroker (Remotedesktopdienste). Alles unter *Bearbeiten › Erweitert*, in der Verwaltung und in verteilten Dateien.
+- **Drucker, Smartcards und Laufwerke über RDP:** Standarddrucker oder alle Drucker (macOS/Linux: Drucker «Sesam» an den Standarddrucker), unter Windows auch Smartcards und alle Laufwerke.
+- **Windows-Touch:** Finger, Gesten und Stift (Druck, Neigung, Radierer) gehen wie an einem Windows-Tablet an den Remotecomputer; auf dem iPad auch der Apple Pencil. Ohne Touch beim Server bedient ein Finger die Maus.
+- **Zwischenablage nur in eine Richtung:** nur zum oder nur vom Remotecomputer.
+- **Sitzung aufzeichnen:** Desktop (RDP und VNC) als Video speichern (Linux: Paket `gstreamer1.0-plugins-bad`).
+- **Windows-Kurzbefehle senden:** Sperren, Ausführen, Explorer, Desktop, Aktive Anwendungen, Schnellmenü, Einstellungen, Bildschirmausschnitt.
+- **Als RDP-Datei speichern:** Verbindung für mstsc oder die Windows-App; der .rdp-Import übernimmt jetzt auch Darstellung, Ton, Mikrofon, Drucker, Startprogramm, Broker, Entra ID, KDC-Proxy und mehr.
+- **Alle Monitore beim Verbinden:** wie «Alle Monitore verwenden» in mstsc.
 
 - **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
 - **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
@@ -42,6 +50,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 ### Verbessert
 
 - **Dialog bei gleichen Namen:** Jede Wahl sagt in einer Zeile, was mit der vorhandenen Datei passiert. Beim Ersetzen kommt sie in den Papierkorb, wo es einen gibt.
+- **Sicherer .rdp-Import:** «Alle Laufwerke» und Smartcards kommen aus fremden Dateien nie mit.
 - **Einstellungen neu geordnet:** Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.
 - **Erscheinungsbild und Terminal-Designs mit Vorschau:** Automatisch, Hell und Dunkel als Vorschaubilder; jedes Terminal-Profil zeigt sein Design.
 - **Zugangsdaten übersichtlicher:** Suche, Neu und Sicherung in einer Leiste; Abgleich, Tresor und Keeper als Zeilen mit Status.
@@ -49,6 +58,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 ### Behoben
 
 - **Ziehen im Dateifenster:** Die Spaltenüberschrift bleibt nicht mehr als heller Balken stehen.
+- **RDP, Verbindung bricht direkt nach dem Anmelden ab:** wenn der Server beim Wechsel der Auflösung schon Daten für Zwischenablage oder Geräte schickt.
 - **Umgeleitete Konsolenausgabe unter Windows:** `sesam --version > datei`, Pipes und `2>&1` erhalten die Ausgabe wieder.
 - **Abgeschnittene Listen in den Einstellungen:** Zeilen werden nicht mehr gestaucht.
 

@@ -412,6 +412,13 @@ pub(crate) fn save_bytes(path: String, data: Vec<u8>) -> Result<(), String> {
     std::fs::write(&path, data).map_err(|e| format!("{path}: {e}"))
 }
 
+/// Hängt an eine Datei an (Bildschirmaufzeichnung: jede Sekunde ein Stück, damit nichts im Speicher wächst).
+#[tauri::command]
+pub(crate) async fn append_bytes(path: String, data: Vec<u8>) -> Result<(), String> {
+    use std::io::Write;
+    std::fs::OpenOptions::new().append(true).open(&path).and_then(|mut f| f.write_all(&data)).map_err(|e| format!("{path}: {e}"))
+}
+
 #[tauri::command]
 pub(crate) fn local_list(app: AppHandle, path: String) -> Result<sftp::Listing, String> {
     // iPad: nur der Ordner «Documents» der App (in der Dateien-App «Auf meinem iPad › Sesam Remote»), darüber nichts.

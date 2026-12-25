@@ -279,6 +279,7 @@
           <div class="segmented" role="radiogroup" aria-label="Touch-Bedienung">
             <label><input type="radio" name="touchMode" value="touchpad" />Touchpad</label>
             <label><input type="radio" name="touchMode" value="direct" />Direkt tippen</label>
+            <label title="Nur RDP mit Windows: Finger, Gesten und Stift gehen wie an einem Windows-Tablet an den Remotecomputer"><input type="radio" name="touchMode" value="native" />Windows-Touch</label>
           </div>
         </div>
         <label class="option"><span><b>An Fenster anpassen</b><small>Die Auflösung des entfernten Rechners folgt der Fenstergrösse</small></span><input type="checkbox" name="fitToWindow" /></label>
@@ -306,6 +307,79 @@
                 <span class="hint"><small id="gw-pw-hint"></small><button type="button" class="link" id="gw-pw-clear" hidden>Entfernen</button></span>
               </label>
             </div>
+          </div>
+        </fieldset>
+        <fieldset class="span svc adv" id="rdp-display">
+          <legend>Anzeige und Start <small>RDP</small></legend>
+          <div class="adv-fields">
+            <div class="pair">
+              <label data-tip="Wie «Leistung» in mstsc. Bei langsamer Leitung lässt Windows Hintergrundbild, Animationen und Designs weg und überträgt 16-Bit-Farben.">Darstellung<select name="rdpPerformance">
+                <option value="">Beste Qualität</option>
+                <option value="balanced">Ausgewogen (ohne Hintergrundbild)</option>
+                <option value="low">Langsame Leitung</option>
+              </select></label>
+              <label data-tip="Grösse von Schrift und Symbolen auf dem Remotecomputer. «Wie dieses Gerät» übernimmt die Skalierung dieses Bildschirms.">Skalierung<select name="rdpScale">
+                <option value="0">Wie dieses Gerät</option>
+                <option value="100">100 %</option>
+                <option value="125">125 %</option>
+                <option value="150">150 %</option>
+                <option value="175">175 %</option>
+                <option value="200">200 %</option>
+                <option value="250">250 %</option>
+                <option value="300">300 %</option>
+              </select></label>
+            </div>
+            <div class="pair">
+              <label data-tip="Welches Tastaturlayout der Remotecomputer annimmt, vor allem am Anmeldebildschirm. «Wie dieses Gerät» liest das aktive Layout.">Tastatur<select name="rdpKeyboardLayout">
+                <option value="">Wie dieses Gerät</option>
+                <option value="00000807">Deutsch (Schweiz)</option>
+                <option value="0000100C">Französisch (Schweiz)</option>
+                <option value="00000407">Deutsch</option>
+                <option value="00000C07">Deutsch (Österreich)</option>
+                <option value="0000040C">Französisch</option>
+                <option value="00000410">Italienisch</option>
+                <option value="00000409">Englisch (USA)</option>
+                <option value="00020409">Englisch (USA, international)</option>
+                <option value="00000809">Englisch (Grossbritannien)</option>
+                <option value="0000040A">Spanisch</option>
+                <option value="00000816">Portugiesisch</option>
+                <option value="00000413">Niederländisch</option>
+                <option value="0000041D">Schwedisch</option>
+                <option value="00000414">Norwegisch</option>
+                <option value="00000406">Dänisch</option>
+                <option value="0000040B">Finnisch</option>
+                <option value="00000415">Polnisch</option>
+                <option value="00000405">Tschechisch</option>
+                <option value="0000041F">Türkisch</option>
+              </select></label>
+              <label data-tip="So heisst dieses Gerät auf dem Remotecomputer (%CLIENTNAME%, Lizenzen, Drucker). Leer = Name dieses Rechners. Höchstens 15 Zeichen.">Gerätename<input name="rdpClientName" maxlength="15" autocomplete="off" spellcheck="false" placeholder="Name dieses Rechners" /></label>
+            </div>
+            <label class="option"><span><b>Beim Verbinden alle Monitore verwenden</b><small>Der Remotedesktop erstreckt sich über alle Bildschirme dieses Geräts, wie «Alle Monitore verwenden» in mstsc. F11 beendet es.</small></span><input type="checkbox" name="rdpAllMonitors" /></label>
+            <label class="option"><span><b>Zeitzone dieses Geräts übernehmen</b><small>Windows zeigt die Uhrzeit von hier, wenn auf dem Server «Umleitung der Zeitzone zulassen» eingeschaltet ist.</small></span><input type="checkbox" name="rdpTimeZone" /></label>
+            <div class="pair">
+              <label data-tip="Der Server startet nur dieses Programm statt des Desktops, wie «Programme» in mstsc. Beispiel: C:\Program Files\App\app.exe">Startprogramm<input name="rdpStartProgram" class="mono" autocomplete="off" spellcheck="false" placeholder="aus (Desktop)" /></label>
+              <label data-tip="Ordner, in dem das Startprogramm läuft.">Arbeitsordner<input name="rdpStartDir" class="mono" autocomplete="off" spellcheck="false" placeholder="Standard" /></label>
+            </div>
+            <label class="span" data-tip="Für Remotedesktopdienste mit Verbindungsbroker: der Wert «loadbalanceinfo» aus der .rdp-Datei der Firma, z. B. tsv://MS Terminal Services Plugin.1.Sammlung. Importierte .rdp-Dateien bringen ihn mit.">Verbindungsbroker<input name="rdpLoadBalance" class="mono" autocomplete="off" spellcheck="false" placeholder="aus" /></label>
+          </div>
+        </fieldset>
+        <fieldset class="span svc adv" id="rdp-devices">
+          <legend>Geräte und Zwischenablage <small>RDP</small></legend>
+          <div class="adv-fields">
+            <div class="pair">
+              <label data-tip="Druckt der Remotecomputer auf einen dieser Drucker, kommt der Auftrag hier an. Unter macOS und Linux erscheint ein Drucker «Sesam», der an den Standarddrucker dieses Geräts geht.">Drucker<select name="rdpPrinters">
+                <option value="">Nicht weitergeben</option>
+                <option value="default">Standarddrucker</option>
+                <option value="all">Alle Drucker</option>
+              </select></label>
+              <label data-tip="Gilt nur, wenn «Gemeinsame Zwischenablage» an ist. Eine Richtung sperren verhindert, dass Daten den Remotecomputer verlassen oder auf ihn gelangen.">Zwischenablage<select name="rdpClipboard">
+                <option value="">In beide Richtungen</option>
+                <option value="toRemote">Nur zum Remotecomputer</option>
+                <option value="fromRemote">Nur vom Remotecomputer</option>
+              </select></label>
+            </div>
+            <label class="option win-only"><span><b>Smartcards weitergeben</b><small>Smartcards und Kartenleser an diesem PC stehen auf dem Remotecomputer zur Verfügung, z. B. für die Anmeldung oder Signaturen.</small></span><input type="checkbox" name="rdpSmartcard" /></label>
+            <label class="option win-only"><span><b>Alle Laufwerke weitergeben</b><small>Die Laufwerke dieses PCs (C:, USB-Sticks, Netzlaufwerke) erscheinen auf dem Remotecomputer unter «Dieser PC». Für nur einen Ordner: «Ordner freigeben».</small></span><input type="checkbox" name="rdpDrives" /></label>
           </div>
         </fieldset>
         <fieldset class="span svc adv" id="ssh-advanced">

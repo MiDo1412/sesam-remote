@@ -107,6 +107,15 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | RDP auf den Windows-Anmeldebildschirm (ohne NLA) | ✓ | ✓ | ✓ | ✓ |
 | Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA) | … geplant (CTAP2 über USB samt PIN) | ✓ Windows Hello und Sicherheitsschlüssel (webauthn.dll; mit echtem Server noch ungeprüft) | … geplant | ✗ kein freier Zugriff auf Sicherheitsschlüssel |
 | RDP mit Microsoft Entra ID (RDSAAD) | ✓ Anmeldefenster von Microsoft (mit echtem Entra-PC noch ungeprüft) | ✓ (ungeprüft) | ✓ (ungeprüft) | ✓ Anmeldeseite als Blatt über der App (eigener WKWebView, ungeprüft; Passkeys im Blatt nicht, MFA per App/SMS ja) |
+| RDP-Drucker | ✓ Drucker «Sesam» an den Standarddrucker (CUPS, PostScript) | ✓ Standarddrucker oder alle Drucker (Server braucht den passenden Treiber; ohne Easy Print) | ✓ wie macOS | ✗ keine Druckaufträge von Apps an andere Apps |
+| RDP-Smartcards | … nicht gebaut (bräuchte ein PC/SC-Backend) | ✓ WinSCard | … nicht gebaut | ✗ kein Zugriff auf Kartenleser |
+| RDP: alle Laufwerke | ↻ «Ordner freigeben» (ein Ordner) | ✓ alle Laufwerksbuchstaben | ↻ «Ordner freigeben» | ✗ |
+| RDP: Touch und Stift wie ein Windows-Tablet (MS-RDPEI) | ✓ Stift/Tablett, falls vorhanden | ✓ Touchscreen und Stift | ✓ | ✓ Finger und Apple Pencil (Druck, Neigung) |
+| RDP: Zeitzone, Tastaturlayout, Gerätename wie mstsc | ✓ Layout aus der Eingabequelle | ✓ | ✓ Layout aus setxkbmap (X11) | ✓ Layout fest wählbar, «Wie dieses Gerät» = Server-Standard |
+| RDP: Darstellung, Skalierung, Startprogramm, Verbindungsbroker, Zwischenablage nur in eine Richtung | ✓ | ✓ | ✓ | ✓ |
+| RDP: alle Monitore beim Verbinden | ✓ | ✓ | ✓ | – (ein Bildschirm) |
+| Sitzung als Video aufzeichnen (RDP, VNC) | ✓ MP4 | ✓ WebM/MP4 (WebView2) | ✓ MP4 (geprüft; braucht gstreamer1.0-plugins-bad, sonst Hinweis) | ✓ MP4 (ungeprüft) |
+| Verbindung als .rdp-Datei speichern | ✓ | ✓ | ✓ | – |
 | Arbeitsbereiche (Tabs mit Teilung sichern, Seitenleiste, Befehlspalette, sesam://workspace-Link) | ✓ + Dock-Menü | ✓ + Sprungliste | ✓ | ✓ (Link für Kurzbefehle) |
 | Abgleich nimmt Arbeitsbereiche mit | ✓ | ✓ | ✓ | ✓ Ordner aus «Dateien» (z. B. iCloud Drive) als Lesezeichen; Abgleich beim Start und beim Zurückkehren in die App (ungeprüft) |
 | Server-Zustand ohne Agent + Ordner «Braucht Aufmerksamkeit» | ✓ | ✓ | ✓ | ✓ (ungeprüft) |

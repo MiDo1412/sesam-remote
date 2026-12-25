@@ -19,7 +19,7 @@ export interface Connection {
   defaultView: "desktop" | "shell" | "files";
   orientation: "landscape" | "portrait";
   /** Touch-Bedienung: Zeiger schieben wie auf einem Touchpad oder direkt tippen; fehlt = Touchpad. */
-  touchMode?: "touchpad" | "direct";
+  touchMode?: "touchpad" | "direct" | "native";
   sharedClipboard: boolean;
   playAudio: boolean;
   rdpMicrophone: boolean;
@@ -43,6 +43,28 @@ export interface Connection {
   rdpGateway: string;
   /** Leer = gleiche Zugangsdaten wie die Verbindung. */
   rdpGatewayUser: string;
+  /** RDP-Darstellung: "" beste, "balanced" ohne Hintergrund/Animationen, "low" langsame Leitung */
+  rdpPerformance?: "" | "balanced" | "low";
+  /** Windows-Layout-ID wie «00000807»; leer = wie dieses Gerät */
+  rdpKeyboardLayout?: string;
+  /** Gerätename auf dem Server; leer = Rechnername */
+  rdpClientName?: string;
+  /** Statt des Desktops starten (mstsc «Programme») */
+  rdpStartProgram?: string;
+  rdpStartDir?: string;
+  /** Verbindungsbroker (loadbalanceinfo) */
+  rdpLoadBalance?: string;
+  /** Drucker: "" aus, Standarddrucker oder alle */
+  rdpPrinters?: "" | "default" | "all";
+  rdpSmartcard?: boolean;
+  /** Alle Laufwerke (nur Windows) */
+  rdpDrives?: boolean;
+  /** Richtung der Zwischenablage: "" beide */
+  rdpClipboard?: "" | "toRemote" | "fromRemote";
+  /** Skalierung in %, 0 = wie dieses Gerät */
+  rdpScale?: number;
+  rdpAllMonitors?: boolean;
+  rdpTimeZone?: boolean;
   sharedFolder: string;
   fitToWindow: boolean;
   hasPassword: boolean;
@@ -299,6 +321,10 @@ export const api = {
   vncSetSize: (sid: string, width: number, height: number) => invoke<boolean>("vnc_set_size", { sid, width, height }),
   vncClipboardSync: (sid: string) => invoke<void>("vnc_clipboard_sync", { sid }),
   vncClose: (sid: string) => invoke<void>("vnc_close", { sid }),
+  rdpTouch: (sid: string, id: number, phase: number, x: number, y: number, pressure?: number) => invoke<void>("rdp_touch", { sid, id, phase, x, y, pressure: pressure ?? null }),
+  rdpPen: (sid: string, p: { x: number; y: number; contact: boolean; leave: boolean; pressure: number; tiltX: number; tiltY: number; eraser: boolean; barrel: boolean }) => invoke<void>("rdp_pen", { sid, ...p }),
+  /** Verbindung als .rdp-Datei (Text, ohne Passwort). */
+  rdpFileText: (id: string) => invoke<string>("rdp_file_text", { id }),
   rdpOpen: (id: string, trust: string | null, remember: boolean, width: number, height: number, onFrame: (v: DataView) => void) => {
     const ch = new Channel<ArrayBuffer>();
     ch.onmessage = (m) => onFrame(asDataView(m));
@@ -310,7 +336,8 @@ export const api = {
   rdpReleaseAll: (sid: string) => invoke<void>("rdp_release_all", { sid }),
   rdpSetMonitors: (sid: string, monitors: { left: number; top: number; width: number; height: number; primary: boolean }[]) =>
     invoke<void>("rdp_set_monitors", { sid, monitors }),
-  rdpSetSize: (sid: string, width: number, height: number) => invoke<void>("rdp_set_size", { sid, width, height, scale: displayScale() }),
+  /** `scale`: fest eingestellte Skalierung der Verbindung (0 = wie dieses Gerät). */
+  rdpSetSize: (sid: string, width: number, height: number, scale = 0) => invoke<void>("rdp_set_size", { sid, width, height, scale: scale || displayScale() }),
   rdpClose: (sid: string) => invoke<void>("rdp_close", { sid }),
   /** scp: Server ohne SFTP, Übertragung über SCP (eingeschränkt). */
   /** trust: SSH-Host-Schlüssel oder (FTPS) Zertifikat; remember: Zertifikat merken. */

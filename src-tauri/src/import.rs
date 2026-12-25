@@ -161,6 +161,42 @@ pub fn rdp_file(bytes: &[u8], name: &str) -> Result<Found, String> {
     if let Some(gw) = kv.get("gatewayhostname").filter(|g| !g.is_empty() && kv.get("gatewayusagemethod").is_none_or(|m| m != "0")) {
         c.rdp_gateway = gw.clone();
     }
+    // Übrige Einstellungen wie mstsc sie schreibt (fehlende Werte lassen die Vorgabe von Sesam stehen).
+    let int = |k: &str| kv.get(k).and_then(|v| v.parse::<i64>().ok());
+    let text = |k: &str| kv.get(k).filter(|v| !v.is_empty()).cloned().unwrap_or_default();
+    c.rdp_start_program = text("alternate shell");
+    c.rdp_start_dir = text("shell working directory");
+    c.rdp_load_balance = text("loadbalanceinfo");
+    c.rdp_all_monitors = int("use multimon") == Some(1);
+    if let Some(v) = int("dynamic resolution") {
+        c.fit_to_window = v == 1;
+    }
+    c.rdp_scale = int("desktopscalefactor").filter(|v| (100..=500).contains(v)).unwrap_or(0) as u32;
+    c.rdp_performance = match (int("connection type"), int("session bpp")) {
+        (Some(1..=3), _) | (_, Some(8..=16)) => "low".into(),
+        (Some(4 | 5), _) => "balanced".into(),
+        _ => String::new(),
+    };
+    if let Some(v) = int("audiomode") {
+        c.play_audio = v == 0;
+    }
+    c.rdp_microphone = int("audiocapturemode") == Some(1);
+    if let Some(v) = int("redirectclipboard") {
+        c.shared_clipboard = v == 1;
+    }
+    if int("redirectprinters") == Some(1) {
+        c.rdp_printers = "all".into();
+    }
+    // Laufwerke und Smartcards nie aus einer fremden Datei: so greifen präparierte .rdp-Dateien auf das Gerät zu
+    // (Phishing mit Remotedesktop-Dateien); wer sie braucht, schaltet sie in der Verbindung selbst ein.
+    c.rdp_login_screen = int("enablecredsspsupport") == Some(0);
+    c.rdp_entra = int("enablerdsaadauth") == Some(1);
+    if let Some(v) = int("redirectwebauthn") {
+        c.rdp_webauthn = v == 1;
+    }
+    if let Some(p) = kv.get("kdcproxyname").filter(|p| !p.is_empty()) {
+        c.rdp_kdc = format!("https://{p}/KdcProxy");
+    }
     Ok(Found { connection: c, jump: String::new(), key_file: String::new() })
 }
 

@@ -22,7 +22,7 @@ const SUB = "\u0000";
 function fragments(s) {
   if (!/<[a-z!/]/i.test(s)) return [s];
   const out = [];
-  for (const m of s.matchAll(/(?:title|aria-label|placeholder|alt|data-tip)="([^"]*)"/g)) out.push(m[1]);
+  for (const m of s.matchAll(/(?:title|aria-label|placeholder|alt|data-tip|data-own)="([^"]*)"/g)) out.push(m[1]);
   for (const part of s.replace(/<[^>]*>/g, "\u0001").split("\u0001")) out.push(part);
   return out;
 }

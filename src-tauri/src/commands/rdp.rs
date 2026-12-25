@@ -155,7 +155,7 @@ pub(crate) async fn rdp_open(
         skip_cert_check: c.skip_cert_check,
         width: width.clamp(200, 8192),
         height: height.clamp(200, 8192),
-        scale: scale.unwrap_or(100).clamp(100, 500),
+        scale: if c.rdp_scale != 0 { c.rdp_scale } else { scale.unwrap_or(100).clamp(100, 500) },
         clipboard: None,
         audio: c.play_audio,
         share: (cfg!(desktop) && !c.shared_folder.trim().is_empty()).then(|| PathBuf::from(c.shared_folder.trim())),
@@ -166,6 +166,7 @@ pub(crate) async fn rdp_open(
         entra: None,
         gateway,
         mic: None,
+        opts: rdp_options(&c, Some(path.0.with_file_name("printers"))),
     };
     let sid = new_sid(&c.id);
     touch(&path, &c.id);
@@ -173,6 +174,13 @@ pub(crate) async fn rdp_open(
     let mut target = target;
     if c.shared_clipboard {
         target.clipboard = rdp_clipboard(&app, sid.clone(), tx.clone()).await;
+        // Nur zum Server: Inhalte des Servers erreichen dieses Gerät nicht.
+        if c.rdp_clipboard == "toRemote" {
+            target.clipboard = target.clipboard.take().and_then(|f| Arc::try_unwrap(f).ok()).map(|m| {
+                let inner = m.into_inner().unwrap_or_else(|e| e.into_inner());
+                Arc::new(Mutex::new(Box::new(crate::rdpopts::NoRemoteCopy(inner)) as Box<dyn ironrdp_cliprdr::backend::CliprdrBackendFactory + Send>))
+            });
+        }
     }
     if c.rdp_microphone {
         target.mic = Some(tx.clone());
@@ -203,6 +211,49 @@ pub(crate) async fn rdp_open(
     }
     sessions.0.lock().unwrap().insert(sid.clone(), session);
     Ok(sid)
+}
+
+/// Darstellung, Geräte und Start einer Verbindung für den Verbindungsaufbau.
+pub(crate) fn rdp_options(c: &crate::library::Connection, printer_cache: Option<PathBuf>) -> rdp::Options {
+    let lb = c.rdp_load_balance.trim();
+    rdp::Options {
+        performance: c.rdp_performance.clone(),
+        keyboard_layout: crate::rdpopts::keyboard_layout(&c.rdp_keyboard_layout),
+        client_name: crate::rdpopts::client_name(&c.rdp_client_name),
+        start_program: c.rdp_start_program.trim().to_string(),
+        start_dir: c.rdp_start_dir.trim().to_string(),
+        // CRLF am Ende hängt IronRDP selbst an (wie mstsc).
+        load_balance: (!lb.is_empty()).then(|| lb.to_string()),
+        printers: if cfg!(desktop) { c.rdp_printers.clone() } else { String::new() },
+        smartcard: cfg!(windows) && c.rdp_smartcard,
+        drives: cfg!(windows) && c.rdp_drives,
+        time_zone: c.rdp_time_zone,
+        clip_to_remote: c.rdp_clipboard != "fromRemote",
+        printer_cache,
+    }
+}
+
+/// Verbindung als Remotedesktop-Datei (.rdp) für mstsc und andere Programme, ohne Passwort.
+#[tauri::command]
+pub(crate) fn rdp_file_text(path: State<'_, LibraryPath>, id: String) -> Result<String, String> {
+    let c = find(&path, &id)?;
+    if c.rdp_port.is_none() {
+        return Err("RDP ist für diese Verbindung ausgeschaltet".into());
+    }
+    Ok(crate::rdpopts::rdp_file(&c))
+}
+
+/// Touch (MS-RDPEI): `phase` 0 Beginn, 1 Bewegung, 2 Ende, 3 abgebrochen; `pressure` 0..=1024.
+#[tauri::command]
+pub(crate) fn rdp_touch(sessions: State<RdpSessions>, sid: String, id: u32, phase: u8, x: i32, y: i32, pressure: Option<u32>) -> Result<(), String> {
+    rdp_send(&sessions, &sid, rdp::Input::Touch { id, phase, x, y, pressure })
+}
+
+/// Stift (MS-RDPEI): `contact` = berührt, sonst schwebt er; `pressure` 0..=1024, Neigung in Grad (−90..90).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn rdp_pen(sessions: State<RdpSessions>, sid: String, x: i32, y: i32, contact: bool, leave: bool, pressure: u32, tilt_x: i16, tilt_y: i16, eraser: bool, barrel: bool) -> Result<(), String> {
+    rdp_send(&sessions, &sid, rdp::Input::Pen(rdp::Pen { x, y, contact, leave, pressure, tilt_x, tilt_y, eraser, barrel }))
 }
 
 pub(crate) fn rdp_send(s: &RdpSessions, sid: &str, i: rdp::Input) -> Result<(), String> {

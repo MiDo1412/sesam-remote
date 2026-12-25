@@ -33,7 +33,12 @@ JSON, UTF-8. Am einfachsten in Sesam einrichten und exportieren; die Datei enth�
 - **Felder**: dieselben wie in der Bibliothek (`library.rs`, `Connection`, Namen in camelCase), z. B. `name`, `address`,
   `group`, `os`, `vncPort`, `sshPort`, `rdpPort`, `ftpPort`, `user`, `rdpUser`, `rdpDomain`, `rdpGateway`, `jumpHost`,
   `forwards`, `defaultView`, `sharedClipboard`, `startupCommand` (Befehle nach dem Anmelden, eine Zeile je Befehl;
-  nur aus verteilten Dateien und der Sesam-Verwaltung, «Importieren» lässt sie weg). **Dienste, die nicht genannt sind, sind aus** (keine Ports = keine
+  nur aus verteilten Dateien und der Sesam-Verwaltung, «Importieren» lässt sie weg).
+  Für RDP ausserdem `rdpPerformance` (`""`, `balanced`, `low`),
+  `rdpScale` (0 = wie das Gerät, sonst 100–500), `rdpKeyboardLayout` (Windows-Layout-ID wie `00000807`, leer = wie das
+  Gerät), `rdpClientName`, `rdpStartProgram`, `rdpStartDir`, `rdpLoadBalance` (Verbindungsbroker), `rdpPrinters`
+  (`""`, `default`, `all`), `rdpSmartcard`, `rdpDrives` (nur Windows), `rdpClipboard` (`""`, `toRemote`,
+  `fromRemote`), `rdpAllMonitors`, `rdpTimeZone`, `rdpMicrophone`. **Dienste, die nicht genannt sind, sind aus** (keine Ports = keine
   Dienste); ist nur `rdpPort` genannt, öffnet der Desktop per RDP.
 - **Nie in der Datei** (werden beim Einlesen ignoriert): Passwörter, Schlüssel, zugewiesene Zugangsdaten
   (`credentialId` …), zuletzt benutzt, eigenes Bild. Ein Export lässt dazu den lokalen Ordner (`sharedFolder`) weg.
@@ -46,7 +51,8 @@ JSON, UTF-8. Am einfachsten in Sesam einrichten und exportieren; die Datei enth�
 ## Importieren (von Hand)
 
 Ablage › Importieren … › «Datei wählen» nimmt Sesam-Exporte wie `.rdp`-Dateien und SSH-Konfigurationen: Auswahlliste,
-was schon da ist, ist abgewählt. Aus einer fremden Datei kommen Agent-Weiterleitung und lokaler Ordner nie mit;
+was schon da ist, ist abgewählt. Aus einer fremden Datei kommen Agent-Weiterleitung, lokaler Ordner, «Alle Laufwerke»
+und Smartcards nie mit (präparierte .rdp-Dateien sind ein bekannter Angriffsweg);
 Verbindungen mit Port-Weiterleitungen sind in der Liste markiert. Danach sind es eigene Verbindungen.
 
 ## Von der IT verteilt

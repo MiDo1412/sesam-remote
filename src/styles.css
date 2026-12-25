@@ -142,6 +142,11 @@ button.primary.danger { background: var(--danger); color: #fff; }
 button.tool { min-width: var(--h-ctl); padding: 0 calc(var(--h-ctl) / 4); background: transparent; color: var(--text); }
 button.tool:hover:not(:disabled) { background: var(--fill); }
 button.tool.on, button.tool[aria-pressed=true], button.tool[aria-expanded=true] { background: var(--fill-strong); color: var(--accent); }
+/* Auch der Knopf «Weitere Aktionen» zeigt die Aufnahme, wenn «Aufzeichnen» in seinem Menü liegt. */
+button.tool.recording, #session-toolbar > :has(button.tool.recording[hidden]) button.tool[data-tool="Weitere Aktionen"] { color: var(--danger); }
+button.tool.recording svg, #session-toolbar > :has(button.tool.recording[hidden]) button.tool[data-tool="Weitere Aktionen"] svg { animation: rec-pulse 1.6s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { button.tool svg { animation: none !important; } }
 button.tool.danger { color: var(--danger); }
 button.tool.with-text { padding: 0 var(--s-3); }
 button.tool svg { flex-shrink: 0; }

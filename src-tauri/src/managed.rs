@@ -258,6 +258,9 @@ pub fn suggestions(f: &File) -> Result<Vec<crate::import::Found>, String> {
         c.validate().map_err(|e| format!("«{}»: {e}", c.name))?;
         c.agent_forward = false;
         c.shared_folder.clear();
+        // Alle Laufwerke und Smartcards gibt eine fremde Datei nie frei (wie den lokalen Ordner).
+        c.rdp_drives = false;
+        c.rdp_smartcard = false;
         // KI-Befehle über MCP gibt nur der Benutzer selbst frei, nie eine fremde Datei.
         c.ai_commands = false;
         // Befehle, die Sesam beim Verbinden tippt, nur aus eigener Hand oder von der IT (verteilte Dateien), nie aus einem Import.

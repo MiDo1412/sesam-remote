@@ -33,7 +33,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrent as deepLinkCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { ICON_CHEVRON, openMenu } from "./menu";
 import { emitTo, listen } from "@tauri-apps/api/event";
-import { open as pickFolder } from "@tauri-apps/plugin-dialog";
+import { open as pickFolder, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { enhanceSelect } from "./menu";
 import { initPolicy } from "./policy";
 import { loadCustomThemes } from "./termthemes";
@@ -131,6 +131,7 @@ const fileTransferMenu = enhanceSelect(formEls.namedItem("fileTransfer") as HTML
 const ftpSecurity = formEls.namedItem("ftpSecurity") as HTMLSelectElement;
 const ftpSecurityMenu = enhanceSelect(ftpSecurity);
 const vncQualityMenu = enhanceSelect(formEls.namedItem("vncQuality") as HTMLSelectElement);
+const rdpMenus = ["rdpPerformance", "rdpScale", "rdpKeyboardLayout", "rdpPrinters", "rdpClipboard"].map((n) => enhanceSelect(formEls.namedItem(n) as HTMLSelectElement));
 const jumpHost = formEls.namedItem("jumpHost") as HTMLSelectElement;
 const jumpHostMenu = enhanceSelect(jumpHost);
 const osMenu = enhanceSelect(formEls.namedItem("os") as HTMLSelectElement);
@@ -1015,6 +1016,8 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     ...same.map((x) => ({ value: `merge:${x.id}`, label: `«${x.name}» hier übernehmen …`, icon: ICON.compare })),
     // Verknüpfungen auf dem Schreibtisch gibt es nur auf Computern.
     ...(isMobile || !usable.length ? [] : [{ value: "lnk", label: isMac ? "Verknüpfung auf dem Schreibtisch …" : "Verknüpfung auf dem Desktop …", icon: ICON.link }]),
+    // Für mstsc, die Windows-App oder Kollegen ohne Sesam (ohne Passwort).
+    ...(isMobile || !c.rdpPort ? [] : [{ value: "rdpfile", label: "Als RDP-Datei speichern …", icon: ICON.save }]),
     // Verteilte Verbindungen entfernt nur die IT.
     ...(c.managed ? [] : [{ value: "delete", label: "Löschen …", icon: ICON.trash, separator: true }]),
   ]);
@@ -1033,6 +1036,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   if (cmd === "aid") firstAid(c, null);
   if (cmd === "unlock") unlock(c);
   if (cmd === "pwless") openPasswordless(c, () => void reload());
+  if (cmd === "rdpfile") void saveRdpFile(c);
   if (cmd === "lnk") {
     // Ein Eintrag im Hauptmenü, die Dienste erst danach: hält das Menü kurz genug für kleine Fenster.
     const view = usable.length === 1 ? usable[0][0] : await openMenu(anchor, usable.map(([v, icon, label]) => ({ value: v!, label, icon })));
@@ -1040,6 +1044,21 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     invoke<string>("create_shortcut", { id: c.id, view })
       .then((p) => tell("Verknüpfung erstellt", p))
       .catch((e) => tell("Verknüpfung nicht erstellt", String(e)));
+  }
+}
+
+/** Verbindung als .rdp-Datei; UTF-16 mit BOM wie mstsc sie schreibt. */
+async function saveRdpFile(c: Connection) {
+  try {
+    const text = await api.rdpFileText(c.id);
+    const path = await saveDialog({ title: "Als RDP-Datei speichern", defaultPath: `${c.name.replace(/[\\/:*?"<>|]/g, "_")}.rdp`, filters: [{ name: "Remotedesktop", extensions: ["rdp"] }] });
+    if (!path) return;
+    const data = [0xff, 0xfe];
+    for (let i = 0; i < text.length; i++) data.push(text.charCodeAt(i) & 0xff, text.charCodeAt(i) >> 8);
+    await invoke("save_bytes", { path, data });
+    tell("RDP-Datei gespeichert", path);
+  } catch (e) {
+    tell("RDP-Datei nicht gespeichert", String(e));
   }
 }
 
@@ -1220,6 +1239,19 @@ const blank = (): Connection => ({
   rdpKdc: "",
   rdpGateway: "",
   rdpGatewayUser: "",
+  rdpPerformance: "",
+  rdpKeyboardLayout: "",
+  rdpClientName: "",
+  rdpStartProgram: "",
+  rdpStartDir: "",
+  rdpLoadBalance: "",
+  rdpPrinters: "",
+  rdpSmartcard: false,
+  rdpDrives: false,
+  rdpClipboard: "",
+  rdpScale: 0,
+  rdpAllMonitors: false,
+  rdpTimeZone: true,
   fitToWindow: true,
   hasPassword: false,
   hasVncPassword: false,
@@ -1347,6 +1379,29 @@ function edit(c: Connection | null, asNew = false) {
   f.rdpKdc.value = editing.rdpKdc;
   f.rdpGateway.value = editing.rdpGateway;
   f.rdpGatewayUser.value = editing.rdpGatewayUser;
+  f.rdpPerformance.value = editing.rdpPerformance ?? "";
+  f.rdpScale.value = String(editing.rdpScale ?? 0);
+  // Eigene Werte (z. B. aus einer verteilten Datei) bleiben wählbar, auch wenn sie nicht in der Liste stehen.
+  for (const [name, v] of [["rdpKeyboardLayout", editing.rdpKeyboardLayout ?? ""], ["rdpScale", String(editing.rdpScale ?? 0)]] as const) {
+    const sel = f[name] as unknown as HTMLSelectElement;
+    if (v && ![...sel.options].some((o) => o.value === v)) sel.add(new Option(name === "rdpScale" ? `${v} %` : v, v));
+    sel.value = v || (name === "rdpScale" ? "0" : "");
+  }
+  f.rdpClientName.value = editing.rdpClientName ?? "";
+  f.rdpStartProgram.value = editing.rdpStartProgram ?? "";
+  f.rdpStartDir.value = editing.rdpStartDir ?? "";
+  f.rdpLoadBalance.value = editing.rdpLoadBalance ?? "";
+  f.rdpAllMonitors.checked = !!editing.rdpAllMonitors;
+  f.rdpTimeZone.checked = editing.rdpTimeZone !== false;
+  f.rdpPrinters.value = editing.rdpPrinters ?? "";
+  f.rdpClipboard.value = editing.rdpClipboard ?? "";
+  for (const m of rdpMenus) m.sync();
+  f.rdpSmartcard.checked = !!editing.rdpSmartcard;
+  f.rdpDrives.checked = !!editing.rdpDrives;
+  // Smartcards und alle Laufwerke kann nur Sesam unter Windows weitergeben; iPad/iPhone haben keine Geräte für RDP.
+  for (const el of form.querySelectorAll<HTMLElement>(".win-only")) el.hidden = !navigator.userAgent.includes("Windows");
+  (f.rdpPrinters as unknown as HTMLElement).closest("label")!.hidden = isMobile;
+  (f.rdpAllMonitors as unknown as HTMLElement).closest("label")!.hidden = isMobile;
   f.gatewayPassword.value = "";
   showPwHint("gw-pw", editing.hasGatewayPassword, "Nur mit eigenem Gateway-Benutzer.");
   f.fileTransfer.value = editing.fileTransfer ?? "auto";
@@ -1470,6 +1525,8 @@ function syncDesktopRow() {
   $("files-via-row").hidden = !(on("sshOn") && on("ftpOn"));
   // Erweitert: nur die Gruppen der Dienste, die diese Verbindung benutzt (sonst stand bei FTP alles zu RDP und SSH da).
   $("rdp-advanced").hidden = !on("rdpOn");
+  $("rdp-display").hidden = !on("rdpOn");
+  $("rdp-devices").hidden = !on("rdpOn");
   $("ssh-advanced").hidden = !on("sshOn");
   $("advanced").hidden = !(on("rdpOn") || on("vncOn") || on("ftpOn"));
 }
@@ -1581,6 +1638,19 @@ form.onsubmit = async (ev) => {
     rdpKdc: s("rdpKdc"),
     rdpGateway: s("rdpGateway"),
     rdpGatewayUser: s("rdpGatewayUser"),
+    rdpPerformance: s("rdpPerformance") as Connection["rdpPerformance"],
+    rdpScale: Number(s("rdpScale")) || 0,
+    rdpKeyboardLayout: s("rdpKeyboardLayout"),
+    rdpClientName: s("rdpClientName").trim(),
+    rdpStartProgram: s("rdpStartProgram").trim(),
+    rdpStartDir: s("rdpStartDir").trim(),
+    rdpLoadBalance: s("rdpLoadBalance").trim(),
+    rdpAllMonitors: fd.get("rdpAllMonitors") !== null,
+    rdpTimeZone: fd.get("rdpTimeZone") !== null,
+    rdpPrinters: s("rdpPrinters") as Connection["rdpPrinters"],
+    rdpClipboard: s("rdpClipboard") as Connection["rdpClipboard"],
+    rdpSmartcard: fd.get("rdpSmartcard") !== null,
+    rdpDrives: fd.get("rdpDrives") !== null,
     fileTransfer: (s("fileTransfer") || "auto") as Connection["fileTransfer"],
     ftpPort: port("ftpOn", "ftpPort"),
     ftpSecurity: (s("ftpSecurity") || "explicit") as Connection["ftpSecurity"],

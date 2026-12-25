@@ -773,6 +773,8 @@ function editConnection(i) {
   const c = i === null ? { name: "", address: "" } : structuredClone(d.content.connections[i]);
   const svc = [["rdp", "RDP", 3389, "devices"], ["vnc", "VNC", 5900, "devices"], ["ssh", "SSH", 22, "shell"], ["ftp", "FTP", 21, "folder"]];
   const tri = (k, label) => `<label class="field">${label}<select name="${k}"><option value="">Person entscheidet</option><option value="true" ${c[k] === true ? "selected" : ""}>Ein</option><option value="false" ${c[k] === false ? "selected" : ""}>Aus</option></select></label>`;
+  // Auswahl mit festen Werten; "" heisst «Person entscheidet» (Feld fehlt in der Datei), die Werte gehen als JSON durch.
+  const pick = (k, label, opts) => `<label class="field">${label}<select name="${k}" data-json="1"><option value="">Person entscheidet</option>${opts.map(([v, l]) => `<option value='${esc(JSON.stringify(v))}' ${k in c && c[k] === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const dlg = document.createElement("dialog");
   dlg.innerHTML = `<form method="dialog" id="cf"><div class="sheet-head"><span class="tile green">${icon("plug")}</span><h2>${i === null ? "Neue Verbindung" : esc(c.name)}</h2></div>
     <div class="sheet-body">
@@ -788,6 +790,15 @@ function editConnection(i) {
           <label class="field">Domäne (RDP)<input name="rdpDomain" value="${esc(c.rdpDomain || "")}" placeholder="FIRMA" /></label></div>
         <div class="grid2">${tri("sharedClipboard", "Gemeinsame Zwischenablage")}${tri("playAudio", "Ton übertragen")}</div>
         <label class="field">Beim Verbinden ausführen (Shell)<textarea name="startupCommand" rows="2" class="mono" spellcheck="false" placeholder="cd /srv/app&#10;sudo -i">${esc(c.startupCommand || "")}</textarea><small>Sesam tippt die Zeilen nach dem Anmelden in jede neue SSH-Shell. Keine Passwörter.</small></label>
+        <div style="font-weight:500;margin-top:4px">Remotedesktop (RDP)</div>
+        <div class="grid2">${pick("rdpPerformance", "Darstellung", [["", "Beste Qualität"], ["balanced", "Ausgewogen (ohne Hintergrundbild)"], ["low", "Langsame Leitung"]])}${pick("rdpScale", "Skalierung", [[0, "Wie das Gerät"], [100, "100 %"], [125, "125 %"], [150, "150 %"], [175, "175 %"], [200, "200 %"]])}</div>
+        <div class="grid2">${pick("rdpPrinters", "Drucker", [["", "Nicht weitergeben"], ["default", "Standarddrucker"], ["all", "Alle Drucker"]])}${pick("rdpClipboard", "Richtung der Zwischenablage", [["", "In beide Richtungen"], ["toRemote", "Nur zum Remotecomputer"], ["fromRemote", "Nur vom Remotecomputer"]])}</div>
+        <div class="grid2">${pick("rdpKeyboardLayout", "Tastatur", [["", "Wie das Gerät"], ["00000807", "Deutsch (Schweiz)"], ["0000100C", "Französisch (Schweiz)"], ["00000407", "Deutsch"], ["0000040C", "Französisch"], ["00000410", "Italienisch"], ["00000409", "Englisch (USA)"], ["00000809", "Englisch (GB)"]])}${tri("rdpTimeZone", "Zeitzone des Geräts übernehmen")}</div>
+        <div class="grid2">${tri("rdpSmartcard", "Smartcards weitergeben (Windows)")}${tri("rdpDrives", "Alle Laufwerke weitergeben (Windows)")}</div>
+        <div class="grid2">${tri("rdpMicrophone", "Mikrofon weitergeben")}${tri("rdpAllMonitors", "Alle Monitore verwenden")}</div>
+        <div class="grid2"><label class="field">Startprogramm<input name="rdpStartProgram" class="mono" value="${esc(c.rdpStartProgram || "")}" placeholder="aus (Desktop)" /></label>
+          <label class="field">Arbeitsordner<input name="rdpStartDir" class="mono" value="${esc(c.rdpStartDir || "")}" placeholder="Standard" /></label></div>
+        <label class="field">Verbindungsbroker (loadbalanceinfo)<input name="rdpLoadBalance" class="mono" value="${esc(c.rdpLoadBalance || "")}" placeholder="tsv://MS Terminal Services Plugin.1.Sammlung" /><small>Nur für Remotedesktopdienste mit Verbindungsbroker.</small></label>
         <label class="field">ID<input name="id" class="mono" value="${esc(c.id || "")}" placeholder="wird aus dem Namen gebildet" /><small>Bleibt gleich, damit Sesam die Verbindung wiedererkennt.</small></label>
       </div></details>
       <p class="error" id="cf-err"></p>
@@ -811,7 +822,8 @@ function editConnection(i) {
     e.preventDefault();
     const out = { ...c };
     const str = (k) => { const v = f[k].value.trim(); if (v) out[k] = v; else delete out[k]; };
-    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain", "startupCommand"].forEach(str);
+    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain", "rdpStartProgram", "rdpStartDir", "rdpLoadBalance", "startupCommand"].forEach(str);
+    for (const sel of f.querySelectorAll("select[data-json]")) { if (sel.value) out[sel.name] = JSON.parse(sel.value); else delete out[sel.name]; }
     for (const [k] of svc) {
       const p = Number(f[k + "Port"].value);
       if (f[k + "On"].checked) {
@@ -822,7 +834,7 @@ function editConnection(i) {
     if (!svc.some(([k]) => out[k + "Port"])) return ($("#cf-err", dlg).textContent = "Mindestens einen Dienst wählen.");
     if (out.rdpPort && out.vncPort) out.desktopProtocol ??= "rdp";
     else delete out.desktopProtocol;
-    for (const k of ["sharedClipboard", "playAudio"]) { const v = f[k].value; if (v) out[k] = v === "true"; else delete out[k]; }
+    for (const k of ["sharedClipboard", "playAudio", "rdpTimeZone", "rdpSmartcard", "rdpDrives", "rdpMicrophone", "rdpAllMonitors"]) { const v = f[k].value; if (v) out[k] = v === "true"; else delete out[k]; }
     let id = f.id.value.trim() || c.id || slug(out.name);
     const taken = (x) => d.content.connections.some((y, j) => j !== i && y.id === x);
     if (f.id.value.trim() && taken(id)) return ($("#cf-err", dlg).textContent = `ID «${id}» gibt es in diesem Paket schon.`);

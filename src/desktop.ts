@@ -22,6 +22,18 @@ import { isMac, isMobile } from "./titlebar";
 import { dropFiles } from "./dropfiles";
 
 type Mode = "fit" | "scale" | "native";
+
+/** Windows-Kurzbefehle, die das lokale System sonst selbst nimmt (nur RDP: Windows-Gegenstelle). */
+const MORE_KEYS = [
+  { value: "winl", label: "Sperren (Win+L)", codes: ["MetaLeft", "KeyL"] },
+  { value: "winr", label: "Ausführen (Win+R)", codes: ["MetaLeft", "KeyR"] },
+  { value: "wine", label: "Explorer (Win+E)", codes: ["MetaLeft", "KeyE"] },
+  { value: "wind", label: "Desktop anzeigen (Win+D)", codes: ["MetaLeft", "KeyD"] },
+  { value: "wintab", label: "Aktive Anwendungen (Win+Tab)", codes: ["MetaLeft", "Tab"] },
+  { value: "winx", label: "Schnellmenü (Win+X)", codes: ["MetaLeft", "KeyX"] },
+  { value: "wini", label: "Einstellungen (Win+I)", codes: ["MetaLeft", "KeyI"] },
+  { value: "snip", label: "Bildschirmausschnitt (Win+Umschalt+S)", codes: ["MetaLeft", "ShiftLeft", "KeyS"] },
+];
 type Key = Pick<KeyboardEvent, "code" | "key">;
 
 /** Kleiner LRU-Speicher für Zeigerbilder (Schlüssel: Hotspot, Grösse, Prüfsumme der Pixel). */
@@ -58,6 +70,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
       <option value="altf4">Alt+F4</option>
       <option value="super">Windows-/Super-Taste</option>
       <option value="print">Druck</option>
+      ${rdp ? MORE_KEYS.map((k) => `<option value="${k.value}">${k.label}</option>`).join("") : ""}
     </select>`;
   enhanceSelect($<HTMLSelectElement>(".send-keys"), {
     pulldown: { label: "Tasten", icon: ICON.key },
@@ -136,7 +149,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
       if (wrap.clientWidth < 100 || wrap.clientHeight < 100) return; // versteckter Tab
       const [w, h] = wanted();
       if (w === canvas.width && h === canvas.height) return;
-      if (rdp) return void api.rdpSetSize(sid!, w, h).catch(() => {}); // Absage kommt als Hinweis
+      if (rdp) return void api.rdpSetSize(sid!, w, h, c.rdpScale ?? 0).catch(() => {}); // Absage kommt als Hinweis
       resizable = await api.vncSetSize(sid!, w, h).catch(() => false);
       if (!resizable) status.textContent = "Der Server kann seine Auflösung nicht anpassen; die Anzeige wird skaliert.";
     }, 300);
@@ -291,11 +304,13 @@ export function desktopTab(ctx: TabCtx): TabHandle {
     altf4: ["AltLeft", "F4"],
     super: ["MetaLeft"],
     print: ["PrintScreen"],
+    ...Object.fromEntries(MORE_KEYS.map((k) => [k.value, k.codes])),
   };
   // Keysyms derselben Tasten für VNC (keysym() braucht key, nicht code).
   const comboKey: Record<string, string> = {
     ControlLeft: "Control", AltLeft: "Alt", ShiftLeft: "Shift", MetaLeft: "Meta",
     Delete: "Delete", Escape: "Escape", Tab: "Tab", F4: "F4", PrintScreen: "PrintScreen",
+    KeyL: "l", KeyR: "r", KeyE: "e", KeyD: "d", KeyS: "s", KeyX: "x", KeyI: "i",
   };
   const sendKeys = $<HTMLSelectElement>(".send-keys");
   sendKeys.value = "";
@@ -309,7 +324,15 @@ export function desktopTab(ctx: TabCtx): TabHandle {
   canvas.addEventListener("keydown", onKey);
   canvas.addEventListener("keyup", onKey);
   canvas.addEventListener("blur", releaseAll);
-  const touch = desktopTouch({ pane: ctx.pane, wrap, canvas, pointer, send, mode: c.touchMode });
+  const touch = desktopTouch({
+    pane: ctx.pane, wrap, canvas, pointer, send, mode: c.touchMode,
+    native: rdp
+      ? {
+          touch: (id, phase, x, y, pressure) => void (sid && api.rdpTouch(sid, id, phase, x, y, pressure).catch(() => {})),
+          pen: (p) => void (sid && api.rdpPen(sid, p).catch(() => {})),
+        }
+      : undefined,
+  });
 
   // ---------- Vollbild und Zwischenablage ----------
   const win = getCurrentWindow();
@@ -389,6 +412,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
       { value: "altf4", label: "Alt+F4" },
       { value: "super", label: "Windows-Taste" },
       { value: "print", label: "Druck" },
+      ...(rdp ? MORE_KEYS.map(({ value, label }) => ({ value, label })) : []),
     ]);
     if (v) (sendKeys.value = v), sendKeys.dispatchEvent(new Event("change"));
   });
@@ -523,6 +547,46 @@ export function desktopTab(ctx: TabCtx): TabHandle {
       .catch((e) => (status.textContent = String(e)));
   };
 
+  // Sitzung als Video aufzeichnen (nur Bild): jede Sekunde ein Stück auf die Platte, damit nichts im Speicher wächst.
+  let rec: MediaRecorder | null = null;
+  const toggleRecord = async () => {
+    if (rec) return rec.stop();
+    const type = typeof MediaRecorder === "undefined" || !canvas.captureStream ? undefined
+      : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!type || !canvas.width) return void (status.textContent = navigator.userAgent.includes("Linux")
+      ? "Zum Aufzeichnen fehlen Video-Bausteine: Paket gstreamer1.0-plugins-bad installieren und Sesam neu starten."
+      : "Aufzeichnen geht auf diesem Gerät nicht.");
+    const ext = type.startsWith("video/mp4") ? "mp4" : "webm";
+    const path = await saveDialog({ title: tr("Aufzeichnung speichern"), defaultPath: `${c.name} ${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${ext}`, filters: [{ name: "Video", extensions: [ext] }] });
+    if (!path) return;
+    try {
+      await invoke("save_bytes", { path, data: [] });
+    } catch (e) {
+      return void (status.textContent = String(e));
+    }
+    const r = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 5_000_000 });
+    let chain: Promise<unknown> = Promise.resolve();
+    r.ondataavailable = (e) => {
+      if (!e.data.size) return;
+      chain = chain
+        .then(async () => invoke("append_bytes", { path, data: Array.from(new Uint8Array(await e.data.arrayBuffer())) }))
+        .catch((err) => (status.textContent = String(err)));
+    };
+    r.onstop = () => {
+      rec = null;
+      recBtn.classList.remove("on", "recording");
+      recBtn.setAttribute("aria-pressed", "false");
+      void chain.then(() => (status.textContent = `Aufzeichnung gespeichert: ${path}`));
+    };
+    r.start(1000);
+    rec = r;
+    recBtn.classList.add("on", "recording");
+    recBtn.setAttribute("aria-pressed", "true");
+    hint("Aufzeichnung läuft. Nochmals klicken beendet sie.");
+  };
+  const recBtn = toolButton(ICON.record, "Aufzeichnen", () => void toggleRecord(), { secondary: true });
+  recBtn.setAttribute("aria-pressed", "false");
+
   const orientBtn = toolButton(ICON.desktop, "Hochformat", () => {
     orientation = orientation === "portrait" ? "landscape" : "portrait";
     orientBtn.classList.toggle("on", orientation === "portrait");
@@ -577,6 +641,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
     ...touch.buttons,
     toolButton(ICON.typeClipboard, "Zwischenablage abtippen", typeClipboard, { secondary: true }),
     toolButton(ICON.screenshot, "Bildschirmfoto", screenshot, { secondary: true }),
+    recBtn,
     ...modeBtns,
     toolSep(),
     spanBtn,
@@ -625,6 +690,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
     invoke("kbhook_set", { active: false }).catch(() => {});
     clearTimeout(barTimer);
     clearInterval(qTimer);
+    rec?.stop();
     removeEventListener("pointerdown", onOutsidePop);
     pop.remove();
     if (sid) (rdp ? api.rdpClose(sid) : api.vncClose(sid)).catch(() => {});
@@ -645,7 +711,7 @@ export function desktopTab(ctx: TabCtx): TabHandle {
     switch (v.getUint8(0)) {
       case 7: {
         // Ein Bild: alle geänderten Rechtecke, danach bestätigen, damit das nächste kommt.
-        if (!gotImage && status.textContent?.startsWith(NO_IMAGE)) status.textContent = "";
+        if (!gotImage && [NO_IMAGE, tr(NO_IMAGE)].includes(status.textContent ?? "")) status.textContent = "";
         gotImage = true;
         stats.frames++;
         stats.bytes += v.byteLength;
@@ -705,10 +771,13 @@ export function desktopTab(ctx: TabCtx): TabHandle {
   let remember = true;
   // Kommt nach dem Verbinden kein Bild, das sagen statt eine schwarze Fläche zu zeigen.
   let gotImage = false;
-  const NO_IMAGE = "Der Server sendet noch kein Bild.";
+  // Ganze Sätze, damit die Übersetzung und der Klick zum Schliessen (tabs.ts STICKY) sie als Ganzes finden.
+  const NO_IMAGE = c.os === "ubuntu" || c.os === "linux"
+    ? "Der Server sendet noch kein Bild. Ist die Sitzung gesperrt oder der Bildschirm aus? Sonst trennen und neu verbinden; Details stehen im Protokoll (sesam.log)."
+    : "Der Server sendet noch kein Bild. Bleibt das so, trennen und neu verbinden; Details stehen im Protokoll (sesam.log).";
   const watchImage = () =>
     setTimeout(() => {
-      if (!gotImage && sid) status.textContent = `${NO_IMAGE} ${c.os === "ubuntu" || c.os === "linux" ? "Ist die Sitzung gesperrt oder der Bildschirm aus? " : ""}Sonst trennen und neu verbinden; Details stehen im Protokoll (sesam.log).`;
+      if (!gotImage && sid) status.textContent = NO_IMAGE;
     }, 5000);
   const openSession = async (trust: string | null) => {
     const at = ctx.extra?.attach;
@@ -743,6 +812,8 @@ export function desktopTab(ctx: TabCtx): TabHandle {
       if (ctx.isActive()) canvas.focus();
       syncClipboard();
       requestSize();
+      // «Alle Monitore verwenden» wie in mstsc: gleich über alle Bildschirme (nicht bei übernommenen Sitzungen).
+      if (rdp && c.rdpAllMonitors && !isMobile && !ctx.extra?.attach && !spanned) setTimeout(() => void toggleSpan(), 300);
     } catch (e) {
       const msg = String(e);
       const changed = msg.startsWith(CERT_CHANGED);

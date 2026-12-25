@@ -69,6 +69,33 @@ pub struct Connection {
     pub rdp_gateway: String,
     /// Eigener Gateway-Benutzer (leer = gleiche Zugangsdaten wie die Verbindung).
     pub rdp_gateway_user: String,
+    /// RDP-Darstellung: "" = beste Qualität (LAN), "balanced" = ohne Hintergrundbild und Animationen,
+    /// "low" = langsame Leitung (16 Bit, ohne Designs, Schriftglättung, Fensterinhalt beim Ziehen).
+    pub rdp_performance: String,
+    /// Tastaturlayout für den Server als Windows-Layout-ID (z. B. "00000807" = Deutsch (Schweiz)); leer = wie dieses Gerät.
+    pub rdp_keyboard_layout: String,
+    /// Name dieses Geräts auf dem Server (%CLIENTNAME%, Lizenzen, Drucker); leer = Rechnername, höchstens 15 Zeichen.
+    pub rdp_client_name: String,
+    /// Programm, das der Server statt des Desktops startet (wie «Programme» in mstsc); leer = Desktop.
+    pub rdp_start_program: String,
+    /// Arbeitsordner für `rdp_start_program`.
+    pub rdp_start_dir: String,
+    /// Verbindungsbroker: `loadbalanceinfo` aus der .rdp-Datei (z. B. «tsv://MS Terminal Services Plugin.1.Sammlung»).
+    pub rdp_load_balance: String,
+    /// Drucker weitergeben: "" = aus, "default" = Standarddrucker, "all" = alle Drucker (Mac/Linux: ein Drucker «Sesam» an den Standarddrucker).
+    pub rdp_printers: String,
+    /// Smartcards weitergeben (nur Windows).
+    pub rdp_smartcard: bool,
+    /// Alle Laufwerke dieses PCs weitergeben (nur Windows, wie «Laufwerke» in mstsc).
+    pub rdp_drives: bool,
+    /// Richtung der gemeinsamen Zwischenablage: "" = beide, "toRemote" = nur hin, "fromRemote" = nur zurück.
+    pub rdp_clipboard: String,
+    /// Skalierung des entfernten Desktops in Prozent; 0 = wie dieses Gerät.
+    pub rdp_scale: u32,
+    /// Beim Verbinden gleich «Alle Monitore» (wie «Alle Monitore verwenden» in mstsc).
+    pub rdp_all_monitors: bool,
+    /// Zeitzone dieses Geräts an den Server geben (Windows zeigt dann die Ortszeit, wenn die Richtlinie es erlaubt).
+    pub rdp_time_zone: bool,
     pub fit_to_window: bool,
     /// Nur Merker für die Anzeige; das Geheimnis selbst liegt im Tresor.
     pub has_password: bool,
@@ -158,6 +185,19 @@ impl Default for Connection {
             rdp_kdc: String::new(),
             rdp_gateway: String::new(),
             rdp_gateway_user: String::new(),
+            rdp_performance: String::new(),
+            rdp_keyboard_layout: String::new(),
+            rdp_client_name: String::new(),
+            rdp_start_program: String::new(),
+            rdp_start_dir: String::new(),
+            rdp_load_balance: String::new(),
+            rdp_printers: String::new(),
+            rdp_smartcard: false,
+            rdp_drives: false,
+            rdp_clipboard: String::new(),
+            rdp_scale: 0,
+            rdp_all_monitors: false,
+            rdp_time_zone: true,
             fit_to_window: true,
             has_password: false,
             has_vnc_password: false,
@@ -211,6 +251,29 @@ impl Connection {
         }
         if !["", "login", "session"].contains(&self.rdp_target.as_str()) {
             return Err("Ungültige Auswahl für RDP".into());
+        }
+        if !["", "balanced", "low"].contains(&self.rdp_performance.as_str()) {
+            return Err("Ungültige RDP-Darstellung".into());
+        }
+        if !["", "default", "all"].contains(&self.rdp_printers.as_str()) {
+            return Err("Ungültige Auswahl für Drucker".into());
+        }
+        if !["", "toRemote", "fromRemote"].contains(&self.rdp_clipboard.as_str()) {
+            return Err("Ungültige Richtung der Zwischenablage".into());
+        }
+        if !(self.rdp_keyboard_layout.is_empty() || (self.rdp_keyboard_layout.len() <= 8 && u32::from_str_radix(&self.rdp_keyboard_layout, 16).is_ok())) {
+            return Err("Tastaturlayout: Windows-Layout-ID wie 00000807".into());
+        }
+        if self.rdp_scale != 0 && !(100..=500).contains(&self.rdp_scale) {
+            return Err("RDP-Skalierung: 100 bis 500 %".into());
+        }
+        if self.rdp_client_name.chars().count() > 15 || self.rdp_client_name.chars().any(|c| c.is_control() || c.is_whitespace()) {
+            return Err("Gerätename für RDP: höchstens 15 Zeichen, ohne Leerzeichen".into());
+        }
+        for (v, what) in [(&self.rdp_start_program, "Startprogramm"), (&self.rdp_start_dir, "Arbeitsordner"), (&self.rdp_load_balance, "Verbindungsbroker")] {
+            if v.chars().count() > 255 || v.chars().any(char::is_control) {
+                return Err(format!("{what}: höchstens 255 Zeichen, ohne Steuerzeichen"));
+            }
         }
         if self.id.trim().is_empty() || self.id.len() > 64 || !self.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Err("Ungültige ID".into());

@@ -5,7 +5,13 @@ import { openMenu } from "./menu";
 import { toolButton, toolSep } from "./tabs";
 import { createKeyboard, isTouch, pressVia, type Key } from "./osk";
 
-type Mode = "touchpad" | "direct";
+type Mode = "touchpad" | "direct" | "native";
+
+/** Windows-Touch (RDP, MS-RDPEI): Finger und Stift gehen roh an den Remotecomputer, Gesten macht Windows. */
+export type NativeInput = {
+  touch: (id: number, phase: 0 | 1 | 2 | 3, x: number, y: number, pressure?: number) => void;
+  pen: (p: { x: number; y: number; contact: boolean; leave: boolean; pressure: number; tiltX: number; tiltY: number; eraser: boolean; barrel: boolean }) => void;
+};
 
 const TAP_MS = 300, LONG_MS = 500, SLOP = 8, SPEED = 1.6, WHEEL_STEP = 30, MAX_ZOOM = 6, LUPE = 132, LUPE_ZOOM = 2.5;
 const ARROW = `<svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M1 1v19l5-5 4 8 3-1.5-4-8h7z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
@@ -24,10 +30,12 @@ export function desktopTouch(o: {
   send: (isDown: boolean, k: Key) => void;
   /** Gespeichert bei der Verbindung. */
   mode?: Mode;
+  /** Nur bei RDP: Windows-Touch möglich. */
+  native?: NativeInput;
 }) {
   const { wrap, canvas } = o;
   wrap.classList.add("touch");
-  let mode: Mode = o.mode ?? "touchpad";
+  let mode: Mode = o.mode === "native" && !o.native ? "direct" : (o.mode ?? "touchpad");
   let lupeOn = false;
   let cx = 0, cy = 0, buttons = 0; // entfernter Zeiger
   let touched = false; // Overlay erst nach Touch, Maus blendet es wieder aus
@@ -138,7 +146,37 @@ export function desktopTouch(o: {
     const [a, b] = [...pts.values()];
     return { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.hypot(a[0] - b[0], a[1] - b[1]) };
   };
+  // Windows-Touch: Finger und Stift ohne eigene Gesten weitergeben (Druck 0..1024, Neigung in Grad).
+  const nativeEvent = (e: PointerEvent) => {
+    if (mode !== "native" || !o.native || !canvas.width || (e.pointerType !== "touch" && e.pointerType !== "pen")) return false;
+    e.stopPropagation();
+    e.preventDefault();
+    const [x, y] = fromClient(e.clientX, e.clientY);
+    if (e.type === "pointerdown") {
+      canvas.setPointerCapture(e.pointerId);
+      if (kb.on) kb.focus();
+      else canvas.focus({ preventScroll: true });
+    }
+    if (e.pointerType === "touch") {
+      const phase = e.type === "pointerdown" ? 0 : e.type === "pointermove" ? 1 : e.type === "pointerup" ? 2 : 3;
+      o.native.touch(e.pointerId, phase, x, y, e.pressure > 0 ? Math.round(e.pressure * 1024) : undefined);
+    } else {
+      const up = e.type === "pointerup" || e.type === "pointercancel";
+      o.native.pen({
+        x, y,
+        contact: !up && (e.buttons & 1 || e.buttons & 32) !== 0,
+        leave: e.type === "pointercancel" || e.type === "pointerleave",
+        pressure: Math.round((e.pressure || 0) * 1024),
+        tiltX: Math.round(e.tiltX || 0),
+        tiltY: Math.round(e.tiltY || 0),
+        eraser: (e.buttons & 32) !== 0,
+        barrel: (e.buttons & 2) !== 0,
+      });
+    }
+    return true;
+  };
   const mine = (e: PointerEvent) => {
+    if (nativeEvent(e)) return false;
     if (e.pointerType !== "touch") {
       if (touched && e.type === "pointermove") (touched = false), drawOverlay();
       return false;
@@ -258,6 +296,8 @@ export function desktopTouch(o: {
 
   for (const t of ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const)
     wrap.addEventListener(t, t === "pointerdown" ? onDown : t === "pointermove" ? onMove : onUp, true);
+  // Stift verlässt die Fläche (schwebt weg): Windows blendet den Stiftzeiger aus.
+  wrap.addEventListener("pointerleave", (e) => void nativeEvent(e), true);
 
   // ---------- Bildschirmtastatur: Bild so verschieben, dass der Eingabepunkt sichtbar bleibt ----------
   let bottom: number | null = null, lift = 0;
@@ -269,7 +309,7 @@ export function desktopTouch(o: {
   const kb = createKeyboard({ pane: o.pane, press: pressVia(o.send), desktop: true, avoid: (b) => ((bottom = b), shift()) });
 
   // ---------- Werkzeugleiste ----------
-  const modeLabel = { touchpad: "Touchpad", direct: "Direkt tippen" };
+  const modeLabel = { touchpad: "Touchpad", direct: "Direkt tippen", native: "Windows-Touch" };
   /** Menü Touchpad / Direkt tippen / Zoom, an `anchor` (Werkzeugleiste oder Vollbild-Leiste). */
   const pickMode = async (anchor: HTMLElement) => {
     const v = await openMenu(
@@ -277,6 +317,7 @@ export function desktopTouch(o: {
       [
         { value: "touchpad", label: "Touchpad", section: "Touch-Bedienung" },
         { value: "direct", label: "Direkt tippen" },
+        ...(o.native ? [{ value: "native", label: "Windows-Touch (Gesten und Stift)" }] : []),
         { value: "zoom", label: "Zoom zurücksetzen", separator: true, disabled: s === 1 },
       ],
       { checked: mode },
@@ -284,6 +325,7 @@ export function desktopTouch(o: {
     if (v === "zoom") (s = 1), applyZoom();
     else if (v) {
       mode = v as Mode;
+      if (mode === "native") (s = 1), applyZoom(); // Windows zoomt selbst
       modeBtn.title = `Touch-Bedienung: ${modeLabel[mode]}`;
       drawOverlay();
     }

@@ -49,6 +49,7 @@ mod rdp_redir;
 #[cfg(not(windows))]
 mod rdpclip;
 mod rdpmic;
+mod rdpopts;
 mod rdstls;
 mod scp;
 #[cfg(target_os = "macos")]
@@ -202,6 +203,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(webview_features())
         .setup(|app| {
             let h = app.handle().clone();
             let _ = ssh::ASK.set(Box::new(move |a| {
@@ -541,6 +543,7 @@ pub fn run() {
             local_grep,
             local_list,
             save_bytes,
+            append_bytes,
             certs_list,
             quick_register,
             quick_save,
@@ -585,6 +588,9 @@ pub fn run() {
             rdp_key,
             rdp_release_all,
             rdp_set_monitors,
+            rdp_touch,
+            rdp_file_text,
+            rdp_pen,
             rdp_set_size,
             rdp_close,
             update_status,
@@ -779,4 +785,20 @@ mod pins_tests {
         assert!(!p.with_extension("json.tmp").exists());
         std::fs::remove_file(p).unwrap();
     }
+}
+
+/// WebKitGTK gibt MediaRecorder und captureStream (Sitzung aufzeichnen) erst mit «media-stream» frei, und das muss
+/// vor dem Laden der Seite an sein: darum als Plugin, das jedes neue Fenster beim Entstehen sieht.
+fn webview_features<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    tauri::plugin::Builder::new("webview-features")
+        .on_webview_ready(|_webview| {
+            #[cfg(target_os = "linux")]
+            let _ = _webview.with_webview(|w| {
+                use webkit2gtk::{SettingsExt, WebViewExt};
+                if let Some(s) = WebViewExt::settings(&w.inner()) {
+                    s.set_enable_media_stream(true);
+                }
+            });
+        })
+        .build()
 }

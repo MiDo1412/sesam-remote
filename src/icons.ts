@@ -29,6 +29,7 @@ import fArrowDown from "@fluentui/svg-icons/icons/arrow_down_20_regular.svg?raw"
 import fArrowUp from "@fluentui/svg-icons/icons/arrow_up_20_regular.svg?raw";
 import fArrowUpload from "@fluentui/svg-icons/icons/arrow_upload_20_regular.svg?raw";
 import fCamera from "@fluentui/svg-icons/icons/camera_20_regular.svg?raw";
+import fRecordStop from "@fluentui/svg-icons/icons/record_stop_20_regular.svg?raw";
 import fClipboardTextLtr from "@fluentui/svg-icons/icons/clipboard_text_ltr_20_regular.svg?raw";
 import fCopy from "@fluentui/svg-icons/icons/copy_20_regular.svg?raw";
 import fDelete from "@fluentui/svg-icons/icons/delete_20_regular.svg?raw";
@@ -102,6 +103,8 @@ export const ICON = {
   detach: fl(fOpen),
   span: fl(fArrowMaximize),
   screenshot: fl(fCamera),
+  record: fl(fRecord),
+  recordStop: fl(fRecordStop),
   typeClipboard: fl(fClipboardTextLtr),
   copy: fl(fCopy),
   download: fl(fArrowDownload),
@@ -153,7 +156,6 @@ export const ICON = {
   schedule: fl(fCalendarClock),
   play: fl(fPlay),
   tunnel: fl(fPlugConnected),
-  record: fl(fRecord),
   lock: fl(fLockClosed),
   highlight: fl(fHighlight),
   archive: fl(fFolderZip),
@@ -176,7 +178,7 @@ export const ICON = {
 /** macOS/iPadOS: dieselben Namen als SF-Symbol-Namen (nur auf Apple-Geräten erlaubt). */
 export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   refresh: "arrow.clockwise", back: "chevron.backward", navBack: "chevron.backward", forward: "chevron.forward", up: "arrow.up", compare: "arrow.left.arrow.right",
-  home: "house", detach: "macwindow.on.rectangle", span: "rectangle.split.3x1", screenshot: "camera", typeClipboard: "doc.on.clipboard",
+  home: "house", detach: "macwindow.on.rectangle", span: "rectangle.split.3x1", screenshot: "camera", record: "record.circle", recordStop: "stop.circle", typeClipboard: "doc.on.clipboard",
   copy: "doc.on.doc", download: "arrow.down.circle", folder: "folder", newFolder: "folder.badge.plus", fullscreen: "arrow.up.left.and.arrow.down.right",
   globe: "globe", handTap: "hand.tap", keyboard: "keyboard", keyboardHide: "keyboard.chevron.compact.down", quick: "bolt", star: "star", save: "square.and.arrow.down", search: "magnifyingglass",
   magnify: "plus.magnifyingglass", desktop: "display", rename: "pencil", renameItem: "character.cursor.ibeam", newFile: "doc.badge.plus", disconnect: "powerplug", plus: "plus", shell: "terminal",
@@ -185,7 +187,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   viewList: "list.bullet", settings: "gearshape", pin: "pin", windowed: "arrow.down.right.and.arrow.up.left", more: "ellipsis",
   permissions: "lock.shield", eye: "eye", key: "key", sidebar: "sidebar.left", info: "info.circle",
   color: "paintpalette", health: "waveform.path.ecg", link: "link",
-  bell: "bell", sliders: "slider.horizontal.3", schedule: "calendar.badge.clock", play: "play", container: "shippingbox", record: "record.circle", lock: "lock", highlight: "highlighter",
+  bell: "bell", sliders: "slider.horizontal.3", schedule: "calendar.badge.clock", play: "play", container: "shippingbox", lock: "lock", highlight: "highlighter",
   archive: "doc.zipper", extract: "arrow.up.bin", cut: "scissors", paste: "doc.on.clipboard", duplicate: "plus.square.on.square",
   moveTo: "arrowshape.turn.up.right", findText: "doc.text.magnifyingglass", symlink: "link.badge.plus", archiveView: "shippingbox",
   tunnel: "point.3.connected.trianglepath.dotted",

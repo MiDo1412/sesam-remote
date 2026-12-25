@@ -25,6 +25,9 @@ use std::sync::{Arc, Mutex};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
+/// Gleichzeitige Finger für Touch (MS-RDPEI), wie bei mstsc.
+const TOUCH_CONTACTS: u16 = 10;
+
 /// Höchstens so viele Umleitungen hintereinander (verhindert Schleifen).
 const MAX_REDIRECTS: u32 = 8;
 
@@ -66,12 +69,40 @@ pub struct Target {
     pub gateway: Option<Gateway>,
     /// Mikrofon weitergeben: Eingaben der Sitzung, über die der Mikrofon-Kanal sendet.
     pub mic: Option<UnboundedSender<Input>>,
+    /// Darstellung, Geräte und Start (aus der Verbindung).
+    pub opts: Options,
 }
 
 impl Drop for Target {
     fn drop(&mut self) {
         zeroize::Zeroize::zeroize(&mut self.password);
     }
+}
+
+/// Weitere Einstellungen einer Verbindung, die nur der Verbindungsaufbau braucht.
+#[derive(Clone, Default)]
+pub struct Options {
+    /// Darstellung je nach Leitung: "" = beste, "balanced", "low" (siehe `Connection::rdp_performance`).
+    pub performance: String,
+    /// Windows-Layout-ID der Tastatur (0 = Standard des Servers).
+    pub keyboard_layout: u32,
+    /// Name dieses Geräts auf dem Server.
+    pub client_name: String,
+    /// Statt des Desktops dieses Programm starten, im Arbeitsordner.
+    pub start_program: String,
+    pub start_dir: String,
+    /// Verbindungsbroker (`loadbalanceinfo`), für die erste Verbindung; Umleitungen bringen ihren eigenen.
+    pub load_balance: Option<String>,
+    /// Geräte über rdpdr: Drucker ("" | "default" | "all"), Smartcards und alle Laufwerke (beides nur Windows).
+    pub printers: String,
+    pub smartcard: bool,
+    pub drives: bool,
+    /// Zeitzone dieses Geräts mitschicken.
+    pub time_zone: bool,
+    /// Zwischenablage auch von hier zum Server (sonst nur vom Server hierher).
+    pub clip_to_remote: bool,
+    /// Ordner für die Druckereinstellungen, die der Server zwischen Verbindungen behält (MS-RDPEPC-Cache).
+    pub printer_cache: Option<std::path::PathBuf>,
 }
 
 /// RD-Gateway (MS-TSGU, HTTPS/WebSocket). Benutzer als `DOMÄNE\benutzer` oder `benutzer@domain.tld`.
@@ -121,6 +152,25 @@ pub enum Input {
     Ack,
     /// Nachrichten eines dynamischen Kanals von ausserhalb der Schleife (Mikrofon, src/rdpmic.rs).
     Dvc(Vec<ironrdp_svc::SvcMessage>),
+    /// Ein Finger (MS-RDPEI): `phase` 0 Beginn, 1 Bewegung, 2 Ende, 3 abgebrochen; Druck 0..=1024.
+    Touch { id: u32, phase: u8, x: i32, y: i32, pressure: Option<u32> },
+    /// Stift (MS-RDPEI), z. B. Apple Pencil oder Surface Pen.
+    Pen(Pen),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Pen {
+    pub x: i32,
+    pub y: i32,
+    /// Berührt die Fläche (sonst schwebt er darüber).
+    pub contact: bool,
+    /// Hat die Fläche verlassen.
+    pub leave: bool,
+    pub pressure: u32,
+    pub tilt_x: i16,
+    pub tilt_y: i16,
+    pub eraser: bool,
+    pub barrel: bool,
 }
 
 #[derive(Clone, Copy, Debug, serde::Deserialize)]
@@ -394,6 +444,16 @@ fn webauthn_channel(d: ironrdp_dvc::DrdynvcClient, _: UnboundedSender<Input>) ->
     d
 }
 
+/// Wie «Leistung» in mstsc: LAN mit allem, Breitband ohne Hintergrund und Animationen, langsam auch ohne Designs.
+fn performance_flags(p: &str) -> ironrdp_pdu::rdp::client_info::PerformanceFlags {
+    use ironrdp_pdu::rdp::client_info::PerformanceFlags as F;
+    match p {
+        "low" => F::DISABLE_WALLPAPER | F::DISABLE_FULLWINDOWDRAG | F::DISABLE_MENUANIMATIONS | F::DISABLE_THEMING | F::DISABLE_CURSOR_SHADOW,
+        "balanced" => F::DISABLE_WALLPAPER | F::DISABLE_MENUANIMATIONS | F::ENABLE_FONT_SMOOTHING | F::ENABLE_DESKTOP_COMPOSITION,
+        _ => F::ENABLE_FONT_SMOOTHING | F::ENABLE_DESKTOP_COMPOSITION,
+    }
+}
+
 fn connector_config(t: &Target) -> ironrdp_connector::Config {
     use ironrdp_pdu::rdp::capability_sets::{MajorPlatformType, client_codecs_capabilities};
     ironrdp_connector::Config {
@@ -404,9 +464,13 @@ fn connector_config(t: &Target) -> ironrdp_connector::Config {
         enable_standard_rdp_security: false,
         keyboard_type: gcc::KeyboardType::IBM_ENHANCED,
         keyboard_subtype: 0,
-        keyboard_layout: 0,
+        keyboard_layout: t.opts.keyboard_layout,
         keyboard_functional_keys_count: 12,
-        connection_type: gcc::ConnectionType::Lan,
+        connection_type: match t.opts.performance.as_str() {
+            "low" => gcc::ConnectionType::BroadbandLow,
+            "balanced" => gcc::ConnectionType::BroadbandHigh,
+            _ => gcc::ConnectionType::Lan,
+        },
         ime_file_name: String::new(),
         dig_product_id: String::new(),
         desktop_size: DesktopSize { width: t.width, height: t.height },
@@ -419,11 +483,11 @@ fn connector_config(t: &Target) -> ironrdp_connector::Config {
         relative_mouse_input: false,
         bitmap: Some(ironrdp_connector::BitmapConfig {
             lossy_compression: true,
-            color_depth: 32,
+            color_depth: if t.opts.performance == "low" { 16 } else { 32 },
             codecs: client_codecs_capabilities(&[]).unwrap_or_default(),
         }),
         client_build: 0,
-        client_name: "Sesam Remote".into(),
+        client_name: t.opts.client_name.clone(),
         client_dir: String::new(),
         platform: if cfg!(windows) { MajorPlatformType::WINDOWS } else { MajorPlatformType::MACINTOSH },
         hardware_id: None,
@@ -437,10 +501,10 @@ fn connector_config(t: &Target) -> ironrdp_connector::Config {
         multitransport_flags: None,
         support_dyn_vc_gfx_protocol: true,
         compression_type: None,
-        performance_flags: Default::default(),
-        timezone_info: Default::default(),
-        alternate_shell: String::new(),
-        work_dir: String::new(),
+        performance_flags: performance_flags(&t.opts.performance),
+        timezone_info: if t.opts.time_zone { crate::rdpopts::local_timezone() } else { Default::default() },
+        alternate_shell: t.opts.start_program.clone(),
+        work_dir: t.opts.start_dir.clone(),
         remote_application_mode: false,
         rail_support_level: ironrdp_pdu::rdp::capability_sets::RailSupportLevel::empty(),
     }
@@ -625,6 +689,8 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
 
     let mut drdynvc = ironrdp_dvc::DrdynvcClient::new()
         .with_dynamic_channel(DisplayControlClient::new(|_| Ok(Vec::new())))
+        // Touch und Stift wie ein Windows-Tablet (bis zu 10 Finger); der Server öffnet den Kanal nur, wenn er es kann.
+        .with_dynamic_channel(ironrdp_rdpei::RdpeiClient::new(TOUCH_CONTACTS, ironrdp_rdpei::pdu::CsReadyFlags::SHOW_TOUCH_VISUALS, ironrdp_rdpei::pdu::RdpInputProtocolVersion::V300))
         .with_dynamic_channel(GraphicsPipelineClient::new(Box::new(NoGfxCallbacks), crate::h264::decoder()));
     if let Some(tx) = &t.mic {
         drdynvc = drdynvc.with_dynamic_channel(crate::rdpmic::client(tx.clone()));
@@ -643,7 +709,7 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
             redirection_version: gcc::RedirectionVersion::V6,
             redirected_session_id: hop.session_id,
         });
-    if let Some(tok) = &hop.routing_token {
+    if let Some(tok) = hop.routing_token.as_ref().or(t.opts.load_balance.as_ref()) {
         connector = connector.with_load_balance_info(tok.clone());
     }
     if let Some(cookie) = &hop.cookie {
@@ -655,8 +721,8 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
     if let Some(f) = &t.clipboard {
         connector = connector.with_static_channel(CliprdrClient::new(f.lock().unwrap().build_cliprdr_backend()));
     }
-    if let Some(dir) = &t.share {
-        connector = connector.with_static_channel(drive_channel(dir)?);
+    if t.share.is_some() || !t.opts.printers.is_empty() || t.opts.smartcard || t.opts.drives {
+        connector = connector.with_static_channel(devices_channel(t)?);
     }
 
     if t.entra.is_some() {
@@ -936,32 +1002,77 @@ pub fn share_name(dir: &std::path::Path) -> String {
     if n.trim().is_empty() { "Sesam".into() } else { n }
 }
 
-/// Neues rdpdr-Backend pro Verbindung (Handles gehören zur Sitzung).
-/// ironrdp-rdpdr-native kennt nur Windows, macOS und Linux; auf dem iPad gibt es keine Ordnerfreigabe.
+/// Neues rdpdr-Backend pro Verbindung (Handles gehören zur Sitzung): freigegebener Ordner, Drucker, Smartcards und
+/// (Windows) alle Laufwerke. ironrdp-rdpdr-native kennt nur Windows, macOS und Linux; auf dem iPad gibt es keine Geräte.
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-fn drive_channel(_dir: &std::path::Path) -> Result<ironrdp_rdpdr::Rdpdr, String> {
-    Err("Ordner freigeben geht auf diesem Gerät nicht".into())
+fn devices_channel(_t: &Target) -> Result<ironrdp_rdpdr::Rdpdr, String> {
+    Err("Ordner, Drucker und Smartcards weitergeben geht auf diesem Gerät nicht".into())
 }
 
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
-fn drive_channel(dir: &std::path::Path) -> Result<ironrdp_rdpdr::Rdpdr, String> {
+fn devices_channel(t: &Target) -> Result<ironrdp_rdpdr::Rdpdr, String> {
     use ironrdp_rdpdr::backend::RdpdrBackendFactory;
-    if !dir.is_absolute() || !dir.is_dir() {
-        return Err(format!("Freigegebener Ordner nicht gefunden: {}", dir.display()));
-    }
-    let name = share_name(dir);
+    let share = match &t.share {
+        Some(dir) if !dir.is_absolute() || !dir.is_dir() => return Err(format!("Freigegebener Ordner nicht gefunden: {}", dir.display())),
+        Some(dir) => Some((dir.as_path(), share_name(dir))),
+        None => None,
+    };
+    let cache: Option<Arc<dyn ironrdp_rdpdr::backend::RdpdrPrinterCacheStore>> =
+        t.opts.printer_cache.as_ref().map(|d| Arc::new(ironrdp_rdpdr_native::FileRdpdrPrinterCacheStore::new(d.clone())) as _);
     #[cfg(windows)]
     let factory = {
-        let drive = ironrdp_rdpdr_native::RedirectedDrive::new(ironrdp_rdpdr_native::FIRST_NAMED_DRIVE_DEVICE_ID, name, dir, false)
-            .map_err(|e| format!("Freigabe: {e}"))?;
-        ironrdp_rdpdr_native::WindowsRdpdrBackendFactory::new(drive)
+        use ironrdp_rdpdr_native::{LogicalDriveSelection, RedirectedDrive, WindowsPrinterRedirection, WindowsPrinterSelection, WindowsRdpdrBackendFactory};
+        let mut drives = Vec::new();
+        if let Some((dir, name)) = share {
+            drives.push(RedirectedDrive::new(ironrdp_rdpdr_native::FIRST_NAMED_DRIVE_DEVICE_ID, name, dir, false).map_err(|e| format!("Freigabe: {e}"))?);
+        }
+        let mut f = WindowsRdpdrBackendFactory::from_drives(drives).map_err(|e| format!("Freigabe: {e}"))?;
+        if t.opts.drives {
+            f = f.with_logical_drives(LogicalDriveSelection::from_letters(true, std::iter::empty())).map_err(|e| format!("Laufwerke: {e}"))?;
+        }
+        if !t.opts.printers.is_empty() {
+            let mut p = WindowsPrinterRedirection::new(if t.opts.printers == "all" { WindowsPrinterSelection::All } else { WindowsPrinterSelection::Default });
+            if let Some(c) = &cache {
+                p = p.with_cache_store(c.clone());
+            }
+            f = f.with_printer_redirection(p);
+        }
+        f.with_smartcard(t.opts.smartcard)
     };
     #[cfg(any(target_os = "macos", target_os = "linux"))]
-    let factory = ironrdp_rdpdr_native::backend::NixRdpdrBackendFactory::new(dir.to_string_lossy().into_owned()).with_drive(1, name);
-    let product = factory.build_rdpdr_backend().map_err(|e| format!("Freigabe: {e}"))?;
+    let factory = {
+        use ironrdp_rdpdr_native::backend::NixRdpdrBackendFactory;
+        let base = share.as_ref().map(|(d, _)| d.to_string_lossy().into_owned()).unwrap_or_else(|| std::env::temp_dir().to_string_lossy().into_owned());
+        let mut f = NixRdpdrBackendFactory::new(base);
+        if let Some((_, name)) = share {
+            f = f.with_drive(1, name);
+        }
+        // Ein Drucker «Sesam» (PostScript), dessen Aufträge über CUPS (`lp`) am Standarddrucker landen.
+        if !t.opts.printers.is_empty() {
+            f = f.with_printer("Sesam".into(), ironrdp_rdpdr_native::printer::PrintTarget::DefaultPrinter);
+        }
+        f
+    };
+    let product = factory.build_rdpdr_backend().map_err(|e| format!("Geräte: {e}"))?;
+    let printers = product.printers().to_vec();
+    let ports = product.ports().to_vec();
     let (backend, drives) = product.into_parts();
     let drives = drives.iter().map(|d| (d.device_id(), d.name().to_string())).collect();
-    Ok(ironrdp_rdpdr::Rdpdr::new(backend, "Sesam Remote".into()).with_drives(Some(drives)))
+    let mut rdpdr = ironrdp_rdpdr::Rdpdr::new(backend, t.opts.client_name.clone()).with_drives(Some(drives));
+    for p in printers {
+        rdpdr = rdpdr.with_redirected_printer(p);
+    }
+    for p in ports {
+        rdpdr = rdpdr.with_port(p);
+    }
+    if let Some(c) = cache {
+        rdpdr = rdpdr.with_printer_cache_store(c);
+    }
+    // shortcut: Smartcards nur unter Windows (WinSCard); Mac/Linux bräuchten ein PC/SC-Backend, nachrüsten wenn gefragt.
+    if t.opts.smartcard && cfg!(windows) {
+        rdpdr = rdpdr.with_smartcard(0);
+    }
+    Ok(rdpdr)
 }
 
 /// Ein gefundenes Paket ist nur dann eine echte Umleitung, wenn es ein Ziel oder Anmeldedaten trägt.
@@ -1051,7 +1162,7 @@ async fn run(
     let mut drops = 0u32;
     loop {
         let since = std::time::Instant::now();
-        let flow = active(result, framed, &mut rx, &emit, t.scale, hop.rdstls.is_some()).await;
+        let flow = active(result, framed, &mut rx, &emit, t.scale, hop.rdstls.is_some(), t.opts.clip_to_remote).await;
         // Lief die Sitzung eine Weile stabil, beginnt die Zählung der Wiederverbindungen neu.
         if since.elapsed() > std::time::Duration::from_secs(60) {
             drops = 0;
@@ -1181,6 +1292,7 @@ async fn active(
     emit: &(impl Fn(Event) -> bool + Send + Sync),
     scale: u32,
     watch_grey: bool,
+    clip_to_remote: bool,
 ) -> Result<Flow, String> {
     let (mut reader, mut writer) = split_tokio_framed(framed);
     let size = result.desktop_size;
@@ -1215,9 +1327,18 @@ async fn active(
     let mut dirty: Vec<Rect> = Vec::new();
     let mut credit = FRAMES_IN_FLIGHT;
     let mut last_frame = std::time::Instant::now();
+    let mut touches = ironrdp_rdpei::contact::TouchFrameBuilder::new(TOUCH_CONTACTS);
+    let mut pen = PenState::default();
+    // Ohne Touch-Kanal beim Server: der erste Finger bedient die Maus (Meldung einmal).
+    let mut mouse_finger: Option<u32> = None;
+    let mut touch_hint = false;
+    // Kanaldaten (Zwischenablage, Geräte, Drucker …), die während einer Reaktivierung eintreffen: danach verarbeiten.
+    let mut held: std::collections::VecDeque<Vec<u8>> = Default::default();
 
     loop {
-        let outputs = tokio::select! {
+        let outputs = if let Some(pdu) = held.pop_front() {
+            stage.process(&mut image, ironrdp_pdu::Action::X224, &pdu, reader.last_read_at()).map_err(|e| format!("Sitzung: {}", err(e)))?
+        } else { tokio::select! {
             _ = clip_tick.tick() => {
                 // Übergabe (GNOME-Anmeldebildschirm): bleibt das Bild in den ersten 2 min 15 s lang einfarbig, ist die Sitzung weg.
                 if watch_grey && first_image && started.elapsed() < std::time::Duration::from_secs(120) {
@@ -1276,6 +1397,8 @@ async fn active(
                     Input::Clipboard(m) => {
                         let Some(c) = stage.get_svc_processor_mut::<CliprdrClient>() else { continue };
                         let msgs = match m {
+                            // Nur vom Server hierher: dem Server nie etwas anbieten (leere Liste hält das Protokoll im Takt).
+                            ClipboardMessage::SendInitiateCopy(_) | ClipboardMessage::SendInitiateFileCopy(_) if !clip_to_remote => c.initiate_copy(&[]),
                             ClipboardMessage::SendInitiateCopy(f) => c.initiate_copy(&f),
                             ClipboardMessage::SendInitiateFileCopy(f) => c.initiate_file_copy(f),
                             ClipboardMessage::SendFormatData(r) => c.submit_format_data(r),
@@ -1304,6 +1427,58 @@ async fn active(
                             writer.write_all(&frame).await.map_err(|e| e.to_string())?;
                         }
                         continue;
+                    }
+                    Input::Touch { id, phase, x, y, pressure } => {
+                        if stage.rdpei_can_send_touch() {
+                            use ironrdp_rdpei::contact::TouchPhase;
+                            let ph = match phase { 0 => TouchPhase::Started, 1 => TouchPhase::Moved, 2 => TouchPhase::Ended, _ => TouchPhase::Canceled };
+                            let now = started.elapsed().as_micros() as u64;
+                            touches.push(u64::from(id), ph, x, y, pressure, now);
+                            if let Some(ev) = touches.take_event(now)
+                                && let Some(frame) = stage.encode_rdpei_touch(ev)
+                            {
+                                writer.write_all(&frame.map_err(err)?).await.map_err(|e| e.to_string())?;
+                            }
+                            continue;
+                        }
+                        if !touch_hint {
+                            touch_hint = true;
+                            emit(Event::Info("Dieser Server nimmt keine Touch-Eingaben an: ein Finger bedient die Maus.".into()));
+                        }
+                        // Rückfall: erster Finger = linke Maustaste.
+                        if mouse_finger.is_some_and(|f| f != id) || (mouse_finger.is_none() && phase != 0) {
+                            continue;
+                        }
+                        let (px, py) = (x.clamp(0, i32::from(u16::MAX)) as u16, y.clamp(0, i32::from(u16::MAX)) as u16);
+                        let mut ops = vec![Operation::MouseMove(MousePosition { x: px, y: py })];
+                        match phase {
+                            0 => {
+                                mouse_finger = Some(id);
+                                ops.push(Operation::MouseButtonPressed(MouseButton::Left));
+                            }
+                            1 => {}
+                            _ => {
+                                mouse_finger = None;
+                                ops.push(Operation::MouseButtonReleased(MouseButton::Left));
+                            }
+                        }
+                        ops
+                    }
+                    Input::Pen(p) => {
+                        if let Some(ev) = pen.event(p, started.elapsed().as_millis() as u32)
+                            && let Some(frame) = stage.encode_rdpei_pen(ev)
+                        {
+                            writer.write_all(&frame.map_err(err)?).await.map_err(|e| e.to_string())?;
+                            continue;
+                        }
+                        // Ohne Stift-Kanal: Stift wie Maus.
+                        let (px, py) = (p.x.clamp(0, i32::from(u16::MAX)) as u16, p.y.clamp(0, i32::from(u16::MAX)) as u16);
+                        let mut ops = vec![Operation::MouseMove(MousePosition { x: px, y: py })];
+                        let down = p.contact && !p.leave;
+                        if down != input.is_mouse_button_pressed(MouseButton::Left) {
+                            ops.push(if down { Operation::MouseButtonPressed(MouseButton::Left) } else { Operation::MouseButtonReleased(MouseButton::Left) });
+                        }
+                        ops
                     }
                     Input::Disconnect => continue, // oben behandelt
                     Input::ReleaseAll => {
@@ -1344,7 +1519,7 @@ async fn active(
                     stage.process_fastpath_input(&mut image, &events).map_err(err)?
                 }
             }
-        };
+        }};
 
         // Der Anzeigekanal (DISP) öffnet sich erst nach der Anmeldung: wartenden Grössenwunsch jetzt senden.
         if pending_resize.is_some() {
@@ -1395,6 +1570,10 @@ async fn active(
                         let written = match seq.next_pdu_hint() {
                             Some(hint) => {
                                 let pdu = reader.read_by_hint(hint).await.map_err(|e| format!("Reaktivierung: {e}"))?;
+                                if ironrdp_pdu::mcs::decode_send_data_indication(&pdu).is_ok_and(|c| c.channel_id != activation.io_channel_id()) {
+                                    held.push_back(pdu.to_vec());
+                                    continue;
+                                }
                                 match seq.step(&pdu, reader.last_read_at(), &mut buf) {
                                     Ok(w) => w,
                                     Err(e) => {
@@ -1464,6 +1643,38 @@ async fn active(
                 return Ok(Flow::Closed("Fenster geschlossen".into()));
             }
         }
+    }
+}
+
+/// Ein Stift (Gerät 0) mit Schwebe- und Berührungszustand nach MS-RDPEI 3.1.1.1.
+#[derive(Default)]
+struct PenState {
+    state: Option<ironrdp_rdpei::contact::ContactState>,
+    last: Option<(i32, i32)>,
+}
+
+impl PenState {
+    fn event(&mut self, p: Pen, now_ms: u32) -> Option<ironrdp_rdpei::pdu::PenEventPdu> {
+        use ironrdp_rdpei::contact::{ContactSample, transition};
+        use ironrdp_rdpei::pdu::{PenContact, PenEventPdu, PenFlags, PenFrame};
+        let sample = ContactSample { in_range: !p.leave, in_contact: p.contact && !p.leave, canceled: false };
+        let tr = transition(self.state, sample)?;
+        let (x, y) = match self.last {
+            Some(l) if tr.keeps_position() => l,
+            _ => (p.x, p.y),
+        };
+        let mut flags = PenFlags::empty();
+        flags.set(PenFlags::ERASER_PRESSED, p.eraser);
+        flags.set(PenFlags::INVERTED, p.eraser);
+        flags.set(PenFlags::BARREL_PRESSED, p.barrel);
+        let c = PenContact::new(0, x, y, tr.pen_flags())
+            .with_pen_flags(flags)
+            .with_pressure(p.pressure.min(1024))
+            .with_tilt(p.tilt_x.clamp(-90, 90), p.tilt_y.clamp(-90, 90));
+        self.state = tr.next;
+        self.last = tr.next.map(|_| (x, y));
+        let _ = now_ms;
+        Some(PenEventPdu::new(0, vec![PenFrame::new(0, vec![c])]))
     }
 }
 
@@ -1545,8 +1756,14 @@ mod tests {
         assert_eq!(share_name(std::path::Path::new("/tmp/a:b*c")), "abc");
         assert_eq!(share_name(std::path::Path::new("/")), "Sesam");
         let dir = std::env::temp_dir();
-        assert!(drive_channel(&dir).is_ok());
-        assert!(drive_channel(std::path::Path::new("relativ")).is_err());
+        let mut t = redirect_target();
+        t.share = Some(dir.clone());
+        assert!(devices_channel(&t).is_ok());
+        t.share = Some(std::path::PathBuf::from("relativ"));
+        assert!(devices_channel(&t).is_err());
+        t.share = None;
+        t.opts.printers = "default".into();
+        assert!(devices_channel(&t).is_ok());
     }
 
     #[test]
@@ -1599,29 +1816,34 @@ mod tests {
         assert!(key_input("", "Dead", true, false).is_none());
     }
 
+    fn redirect_target() -> Target {
+        Target {
+                host: "pc-buero".into(),
+                server_name: "pc-buero".into(),
+                port: 3389,
+                user: "mike".into(),
+                domain: None,
+                password: "alt".into(),
+                expected_cert: None,
+                skip_cert_check: false,
+                width: 800,
+                height: 600,
+                scale: 100,
+                clipboard: None,
+                audio: false,
+                share: None,
+                kdc: None,
+                no_ntlm: false,
+                login_screen: false, webauthn: None, entra: None,
+                gateway: None,
+                mic: None,
+                opts: Default::default(),
+            }
+    }
+
     #[test]
     fn redirect_updates_target() {
-        let mut t = Target {
-            host: "pc-buero".into(),
-            server_name: "pc-buero".into(),
-            port: 3389,
-            user: "mike".into(),
-            domain: None,
-            password: "alt".into(),
-            expected_cert: None,
-            skip_cert_check: false,
-            width: 800,
-            height: 600,
-            scale: 100,
-            clipboard: None,
-            audio: false,
-            share: None,
-            kdc: None,
-            no_ntlm: false,
-            login_screen: false, webauthn: None, entra: None,
-            gateway: None,
-            mic: None,
-        };
+        let mut t = redirect_target();
         let mut hop = Hop::default();
         let pw: Vec<u8> = "einmal".encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
         let r = Redir {
@@ -1733,6 +1955,7 @@ mod probe {
             login_screen: false, webauthn: None, entra: None,
             gateway: None,
             mic: None,
+            opts: Default::default(),
         };
         // Grösse wie die App sie anfragt, z. B. SESAM_RDP_SIZE=720x1280 (Hochformat).
         let mut t = t;
@@ -1873,6 +2096,7 @@ mod probe {
             host: host.into(), server_name: host.into(), port: port.parse().unwrap(), user, domain, password: pw,
             expected_cert: std::env::var("SESAM_RDP_TRUST").ok().or_else(|| pins.get(&addr).cloned()), skip_cert_check: false, width: 1024, height: 768, scale: 100,
             clipboard: None, audio: false, share: None, kdc: None, no_ntlm: false, login_screen: false, webauthn: None, entra: None, gateway: None, mic: None,
+            opts: Default::default(),
         };
         println!("Ergebnis: {:?}", check_login(t, Default::default()).await);
     }
@@ -1902,6 +2126,7 @@ mod probe {
             login_screen: false, webauthn: None, entra: None,
             gateway: None,
             mic: None,
+            opts: Default::default(),
         };
         for round in 1..=2 {
             let seen: SeenCert = Default::default();
