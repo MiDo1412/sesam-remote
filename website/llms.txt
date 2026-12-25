@@ -16,7 +16,7 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 ## Zugänge pro Rechner («Ein Gerät, drei Türen»)
 
 - Desktop: RDP (Windows, GNOME Remote Desktop inkl. Wayland und Anmeldebildschirm mit Server-Redirection, xrdp) mit RD-Gateway, Kerberos/KDC-Proxy, Ton, Ordnerfreigabe, mehreren Monitoren, automatischem Wiederverbinden. VNC (macOS-Bildschirmfreigabe mit Apple-Anmeldung, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning. Auflösung folgt dem Fenster; Vollbild; Hoch- und Querformat.
-- Shell: SSH mit Passwort, Schlüssel (ed25519) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
+- Shell: SSH mit Passwort, Schlüssel (ed25519, ECDSA, RSA, PEM, PuTTY) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
 - Dateien: zweispaltig mit Ziehen und Ablegen über SFTP, SCP, FTP und FTPS; Ordnervergleich mit SHA-256; Rechte und Besitzer ändern (auch mit sudo); Papierkorb und Wiederherstellen.
 
 ## Weitere Funktionen
@@ -29,11 +29,16 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 - Befehlspalette (⌘⇧P bzw. Strg+Umschalt+P), schnelle Verbindung ohne Speichern.
 - Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern, aus Seitenleiste, Dock-Menü, Sprungliste oder sesam://workspace-Link öffnen.
 - Zustand ohne Agent: Last, Platte, Speicher, Updates, Neustart nötig und ausgefallene Dienste über SSH; Befehl auf mehreren Servern mit nach Ausgabe gruppierten Ergebnissen.
+- Dateien bearbeiten: F4 öffnet Dateien vom Server oder vom Gerät im eingebauten Editor, Sichern lädt hoch; wahlweise Standardprogramm oder eigenes Programm (nicht auf iPhone/iPad).
+- Ohne Passwort anmelden: stellt SSH auf Schlüssel um (auch Windows-SSH-Server), sperrt auf Wunsch die Passwort-Anmeldung mit automatischer Rücknahme; zufälliges RDP-Passwort für GNOME.
+- Konsole: Befehl `sesam` im Windows-Ausführen-Dialog, in cmd, PowerShell und im Linux-Terminal (.deb; Mac und AppImage einmal einrichten). `sesam-remote "Name"`, `sesam-remote rdp://host --user name`, `--view`, `--fullscreen`, `--credential`, `--workspace`, `--list`, `--import`, `--export`. Links `sesam://connect?proto=ssh&host=…`.
+- MCP: `sesam-remote --mcp` ist ein MCP-Server für KI-Assistenten (Verbindungen auflisten und öffnen, Serverzustand lesen); Befehle nur bei Verbindungen mit «KI darf Befehle ausführen» (ab Werk aus); gibt nie Zugangsdaten heraus.
+- Firmen: Verbindungen exportieren und importieren; Verbindungen und Einstellungen als Dateien im Verwaltungsordner per Intune oder Script vorgeben (iPhone/iPad über App-Konfiguration), vorgegebene Felder gesperrt; freiwillige, selbst gehostete Sesam-Verwaltung mit Web-Oberfläche je Entra-Gruppe.
 - RDP: Anmeldung mit Microsoft Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys und Windows Hello an den Remotecomputer weiterreichen.
 
 ## Sicherheit und Datenschutz
 
-- Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung); die Verbindungsliste enthält keine Geheimnisse.
+- Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung, Linux Secret Service); ohne Schlüsselbund oder portabel wahlweise in der verschlüsselten Datei tresor.sesam; Keeper Secrets Manager als Quelle (Geheimnisse bleiben in Keeper, inkl. SSH-Einmalcode). Die Verbindungsliste enthält keine Geheimnisse.
 - Zugangsdaten sind mehreren Verbindungen zuweisbar; SSH-Schlüssel kann Sesam erzeugen und installieren.
 - Kein Konto, kein Vermittlungsserver, keine Telemetrie. Sicherung als mit Passwort verschlüsselte .sesam-Datei.
 
@@ -45,7 +50,7 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 
 ## Lizenz
 
-Mozilla Public License 2.0. Schriften: Inter und JetBrains Mono (SIL OFL). Symbole: Fluent System Icons (MIT) unter Windows, SF Symbols auf Apple-Geräten.
+Mozilla Public License 2.0. Schriften: Systemschriften (Segoe UI Variable, SF Pro), dazu Inter als Ersatz und JetBrains Mono (SIL OFL). Symbole: Fluent System Icons (MIT) unter Windows, SF Symbols auf Apple-Geräten.
 
 ## Seiten
 

@@ -54,7 +54,7 @@
       "license": "https://www.mozilla.org/MPL/2.0/",
       "isAccessibleForFree": true,
       "description": "Fernzugriffs-App für Mac, Windows, Linux, iPhone und iPad. Verbindet sich per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners in einem Eintrag; Passwörter und Schlüssel im Schlüsselbund des Systems; kein Konto, keine Cloud.",
-      "featureList": ["Remotedesktop über RDP (Windows, GNOME Remote Desktop mit Wayland und Anmeldebildschirm, xrdp)", "Bildschirmfreigabe über VNC (macOS, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning", "SSH-Shell mit Schlüsseln, SSH-Agent, FIDO2-Sicherheitsschlüsseln, Sprungserver, Portweiterleitung und tmux", "Zweispaltiger Dateitransfer über SFTP, SCP, FTP und FTPS", "Arbeitsbereiche", "Zustand der Server ohne Agent", "Befehl auf mehreren Servern", "Gemeinsame Zwischenablage", "Wake-on-LAN, Online-Status und Erste Hilfe", "Anmeldung mit Microsoft Entra ID und Passkeys"],
+      "featureList": ["Remotedesktop über RDP (Windows, GNOME Remote Desktop mit Wayland und Anmeldebildschirm, xrdp)", "Bildschirmfreigabe über VNC (macOS, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning", "SSH-Shell mit Schlüsseln, SSH-Agent, FIDO2-Sicherheitsschlüsseln, Sprungserver, Portweiterleitung und tmux", "Zweispaltiger Dateitransfer über SFTP, SCP, FTP und FTPS", "Arbeitsbereiche", "Zustand der Server ohne Agent", "Befehl auf mehreren Servern", "Gemeinsame Zwischenablage", "Wake-on-LAN, Online-Status und Erste Hilfe", "Anmeldung mit Microsoft Entra ID und Passkeys", "Dateien vom Server im eingebauten Editor oder eigenen Programm bearbeiten", "SSH auf Schlüssel-Anmeldung umstellen, auch bei Windows-SSH-Servern", "Befehl sesam im Ausführen-Dialog und Terminal, Konsolenparameter", "MCP-Server für KI-Assistenten", "Zugangsdaten aus Keeper Secrets Manager", "Verbindungen und Einstellungen per Intune, Script oder Sesam-Verwaltung verteilen"],
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" },
       "author": { "@type": "Person", "name": "Mike Dörig", "url": "https://github.com/MiDo1412" }
     },
@@ -109,7 +109,7 @@
 <section id="funktionen"><div class="wrap">
   <h2 class="big">Alle Funktionen in einer Palette</h2>
   <p class="lead">So sucht man auch in der App: <kbd>Strg</kbd> <kbd>Umschalt</kbd> <kbd>P</kbd> drücken, auf dem Mac <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd>, und tippen. Hier lässt sich die Liste genauso durchsuchen.</p>
-  <div class="chips" aria-label="Beispiele"><button type="button">Wayland</button><button type="button">Tunnel</button><button type="button">Schlüssel</button><button type="button">Entra</button><button type="button">Zwischenablage</button><button type="button">iPad</button></div>
+  <div class="chips" aria-label="Beispiele"><button type="button">Wayland</button><button type="button">Tunnel</button><button type="button">Schlüssel</button><button type="button">Entra</button><button type="button">Zwischenablage</button><button type="button">Keeper</button><button type="button">Intune</button><button type="button">iPad</button></div>
   <div class="pal">
     <label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Funktion suchen</span><input id="q" type="search" placeholder="Funktion suchen" autocomplete="off"><kbd>Esc</kbd></label>
     <ul id="feat">
@@ -120,11 +120,13 @@
       <li><span class="k">Desktop</span><div><b>Anmeldung mit Entra ID und Passkeys</b><p>Microsoft-Fenster mit MFA statt Passwort; Windows Hello und Sicherheitsschlüssel melden auf dem Remotecomputer an.</p></div></li>
       <li><span class="k">Desktop</span><div><b>Desktop freischalten</b><p>Hat ein Rechner nur SSH, schaltet Sesam die Bildschirmfreigabe auf macOS, Raspberry Pi OS und Ubuntu ein und zeigt jeden Befehl vorher.</p></div></li>
       <li><span class="k">Shell</span><div><b>SSH mit Schlüssel, Agent und FIDO2</b><p>ed25519, ECDSA, RSA, PEM und PuTTY-Dateien, SSH-Agent und Sicherheitsschlüssel (sk-ed25519, sk-ecdsa).</p></div></li>
+      <li><span class="k">Shell</span><div><b>Ohne Passwort anmelden</b><p>Sesam stellt eine SSH-Anmeldung auf einen Schlüssel um, auch bei Windows-SSH-Servern, prüft sie und sperrt auf Wunsch das Passwort am Server.</p></div></li>
       <li><span class="k">Shell</span><div><b>Sprungserver und Tunnel</b><p>Portweiterleitung lokal, entfernt und SOCKS. RDP und VNC wahlweise durch einen SSH-Tunnel.</p></div></li>
       <li><span class="k">Shell</span><div><b>Sitzungen, die weiterlaufen</b><p>Mit tmux übersteht die Shell Netzwechsel und zugeklappte Deckel.</p></div></li>
       <li><span class="k">Shell</span><div><b>Shell-Gedächtnis</b><p>Frühere Ausgaben verschlüsselt auf dem Gerät merken und durchsuchen, pro Verbindung abschaltbar.</p></div></li>
       <li><span class="k">Shell</span><div><b>Lokales Terminal</b><p>zsh, bash, fish, PowerShell und weitere Shells mit Profilen, auf Mac, Windows und Linux.</p></div></li>
       <li><span class="k">Dateien</span><div><b>Zwei Spalten mit Ziehen und Ablegen</b><p>SFTP, SCP, FTP und FTPS, Vorschau mit der Leertaste, Suche in Unterordnern.</p></div></li>
+      <li><span class="k">Dateien</span><div><b>Dateien direkt bearbeiten</b><p>F4 öffnet Dateien vom Server im Editor, ⌘S oder Strg+S lädt sie wieder hoch. Wer will, nimmt stattdessen ein eigenes Programm.</p></div></li>
       <li><span class="k">Dateien</span><div><b>Ordner vergleichen</b><p>Unterschiede zwischen zwei Ordnern mit SHA-256-Prüfsumme finden.</p></div></li>
       <li><span class="k">Dateien</span><div><b>Rechte, sudo und Papierkorb</b><p>Rechte und Besitzer ändern, auch mit sudo. Gelöschtes landet im Papierkorb auf dem Server und lässt sich zurückholen.</p></div></li>
       <li><span class="k">Server</span><div><b>Zustand ohne Agent</b><p>Last, Speicher, Platte, Updates, Neustart und ausgefallene Dienste über SSH. Server mit Handlungsbedarf stehen im Ordner «Braucht Aufmerksamkeit».</p></div></li>
@@ -133,11 +135,17 @@
       <li><span class="k">Arbeit</span><div><b>Geteilte Ansicht</b><p>Zwei Sitzungen nebeneinander in einem Fenster, auf dem iPad hochkant untereinander.</p></div></li>
       <li><span class="k">Arbeit</span><div><b>Gemeinsame Zwischenablage</b><p>Text in beide Richtungen, Bilder und Dateien über SFTP. Auf iPhone und iPad nur Text, im Vordergrund.</p></div></li>
       <li><span class="k">Arbeit</span><div><b>Tastenkürzel an den Remotecomputer</b><p>Alt+Tab, Windows-Taste und ⌘Tab gehen an den entfernten Rechner, solange sein Bild aktiv ist. Auf Mac und Windows.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>Befehl «sesam»</b><p>Im Ausführen-Dialog von Windows oder im Terminal öffnet <code>sesam "Büro-PC"</code> eine Verbindung. Dazu Parameter für Ansicht, Vollbild, Import und Export.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>MCP für KI-Assistenten</b><p><code>sesam-remote --mcp</code> lässt Claude und andere Assistenten Verbindungen auflisten und öffnen. Befehle nur, wo du es pro Verbindung erlaubst.</p></div></li>
       <li><span class="k">Komfort</span><div><b>Online-Status und Wake-on-LAN</b><p>Grüner Punkt mit Latenz; schläft ein Rechner, weckt Sesam ihn und verbindet, sobald er antwortet.</p></div></li>
       <li><span class="k">Komfort</span><div><b>Erste Hilfe</b><p>Prüft Namensauflösung, Port, Dienst, Anmeldung und Zertifikat Schritt für Schritt und nennt den nächsten Handgriff.</p></div></li>
       <li><span class="k">Komfort</span><div><b>Erklären</b><p>Markierte Terminalzeilen erklären lassen, mit eigenem Anthropic-Schlüssel oder lokalem Modell (Ollama, LM Studio).</p></div></li>
       <li><span class="k">Zugang</span><div><b>Zugangsdaten im Schlüsselbund</b><p>Passwörter und Schlüssel im Schlüsselbund von macOS und iOS, in der Windows-Anmeldeinformationsverwaltung oder im Secret Service unter Linux.</p></div></li>
       <li><span class="k">Zugang</span><div><b>Verschlüsselte Sicherung</b><p>Bibliothek und Zugangsdaten als .sesam-Datei mit eigenem Passwort, für den Umzug auf ein anderes Gerät.</p></div></li>
+      <li><span class="k">Zugang</span><div><b>Zugangsdaten aus Keeper</b><p>Benutzer, Passwort und SSH-Schlüssel bleiben in Keeper Secrets Manager; Sesam holt sie beim Verbinden, samt Einmalcode für SSH.</p></div></li>
+      <li><span class="k">Zugang</span><div><b>Tresor-Datei</b><p>Ohne Schlüsselbund, etwa portabel, liegen Passwörter in <code>tresor.sesam</code>, mit eigenem Passwort verschlüsselt.</p></div></li>
+      <li><span class="k">IT</span><div><b>Verteilen per Intune</b><p>Verbindungen und Einstellungen als Datei vorgeben, per Intune oder Script, auf iPhone und iPad über die App-Konfiguration.</p></div></li>
+      <li><span class="k">IT</span><div><b>Sesam-Verwaltung</b><p>Freiwilliger, selbst gehosteter Dienst: verteilt signierte Verbindungen je Entra-Gruppe und zeigt die Geräte mit ihrem Stand.</p></div></li>
       <li><span class="k">iPad</span><div><b>Touch, Trackpad und Tastenleiste</b><p>Zeiger- oder Touch-Modus pro Verbindung, Leiste für Strg, Alt, Esc und F1 bis F12 auf iPhone und iPad.</p></div></li>
     </ul>
     <p class="none" id="nofeat" hidden>Keine Funktion gefunden. Vielleicht steht sie in der <a href="/anleitung/">Anleitung</a>.</p>
@@ -150,7 +158,8 @@
     <p class="lead">Sesam spricht direkt mit deinen Rechnern. Dazwischen steht kein Dienst, und ein Konto gibt es nicht.</p>
     <ul class="keys">
       <li>Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Systems, nie in der Verbindungsliste.</li>
-      <li>Zugangsdaten einmal anlegen und mehreren Verbindungen zuweisen; Schlüssel erzeugt und installiert Sesam selbst.</li>
+      <li>Zugangsdaten einmal anlegen und mehreren Verbindungen zuweisen; Schlüssel erzeugt und installiert Sesam selbst und stellt den Server auf Wunsch ganz auf Schlüssel um.</li>
+      <li>Wer Keeper nutzt, lässt Passwörter dort. Sesam holt sie beim Verbinden und hält sie nur im Arbeitsspeicher.</li>
       <li>Ändert sich ein Hostschlüssel oder Zertifikat, hält Sesam an und fragt.</li>
       <li>Keine Telemetrie. Der Quellcode liegt offen auf GitHub.</li>
     </ul>
@@ -177,6 +186,10 @@
         <tr><th scope="row">Zwischenablage für Dateien und Bilder</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Noch nicht</td></tr>
         <tr><th scope="row">Tastenkürzel an den Remotecomputer</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Noch nicht</td><td>Ohne ⌘Tab und ⌘Leertaste</td></tr>
         <tr><th scope="row">Lokales Terminal</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Nein, erlaubt iOS nicht</td></tr>
+        <tr><th scope="row">Zugangsdaten aus Keeper</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
+        <tr><th scope="row">Dateien im eingebauten Editor</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
+        <tr><th scope="row">Dateien im eigenen Programm</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Nein, kein Standardprogramm</td></tr>
+        <tr><th scope="row">Befehl «sesam» und MCP</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Nein, keine Konsole</td></tr>
         <tr><th scope="row">Verbindung im Hintergrund</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Endet nach kurzer Zeit</td></tr>
         <tr><th scope="row">Eigene Fenster für Sitzungen</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Tabs</td></tr>
       </tbody>
@@ -210,6 +223,8 @@
     <details name="faq"><summary>Brauche ich ein Konto oder einen Cloud-Dienst?</summary><p>Nein. Sesam verbindet sich direkt mit deinen Rechnern, im lokalen Netz, über VPN, einen SSH-Sprungserver oder ein RD-Gateway. Es gibt kein Konto, keinen Vermittlungsserver und keine Telemetrie.</p></details>
     <details name="faq"><summary>Wo speichert Sesam meine Passwörter?</summary><p>Verschlüsselt im Schlüsselbund des Betriebssystems: im Schlüsselbund von macOS, iOS und iPadOS, in der Windows-Anmeldeinformationsverwaltung und unter Linux im Secret Service. Die Liste der Verbindungen enthält keine Geheimnisse.</p></details>
     <details name="faq"><summary>Funktioniert Sesam mit Ubuntu 26.04 und Wayland?</summary><p>Ja. Sesam verbindet sich über RDP mit GNOME Remote Desktop, auch mit dem Anmeldebildschirm, und folgt danach der Übergabe an die Sitzung. Ein Setup-Script richtet feste Ports pro Benutzer ein; Sesam startet es auf Wunsch selbst über SSH.</p></details>
+    <details name="faq"><summary>Kann ich Sesam aus der Konsole oder mit einem KI-Assistenten steuern?</summary><p>Ja. <code>sesam "Büro-PC"</code> im Ausführen-Dialog von Windows oder im Terminal öffnet eine gespeicherte Verbindung, <code>sesam-remote --mcp</code> macht Sesam zum MCP-Server für Assistenten wie Claude. Befehle auf einem Server führt ein Assistent nur aus, wo du es für diese Verbindung eingeschaltet hast; Zugangsdaten gibt Sesam nie heraus.</p></details>
+    <details name="faq"><summary>Lässt sich Sesam in der Firma verteilen und vorkonfigurieren?</summary><p>Ja. Verbindungen und Einstellungen liegen als Dateien im Verwaltungsordner und kommen per Intune oder Script auf die Geräte, auf iPhone und iPad über die App-Konfiguration. Vorgegebene Felder sind gesperrt. Wer mehr will, betreibt die freiwillige Sesam-Verwaltung selbst. Passwörter können in Keeper bleiben.</p></details>
     <details name="faq"><summary>Was kostet Sesam Remote?</summary><p>Nichts. Sesam ist kostenlos auf allen Plattformen, ohne Abo, ohne Werbung und ohne Käufe in der App. Der Quellcode steht unter der Mozilla Public License 2.0 auf GitHub.</p></details>
     <details name="faq"><summary>Warum gibt es Sesam für den Mac nicht im Mac App Store?</summary><p>Die Sandbox des Mac App Store verbietet das lokale Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster. Darum gibt es die Mac-App als signierten und notarisierten Download von dieser Website.</p></details>
     <details name="faq"><summary>Was können iPhone und iPad nicht?</summary><p>iOS und iPadOS beenden Verbindungen kurz nachdem die App in den Hintergrund geht, behalten Systemkürzel wie ⌘Tab für sich, geben Dateien nur über die Dateien-App frei und erlauben die Zwischenablage nur im Vordergrund. Ein lokales Terminal gibt es dort nicht.</p></details>

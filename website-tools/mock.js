@@ -32,8 +32,11 @@
     certs_list: () => [],
     workspaces_list: () => [{ name:"Wetterstation", tabs:[{conn:"5",kind:"desktop"},{conn:"5",kind:"shell"}], active:0 }],
     health_list: () => [],
+    settings_policy: () => ({ settings:{}, defaults:{}, stores:{}, sources:[], errors:[] }),
+    update_status: () => ({ current:"26.12.2", auto:true, locked:false, checking:false, ready:null, install:"onQuit", error:null }),
+    managed_status: () => ({ location:"", sources:[], errors:[] }),
     "plugin:event|listen": () => Math.floor(Math.random()*1e6),
-    "plugin:app|version": () => "26.11.1",
+    "plugin:app|version": () => "26.12.2",
     "plugin:os|platform": () => "macos",
   };
   const I = window.__TAURI_INTERNALS__ = {
