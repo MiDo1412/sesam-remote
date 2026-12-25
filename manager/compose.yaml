@@ -1,0 +1,18 @@
+# Beispiel: docker compose up -d (Werte in .env, siehe docs/verwaltung.md).
+# Der Dienst spricht nur HTTP: davor gehört ein Reverse Proxy mit HTTPS (Caddy, Traefik, nginx, Azure App Gateway).
+services:
+  sesam-manager:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - sesam-data:/data
+    environment:
+      SESAM_PUBLIC_URL: ${SESAM_PUBLIC_URL}
+      SESAM_ENTRA_TENANT: ${SESAM_ENTRA_TENANT:-}
+      SESAM_ENTRA_CLIENT_ID: ${SESAM_ENTRA_CLIENT_ID:-}
+      SESAM_ENTRA_CLIENT_SECRET: ${SESAM_ENTRA_CLIENT_SECRET:-}
+      SESAM_ADMIN_PASSWORD_HASH: ${SESAM_ADMIN_PASSWORD_HASH:-}
+volumes:
+  sesam-data:

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sesam-Verwaltung</title>
+<style>
+  :root { --accent: #157a5a; --accent-hover: #0f6349; --bg: #f5f6f7; --card: #fff; --text: #1c1d1f; --muted: #5f6166; --line: rgba(0,0,0,.09); --fill: rgba(0,0,0,.05); --warn: #b42318; --on-accent: #fff; --r: 10px; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --accent: #4cd08f; --accent-hover: #6fdca5; --bg: #161718; --card: #1f2022; --text: #ececee; --muted: #9a9ca1; --line: rgba(255,255,255,.1); --fill: rgba(255,255,255,.07); --warn: #ff8a80; --on-accent: #0b2a1d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Inter, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; color: var(--on-accent); font-weight: 700; font-size: 13px; }
+  nav { display: flex; gap: 4px; margin-left: 24px; }
+  nav button { background: none; border: 0; padding: 6px 12px; border-radius: 8px; color: var(--muted); font: inherit; cursor: pointer; }
+  nav button[aria-current="page"] { background: var(--fill); color: var(--text); font-weight: 600; }
+  .spacer { flex: 1; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  button.btn, a.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; text-decoration: none; }
+  button.btn:hover { background: var(--fill); }
+  .primary { background: var(--accent) !important; border-color: transparent !important; color: var(--on-accent) !important; font-weight: 600; }
+  .primary:hover { background: var(--accent-hover) !important; }
+  .danger { color: var(--warn) !important; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
+  .muted { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+  .list { display: grid; gap: 4px; }
+  .list button { text-align: left; padding: 10px 12px; border-radius: 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .list button:hover { background: var(--fill); }
+  .list button[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .list small { display: block; color: var(--muted); }
+  label .btn, label select { font-weight: 400; }
+  label { display: grid; gap: 6px; font-weight: 600; margin-bottom: 16px; }
+  input, select, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-weight: 400; }
+  textarea { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 12px; min-height: 260px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--fill); font-weight: 400; }
+  .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 2px 6px; border-radius: 999px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  code, pre { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 12px; }
+  pre { background: var(--fill); padding: 12px; border-radius: 8px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  .error { color: var(--warn); min-height: 1.4em; }
+  .login { max-width: 380px; margin: 12vh auto; text-align: center; }
+  .login .btn { width: 100%; justify-content: center; margin-top: 12px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 14px; margin: 24px 0 8px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">S</div>
+  <h1>Sesam-Verwaltung</h1>
+  <nav id="nav" hidden>
+    <button data-view="packages" aria-current="page">Pakete</button>
+    <button data-view="devices">Geräte</button>
+    <button data-view="setup">Einrichtung</button>
+  </nav>
+  <span class="spacer"></span>
+  <span id="who" class="muted"></span>
+  <button id="logout" class="btn" hidden>Abmelden</button>
+</header>
+<main id="main"></main>
+
+<template id="t-login">
+  <div class="login card">
+    <h2>Anmelden</h2>
+    <p class="muted">Verbindungen für Sesam Remote zentral verwalten.</p>
+    <a id="entra" class="btn primary" href="/auth/login" hidden>Mit Microsoft anmelden</a>
+    <form id="pwform" hidden>
+      <label style="text-align:left;margin-top:16px">Passwort<input type="password" name="password" autocomplete="current-password" required /></label>
+      <button class="btn primary" type="submit">Anmelden</button>
+    </form>
+    <p class="error" id="login-error"></p>
+  </div>
+</template>
+
+<template id="t-packages">
+  <div class="grid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><strong>Pakete</strong><button class="btn" id="new">Neu</button></div>
+      <div class="list" id="plist"></div>
+    </div>
+    <div class="card" id="editor"><div class="empty">Ein Paket wählen oder neu anlegen. Ein Paket ist eine Liste von Verbindungen, die an Gruppen oder Personen geht.</div></div>
+  </div>
+</template>
+
+<template id="t-editor">
+  <form id="pform">
+    <label>Name<input name="name" required maxlength="100" placeholder="z. B. Server Zürich" /></label>
+    <label>Bekommen
+      <div class="chips" id="targets"></div>
+      <div class="row">
+        <select id="ttype"><option value="all">Alle Geräte</option><option value="group">Entra-Gruppe (Objekt-ID)</option><option value="user">Person (UPN)</option></select>
+        <input id="tvalue" placeholder="Objekt-ID oder name@firma.ch" style="flex:1;min-width:200px" />
+        <button type="button" class="btn" id="tadd">Hinzufügen</button>
+      </div>
+    </label>
+    <label>Verbindungen
+      <span class="muted" style="font-weight:400">In Sesam einrichten, dann <em>Ablage › Exportieren …</em> und die Datei hier laden. Felder in der Datei sind bei den Benutzern gesperrt; Platzhalter wie <code>%USERNAME%</code> löst Sesam pro Person auf.</span>
+    </label>
+    <div class="row" style="margin-bottom:12px">
+      <button type="button" class="btn" id="load">Datei laden …</button>
+      <button type="button" class="btn" id="rawtoggle">Als JSON bearbeiten</button>
+      <input type="file" id="file" accept=".json,application/json" hidden />
+    </div>
+    <div id="ctable"></div>
+    <textarea id="raw" hidden spellcheck="false"></textarea>
+    <p class="error" id="perror"></p>
+    <div class="actions">
+      <button type="button" class="btn danger" id="pdelete">Löschen</button>
+      <span class="spacer"></span>
+      <button type="submit" class="btn primary">Sichern</button>
+    </div>
+  </form>
+</template>
+
+<template id="t-devices">
+  <div class="card">
+    <h2>Geräte</h2>
+    <p class="muted">Jedes Gerät mit Sesam, das seine Verbindungen hier abgeholt hat. Sesam fragt beim Start und danach alle 15 Minuten.</p>
+    <div id="dtable"></div>
+  </div>
+</template>
+
+<template id="t-setup">
+  <div class="card">
+    <h2>Einrichtung</h2>
+    <p class="muted">Diese drei Werte gibt die IT den Geräten mit (Intune, Gruppenrichtlinie, Skript). Ohne gültigen Schlüssel übernimmt Sesam nichts.</p>
+    <table>
+      <tr><th>Adresse</th><td><code id="s-url"></code></td></tr>
+      <tr><th>Öffentlicher Schlüssel</th><td><code id="s-key"></code></td></tr>
+      <tr><th>Firmentoken</th><td><code id="s-token">••••••••</code> <button class="btn" id="s-show">Zeigen</button></td></tr>
+    </table>
+    <h3>Windows (Intune-Plattformskript oder Win32-App, als System)</h3>
+    <pre id="s-win"></pre>
+    <h3>macOS (Intune-Shellskript, als root)</h3>
+    <pre id="s-mac"></pre>
+    <h3>Linux</h3>
+    <pre id="s-linux"></pre>
+    <h3>iPad und iPhone (App-Konfigurationsrichtlinie, verwaltete Geräte)</h3>
+    <pre id="s-ios"></pre>
+  </div>
+</template>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const main = $("main");
+let info = null, packages = [], current = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-Sesam": "1", ...(opts.headers || {}) } });
+  if (r.status === 204) return null;
+  const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && !path.startsWith("/auth")) return showLogin();
+  if (!r.ok) throw new Error(body.error || `Fehler ${r.status}`);
+  return body;
+}
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
+const show = (id) => { main.replaceChildren($(id).content.cloneNode(true)); };
+
+function showLogin() {
+  $("nav").hidden = $("logout").hidden = true;
+  $("who").textContent = "";
+  show("t-login");
+  $("entra").hidden = !info?.entra;
+  $("pwform").hidden = !info?.password;
+  if (!info?.entra && !info?.password) $("login-error").textContent = "Keine Anmeldung eingerichtet (SESAM_ENTRA_* oder SESAM_ADMIN_PASSWORD_HASH).";
+  $("pwform").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api("/auth/password", { method: "POST", body: JSON.stringify({ password: e.target.password.value }) });
+      start();
+    } catch (x) { $("login-error").textContent = x.message; }
+  };
+}
+
+async function start() {
+  info = await api("/api/admin/overview");
+  if (!info?.user) return showLogin();
+  $("nav").hidden = $("logout").hidden = false;
+  $("who").textContent = info.user;
+  view("packages");
+}
+
+function view(name) {
+  for (const b of $("nav").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === name ? "page" : "false");
+  ({ packages: viewPackages, devices: viewDevices, setup: viewSetup })[name]();
+}
+$("nav").onclick = (e) => e.target.dataset.view && view(e.target.dataset.view);
+$("logout").onclick = async () => { await api("/auth/logout", { method: "POST" }); info = await api("/api/admin/overview"); showLogin(); };
+
+const targetLabel = (t) => t === "all" ? "Alle Geräte" : t.startsWith("group:") ? `Gruppe ${t.slice(6)}` : `Person ${t.slice(5)}`;
+const services = (c) => [c.rdpPort && `RDP ${c.rdpPort}`, c.vncPort && `VNC ${c.vncPort}`, c.sshPort && `SSH ${c.sshPort}`, c.ftpPort && `FTP ${c.ftpPort}`].filter(Boolean).join(" · ") || "–";
+
+async function viewPackages(select) {
+  show("t-packages");
+  packages = await api("/api/admin/packages");
+  const list = $("plist");
+  if (!packages.length) list.append(el("p", { class: "muted" }, "Noch keine Pakete."));
+  for (const p of packages) {
+    const b = el("button", { "aria-selected": String(p.id === select) }, p.name, el("small", {}, `${p.content.connections?.length ?? 0} Verbindungen · ${p.targets.map(targetLabel).join(", ") || "an niemanden"}`));
+    b.onclick = () => { for (const x of list.children) x.setAttribute("aria-selected", "false"); b.setAttribute("aria-selected", "true"); edit(p); };
+    list.append(b);
+  }
+  $("new").onclick = () => edit({ id: 0, name: "", targets: [], content: { format: "sesam-connections-1", groups: [], connections: [] } });
+  const sel = packages.find((p) => p.id === select);
+  if (sel) edit(sel);
+}
+
+function edit(p) {
+  current = structuredClone(p);
+  const box = $("editor");
+  box.replaceChildren($("t-editor").content.cloneNode(true));
+  const f = $("pform");
+  f.name.value = current.name;
+  $("pdelete").hidden = !current.id;
+  const renderTargets = () => $("targets").replaceChildren(...(current.targets.length ? current.targets.map((t, i) => {
+    const x = el("button", { type: "button", "aria-label": `${targetLabel(t)} entfernen` }, "×");
+    x.onclick = () => { current.targets.splice(i, 1); renderTargets(); };
+    return el("span", { class: "chip" }, targetLabel(t), x);
+  }) : [el("span", { class: "muted" }, "Noch niemand. Ohne Ziel bekommt kein Gerät dieses Paket.")]));
+  renderTargets();
+  const ttype = $("ttype"), tvalue = $("tvalue");
+  ttype.onchange = () => { tvalue.hidden = ttype.value === "all"; };
+  ttype.onchange();
+  $("tadd").onclick = () => {
+    const v = tvalue.value.trim();
+    const t = ttype.value === "all" ? "all" : v ? `${ttype.value}:${v}` : null;
+    if (!t) return tvalue.focus();
+    if (!current.targets.includes(t)) current.targets.push(t);
+    tvalue.value = "";
+    renderTargets();
+  };
+  const renderConns = () => {
+    const cs = current.content.connections || [];
+    $("ctable").replaceChildren(cs.length
+      ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", {}, "Adresse"), el("th", {}, "Dienste"), el("th", {}, "Gruppe"))),
+          el("tbody", {}, ...cs.map((c) => el("tr", {}, el("td", {}, c.name || "–"), el("td", {}, el("code", {}, c.address || "–")), el("td", {}, services(c)), el("td", {}, c.group || "")))))
+      : el("p", { class: "muted" }, "Noch keine Verbindungen."));
+  };
+  renderConns();
+  const raw = $("raw");
+  $("rawtoggle").onclick = () => {
+    if (raw.hidden) { raw.value = JSON.stringify(current.content, null, 2); raw.hidden = false; $("ctable").hidden = true; $("rawtoggle").textContent = "Tabelle zeigen"; }
+    else if (readRaw()) { raw.hidden = true; $("ctable").hidden = false; $("rawtoggle").textContent = "Als JSON bearbeiten"; renderConns(); }
+  };
+  const readRaw = () => {
+    if (raw.hidden) return true;
+    try { current.content = JSON.parse(raw.value); $("perror").textContent = ""; return true; }
+    catch (x) { $("perror").textContent = `JSON fehlerhaft: ${x.message}`; return false; }
+  };
+  $("load").onclick = () => $("file").click();
+  $("file").onchange = async () => {
+    const file = $("file").files[0];
+    if (!file) return;
+    try {
+      const c = JSON.parse(await file.text());
+      if (c.format !== "sesam-connections-1") throw new Error("Keine Sesam-Verbindungsdatei (in Sesam: Ablage › Exportieren …)");
+      current.content = c;
+      if (!f.name.value) f.name.value = file.name.replace(/\.json$/i, "");
+      raw.value = JSON.stringify(c, null, 2);
+      renderConns();
+      $("perror").textContent = "";
+    } catch (x) { $("perror").textContent = x.message; }
+    $("file").value = "";
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!readRaw()) return;
+    current.name = f.name.value.trim();
+    try {
+      const r = await api(current.id ? `/api/admin/packages/${current.id}` : "/api/admin/packages", { method: current.id ? "PUT" : "POST", body: JSON.stringify(current) });
+      viewPackages(r.id);
+    } catch (x) { $("perror").textContent = x.message; }
+  };
+  $("pdelete").onclick = async () => {
+    if (!confirm(`Paket «${current.name}» löschen? Die Geräte entfernen seine Verbindungen bei der nächsten Abfrage.`)) return;
+    try { await api(`/api/admin/packages/${current.id}`, { method: "DELETE" }); viewPackages(); }
+    catch (x) { $("perror").textContent = x.message; }
+  };
+}
+
+const ago = (s) => { const d = Date.now() / 1000 - s; return d < 90 ? "gerade eben" : d < 5400 ? `vor ${Math.round(d / 60)} Min.` : d < 172800 ? `vor ${Math.round(d / 3600)} Std.` : `vor ${Math.round(d / 86400)} Tagen`; };
+
+async function viewDevices() {
+  show("t-devices");
+  const ds = await api("/api/admin/devices");
+  if (!ds.length) return $("dtable").append(el("div", { class: "empty" }, "Noch kein Gerät hat sich gemeldet. Siehe «Einrichtung»."));
+  $("dtable").append(el("table", {},
+    el("thead", {}, el("tr", {}, ...["Person", "Computer", "System", "Sesam", "Verbindungen", "Pakete", "Zuletzt", ""].map((h) => el("th", {}, h)))),
+    el("tbody", {}, ...ds.map((d) => {
+      const rm = el("button", { class: "btn", title: "Aus der Liste entfernen (meldet sich das Gerät wieder, erscheint es neu)" }, "Entfernen");
+      rm.onclick = async () => { await api(`/api/admin/devices/${encodeURIComponent(d.id)}`, { method: "DELETE" }); viewDevices(); };
+      return el("tr", {}, el("td", {}, d.user || "–"), el("td", {}, d.host || "–"), el("td", {}, d.os), el("td", {}, d.version), el("td", {}, String(d.connections)), el("td", {}, d.packages.join(", ") || "–"), el("td", { title: new Date(d.last_seen * 1000).toLocaleString("de-CH") }, ago(d.last_seen)), el("td", {}, rm));
+    }))));
+}
+
+function viewSetup() {
+  show("t-setup");
+  const url = info.url || location.origin;
+  $("s-url").textContent = url;
+  $("s-key").textContent = info.publicKey;
+  let shown = false;
+  $("s-show").onclick = () => { shown = !shown; $("s-token").textContent = shown ? info.clientToken : "••••••••"; $("s-show").textContent = shown ? "Verbergen" : "Zeigen"; };
+  $("s-win").textContent = `$k = 'HKLM:\\Software\\Policies\\Sesam Remote'
+New-Item -Path $k -Force | Out-Null
+Set-ItemProperty -Path $k -Name ManagerUrl   -Value '${url}'
+Set-ItemProperty -Path $k -Name ManagerKey   -Value '${info.publicKey}'
+Set-ItemProperty -Path $k -Name ManagerToken -Value '<Firmentoken>'`;
+  const json = JSON.stringify({ url, key: info.publicKey, token: "<Firmentoken>" }, null, 2);
+  $("s-mac").textContent = `mkdir -p "/Library/Application Support/Sesam Remote"
+cat > "/Library/Application Support/Sesam Remote/manager.json" <<'JSON'
+${json}
+JSON
+chmod 644 "/Library/Application Support/Sesam Remote/manager.json"`;
+  $("s-linux").textContent = `sudo mkdir -p /etc/sesam-remote
+sudo tee /etc/sesam-remote/manager.json >/dev/null <<'JSON'
+${json}
+JSON`;
+  $("s-ios").textContent = `<dict>
+  <key>managerUrl</key><string>${url}</string>
+  <key>managerKey</key><string>${info.publicKey}</string>
+  <key>managerToken</key><string>&lt;Firmentoken&gt;</string>
+</dict>`;
+}
+
+start().catch((x) => { main.textContent = x.message; });
+</script>
+</body>
+</html>

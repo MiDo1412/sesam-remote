@@ -1,4 +1,4 @@
-# Prüft jeden Push und Pull Request auf main: Rust-Tests und clippy, Oberfläche bauen, Übersetzungen, JS-Tests.
+# Prüft jeden Push und Pull Request auf main: Rust-Tests und clippy (App und Sesam-Verwaltung), Oberfläche bauen, Übersetzungen, JS-Tests.
 # Release-Builds und Signatur laufen weiter über scripts/release (docs/release.md); hier wird nichts veröffentlicht.
 name: CI
 
@@ -79,3 +79,21 @@ jobs:
       - name: cargo check (iOS)
         working-directory: src-tauri
         run: cargo check --lib --target aarch64-apple-ios
+
+  manager:
+    # Sesam-Verwaltung (manager/, docs/verwaltung.md): eigener Dienst, eigenes Cargo-Projekt.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: manager
+      - name: cargo test
+        working-directory: manager
+        run: cargo test --locked
+      - name: cargo clippy
+        working-directory: manager
+        run: cargo clippy --locked --all-targets

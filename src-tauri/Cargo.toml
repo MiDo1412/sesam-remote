@@ -34,6 +34,8 @@ aes = "0.9"
 md5 = "0.8"
 num-bigint = "0.5"
 getrandom = "0.3"
+# Signatur der Sesam-Verwaltung prüfen (src/manager.rs); kommt ohnehin mit rustls
+ring = "0.17"
 flate2 = "1"
 # VeNCrypt (TLS) mit Zertifikat-Pinning, ring wie bei russh
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

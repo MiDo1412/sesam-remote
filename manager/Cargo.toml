@@ -1,0 +1,23 @@
+[package]
+name = "sesam-manager"
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+description = "Sesam-Verwaltung: Verbindungen zentral pflegen und signiert an Sesam Remote verteilen"
+publish = false
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+ring = "0.17"
+base64 = "0.22"
+argon2 = "0.5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+url = "2"
+
+[profile.release]
+strip = true
+lto = true

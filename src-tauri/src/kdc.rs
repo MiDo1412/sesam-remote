@@ -126,6 +126,8 @@ pub async fn post(url: &str, ctype: &str, headers: &str, body: &[u8], wait: Dura
     let req = http_request(&url, body, ctype, headers);
     let raw = match url.scheme() {
         "https" => {
+            // Sonst stürzt der erste HTTPS-Aufruf ab, wenn vorher noch keine RDP-Verbindung den Anbieter gesetzt hat.
+            let _ = rustls::crypto::ring::default_provider().install_default();
             let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::Strict).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
             tokio::time::timeout(wait, exchange(tls, &req)).await
         }

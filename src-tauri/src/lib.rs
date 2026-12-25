@@ -28,6 +28,7 @@ mod memory;
 mod ftp;
 mod library;
 mod managed;
+mod manager;
 mod perms;
 #[cfg(target_os = "linux")]
 mod launcher;
@@ -333,12 +334,19 @@ pub fn run() {
             // IT-verteilte Verbindungen (managed.rs) im Hintergrund: eine Freigabe im Netz kann dauern.
             {
                 let (h, lib) = (app.handle().clone(), LibraryPath(dir.join("library.json")));
-                std::thread::spawn(move || match managed_refresh(&lib) {
-                    Ok(true) => {
-                        let _ = h.emit("library-reload", ());
+                // Mit Sesam-Verwaltung alle 15 Minuten wieder: Änderungen der IT wirken ohne Neustart.
+                std::thread::spawn(move || loop {
+                    match managed_refresh(&lib) {
+                        Ok(true) => {
+                            let _ = h.emit("library-reload", ());
+                        }
+                        Ok(false) => {}
+                        Err(e) => eprintln!("Verteilte Verbindungen: {e}"),
                     }
-                    Ok(false) => {}
-                    Err(e) => eprintln!("Verteilte Verbindungen: {e}"),
+                    if manager::config().is_none() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_secs(15 * 60));
                 });
             }
             app.manage(ssh::Shells::default());

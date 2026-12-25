@@ -141,8 +141,11 @@ pub fn user_vars(key: &str) -> Option<String> {
     }
 }
 
-/// Anmeldename als UPN (mike@firma.ch): Windows über `whoami /upn` (Entra/AD), sonst nicht bekannt.
+/// Anmeldename als UPN (mike@firma.ch): Windows über `whoami /upn` (Entra/AD), iPad/iPhone aus der App-Konfiguration
+/// (Intune: `userPrincipalName` = `{{userprincipalname}}`), sonst nicht bekannt.
 fn upn() -> Option<String> {
+    #[cfg(target_os = "ios")]
+    return app_config_value("userPrincipalName").filter(|s| s.contains('@'));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -292,19 +295,27 @@ pub fn default_dir() -> Option<PathBuf> {
 /// Windows: Pfad aus der Richtlinie `HKLM\Software\Policies\Sesam Remote` › `ManagedConnections` (REG_SZ, Datei oder
 /// Ordner, auch `\\server\freigabe\…`). Ersetzt den Standardordner.
 fn policy_path() -> Option<PathBuf> {
+    policy_value("ManagedConnections").map(PathBuf::from)
+}
+
+/// Zeichenfolge aus `HKLM\Software\Policies\Sesam Remote` (nur Administratoren können sie setzen); sonst `None`.
+pub fn policy_value(name: &str) -> Option<String> {
     #[cfg(windows)]
     {
         let reg = Path::new(&std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("System32").join("reg.exe");
         use std::os::windows::process::CommandExt;
         let out = std::process::Command::new(reg)
-            .args(["query", r"HKLM\Software\Policies\Sesam Remote", "/v", "ManagedConnections"])
+            .args(["query", r"HKLM\Software\Policies\Sesam Remote", "/v", name])
             .creation_flags(0x0800_0000)
             .output()
             .ok()?;
-        return parse_reg_sz(&String::from_utf8_lossy(&out.stdout), "ManagedConnections").map(PathBuf::from);
+        return parse_reg_sz(&String::from_utf8_lossy(&out.stdout), name);
     }
     #[allow(unreachable_code)]
-    None
+    {
+        let _ = name;
+        None
+    }
 }
 
 /// Wert aus einer `reg query`-Ausgabe (REG_SZ oder REG_EXPAND_SZ, Umgebungsvariablen aufgelöst).
@@ -317,17 +328,17 @@ pub fn parse_reg_sz(out: &str, name: &str) -> Option<String> {
     (!v.is_empty()).then_some(v)
 }
 
-/// iPad/iPhone: App-Konfiguration aus der Geräteverwaltung (Intune «App-Konfigurationsrichtlinie», Schlüssel
-/// `connections`, Wert: der Inhalt einer exportierten Datei als Zeichenfolge). Apple legt sie unter
-/// `com.apple.configuration.managed` in die NSUserDefaults der App; nur die Verwaltung kann sie setzen.
+/// iPad/iPhone: App-Konfiguration aus der Geräteverwaltung (Intune «App-Konfigurationsrichtlinie»). Apple legt sie
+/// unter `com.apple.configuration.managed` in die NSUserDefaults der App; nur die Verwaltung kann sie setzen.
+/// Schlüssel `connections`: Inhalt einer exportierten Datei als Zeichenfolge; `managerUrl` usw.: manager.rs.
 #[cfg(target_os = "ios")]
-pub fn app_config() -> Option<String> {
+pub fn app_config_value(key: &str) -> Option<String> {
     use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
     use objc2_foundation::NSString;
     unsafe {
         let defaults: *mut AnyObject = msg_send![class!(NSUserDefaults), standardUserDefaults];
         let dict: Option<Retained<AnyObject>> = msg_send![defaults, dictionaryForKey: &*NSString::from_str("com.apple.configuration.managed")];
-        let v: Option<Retained<AnyObject>> = msg_send![&*dict?, objectForKey: &*NSString::from_str("connections")];
+        let v: Option<Retained<AnyObject>> = msg_send![&*dict?, objectForKey: &*NSString::from_str(key)];
         let v = v?;
         let is_string: bool = msg_send![&*v, isKindOfClass: class!(NSString)];
         if !is_string {
@@ -341,7 +352,7 @@ pub fn app_config() -> Option<String> {
 /// Alle Quellen dieses Geräts: Datei/Ordner (`location`) bzw. auf iPad/iPhone die App-Konfiguration («Geräteverwaltung»).
 pub fn device_sources() -> Vec<(String, Result<File, String>)> {
     #[cfg(target_os = "ios")]
-    return app_config()
+    return app_config_value("connections")
         .map(|t| ("Geräteverwaltung".to_string(), parse(&t, &user_vars).and_then(|f| f.ok_or_else(|| format!("kein «format»: «{FORMAT}»")))))
         .into_iter()
         .collect();

@@ -74,6 +74,7 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Verschlüsselte Sicherung (Export/Import) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |
 | Verbindungen exportieren/importieren ohne Passwörter (`sesam-connections-1`, docs/verteilen.md) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |
 | Von der IT verteilte Verbindungen beim Start | ✓ Ordner `/Library/Application Support/Sesam Remote/managed` | ✓ Ordner `%ProgramFiles%\Sesam Remote\managed` oder Richtlinie `ManagedConnections` (auch Netzfreigabe) | ✓ Ordner `/etc/sesam-remote/managed` | ↻ App-Konfiguration der Geräteverwaltung, Schlüssel `connections` (ungeprüft) |
+| Verbindungen aus der Sesam-Verwaltung ([verwaltung.md](verwaltung.md)), signiert, alle 15 Min. | ✓ `manager.json` (ungeprüft) | ✓ Richtlinie `ManagerUrl`/`ManagerKey`/`ManagerToken`, Gruppen über UPN (ungeprüft) | ✓ `/etc/sesam-remote/manager.json` (geprüft) | ↻ App-Konfiguration `managerUrl` usw., UPN über `userPrincipalName` (ungeprüft) |
 | Gemeinsame Zwischenablage Text | ✓ | ✓ | ✓ | ✓ nur im Vordergrund; Einfügen mit Bestätigung von iOS |
 | Zwischenablage Dateien und Bilder | ✓ | ✓ | ✓ | … noch nicht |
 | Kurzbefehl «Verbindung öffnen» | ↻ Kurzbefehl mit der Aktion «URL öffnen» und `sesam://open?id=…` (eigene Aktion siehe unten) | – | – | ✓ |

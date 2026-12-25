@@ -748,7 +748,13 @@ pub(crate) fn managed_status() -> ManagedStatus {
 /// Verteilte Dateien lesen und in die Bibliothek übernehmen. `true`, wenn sich etwas geändert hat.
 pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
     let at = managed::location();
-    let sources = managed::device_sources();
+    let mut sources = managed::device_sources();
+    // Sesam-Verwaltung (manager.rs): ausserhalb der Sperre, der Dienst kann langsam sein.
+    if let Some(cfg) = manager::config() {
+        let dir = path.0.parent().unwrap_or(std::path::Path::new("."));
+        let file = cfg.and_then(|c| manager::fetch(&c, dir)).and_then(|t| managed::parse(&t, &managed::user_vars)?.ok_or_else(|| "Antwort ist keine Sesam-Verbindungsdatei".into()));
+        sources.push((manager::SOURCE.to_string(), file));
+    }
     let _g = LIBRARY_LOCK.lock().unwrap();
     let mut items = library::load(&path.0)?;
     let mut groups = library::load_groups(&groups_path(path))?;

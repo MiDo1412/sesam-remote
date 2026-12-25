@@ -1950,5 +1950,16 @@
  "Sesam erscheint danach im Programmstarter wie jede andere App. Die Datei bleibt, wo sie ist.": "Sesam will then appear in the app launcher like any other app. The file stays where it is.",
  "Sesam ist eingerichtet": "Sesam has been added",
  "Sesam zieht in den Ordner «Applications» in deinem Benutzerordner und erscheint danach im Programmstarter wie jede andere App. Updates installieren sich weiterhin von selbst.": "Sesam moves to the Applications folder in your home folder and then appears in the app launcher like any other app. Updates keep installing automatically.",
- "Sesam ist schon im Programmstarter": "Sesam is already in the app launcher"
+ "Sesam ist schon im Programmstarter": "Sesam is already in the app launcher",
+ "Adresse der Verwaltung muss mit https:// beginnen": "Management address must start with https://",
+ "Adresse der Verwaltung ungültig": "Management address is invalid",
+ "Antwort der Verwaltung beschädigt": "Management response is damaged",
+ "Antwort der Verwaltung nicht lesbar": "Management response is unreadable",
+ "Antwort ist keine Sesam-Verbindungsdatei": "Response is not a Sesam connection file",
+ "Schlüssel der Verwaltung ungültig": "Management key is invalid",
+ "Sesam-Verwaltung": "Sesam Management",
+ "Signatur der Verwaltung stimmt nicht (falscher Schlüssel oder veränderte Antwort)": "Management signature does not match (wrong key or altered response)",
+ "Verwaltung antwortet mit {}": "Management responds with {}",
+ "Verwaltung nicht erreichbar: {}": "Management unreachable: {}",
+ "Verwaltung: Token falsch oder fehlt (Richtlinie ManagerToken)": "Management: token wrong or missing (policy ManagerToken)"
 }

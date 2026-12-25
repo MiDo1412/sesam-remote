@@ -124,3 +124,8 @@ verwalteten Gerät geprüft.
 ### Linux
 
 Datei per Konfigurationsverwaltung (Ansible, Puppet, Paket) nach `/etc/sesam-remote/managed/` legen.
+
+## Zentral verwalten
+
+Statt Dateien zu verteilen, kann die IT die [Sesam-Verwaltung](verwaltung.md) betreiben: Pakete je Entra-Gruppe oder
+Person in einer Web-Oberfläche, signiert ausgeliefert, mit Geräteübersicht. Beides lässt sich kombinieren.
