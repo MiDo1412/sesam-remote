@@ -15,6 +15,7 @@ import { localNetworkText } from "./ubuntu";
 
 import { askPerms } from "./files/perms";
 import { editText } from "./files/editor";
+import { appSettings } from "./settings";
 import { el, fileIcon, formatDate, formatSize, permText, type Pane, type Side, type SortKey } from "./files/format";
 
 export { formatSize };
@@ -234,6 +235,7 @@ const openPlaces = () =>
     const ACTS: [string, string, string, () => void, string][] = [
       [ICON.newFolder, "Neuer Ordner", "", () => void mkdir(pane), "act-mkdir"],
       [ICON.newFile, "Neue Datei", "", () => void newFile(pane), "act-touch"],
+      [ICON.rename, "Bearbeiten", "F4", () => void editFile(pane), "act-edit"],
       [ICON.renameItem, "Umbenennen", "F2", () => void renameIn(pane), "act-rename"],
       [ICON.trash, "Löschen", "Entf", () => void deleteIn(pane), "act-delete danger"],
     ];
@@ -674,6 +676,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       return true;
     }
     if (ev.key === "F2") return renameIn(p), true;
+    if (ev.key === "F4") return void editFile(p), true;
     if (ev.key === "Delete" || (isMacUi && ev.metaKey && ev.key === "Backspace")) return deleteIn(p), true;
     if (ev.key === "Escape" && p.selected.size) return setSelection(p, new Set()), true;
     if (ev.key === " " && !ev.metaKey && !ev.ctrlKey && !ev.altKey) return void preview(p), true;
@@ -1332,7 +1335,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
   /** Datei vom Server im Standardprogramm öffnen; jedes Sichern lädt sie wieder hoch (mit Rückfrage, wenn sie sich
    *  auf dem Server inzwischen geändert hat). Läuft, bis man «Beenden» drückt oder den Tab schliesst. */
   const watchers = new Map<string, number>();
-  async function editRemote(e: Entry) {
+  async function editRemote(e: Entry, app?: string) {
     const rp = panes.remote;
     if (!sid || !rp.listing) return;
     const remoteDir = rp.listing.path;
@@ -1345,7 +1348,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       const mtime = async () => (await api.localList(dir)).entries.find((x) => x.name === e.name)?.modified ?? 0;
       let base = await mtime();
       let remoteMod = e.modified;
-      await api.localOpen(local);
+      await api.localOpen(local, app);
       status.textContent = "";
       const row = el("div", "transfer");
       const st = el("span", "transfer-state", "Sichern lädt hoch");
@@ -1383,18 +1386,29 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     }
   }
 
+  /** «Bearbeiten» (F4, Werkzeugleiste): mit dem Editor aus den Einstellungen. Lokal öffnet ein anderes Programm die Datei
+   *  einfach an Ort und Stelle; vom Server holt Sesam sie und lädt jedes Sichern wieder hoch. */
+  function editFile(p: Pane, how = appSettings()) {
+    const name = p.cursor && p.selected.has(p.cursor) ? p.cursor : [...p.selected][0];
+    const e = p.selected.size === 1 ? (p.deep ?? p.listing?.entries ?? []).find((x) => x.name === name) : undefined;
+    if (!e || e.dir) return void (status.textContent = "Zum Bearbeiten genau eine Datei wählen.");
+    const app = how.editor === "custom" ? how.editorPath : undefined;
+    if (isMobile || how.editor === "sesam" || (how.editor === "custom" && !app)) return void editInline(e, p);
+    if (p.side === "remote") return void editRemote(e, app);
+    api.localOpen(join(p, e.name), app).catch((err) => tell("Nicht geöffnet", String(err)));
+  }
+
   /** Textdatei vom Server im eingebauten Editor: laden, bearbeiten, Änderungen ansehen, hochladen (alte Fassung in den
    *  Papierkorb wie beim Ersetzen). Höchstens 1 MB und nur UTF-8. */
-  async function editInline(e: Entry) {
-    const rp = panes.remote;
-    if (!sid || !rp.listing) return;
-    if (e.size > 1_000_000) return tell("Zu gross für den Editor", "Der eingebaute Editor ist für Konfigurationsdateien bis 1 MB gedacht.");
-    const remoteDir = rp.listing.path;
-    const remote = join(rp, e.name);
+  async function editInline(e: Entry, p: Pane = panes.remote) {
+    if (!p.listing || (p.side === "remote" && !sid)) return;
+    if (e.size > 5_000_000) return tell("Zu gross für den Editor", "Der Editor in Sesam ist für Text- und Konfigurationsdateien bis 5 MB gedacht. Grössere Dateien mit einem eigenen Editor öffnen (Einstellungen › Dateien bearbeiten mit).");
+    const remoteDir = p.listing.path;
+    const remote = join(p, e.name);
     try {
       status.textContent = `Öffne «${e.name}» …`;
-      const local = await fetchRemote(remote, await api.localTemp(`editor-${Date.now().toString(36)}`));
-      const bytes = await api.localRead(local, 1_000_001);
+      const local = p.side === "remote" ? await fetchRemote(remote, await api.localTemp(`editor-${Date.now().toString(36)}`)) : remote;
+      const bytes = await api.localRead(local, 5_000_001);
       status.textContent = "";
       let text: string;
       try {
@@ -1402,12 +1416,24 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       } catch {
         return tell("Keine Textdatei", `«${e.name}» ist keine Textdatei (UTF-8). Zum Ansehen die Vorschau nehmen.`);
       }
-      const opened = e.modified;
+      if (p.side === "local") {
+        await editText(remote, text, (next) => api.saveBytes(local, new TextEncoder().encode(next)));
+        if (p.listing?.path === remoteDir) void load(p, remoteDir);
+        return;
+      }
+      // Stand auf dem Server beim Öffnen bzw. nach dem eigenen letzten Hochladen; solange ein Hochladen läuft, keine Rückfrage.
+      let opened = e.modified;
+      let uploading = false;
       await editText(remote, text, async (next) => {
-        const now = (await api.sftpList(sid!, remoteDir)).entries.find((x) => x.name === e.name);
+        const now = uploading ? null : (await api.sftpList(sid!, remoteDir)).entries.find((x) => x.name === e.name);
         if (now && now.modified !== opened && !(await ask(`«${e.name}» hat sich auf dem Server geändert`, "Seit dem Öffnen hat jemand die Datei auf dem Server geändert. Deine Fassung trotzdem hochladen? Die andere kommt in den Papierkorb.", "Hochladen"))) throw "abgebrochen";
         await api.saveBytes(local, new TextEncoder().encode(next));
-        start(true, local, remoteDir, e.name, true, () => rp.listing?.path === remoteDir && void load(rp, remoteDir));
+        uploading = true;
+        start(true, local, remoteDir, e.name, true, async () => {
+          opened = (await api.sftpList(sid!, remoteDir).catch(() => null))?.entries.find((x) => x.name === e.name)?.modified ?? opened;
+          uploading = false;
+          if (p.listing?.path === remoteDir) void load(p, remoteDir);
+        });
       });
     } catch (err) {
       status.textContent = "";
@@ -1605,8 +1631,18 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
       );
       if (remote) items.push({ value: "chmod", label: ftp ? "Rechte ändern …" : "Berechtigungen …", icon: ICON.permissions, disabled: !one || scp });
       if (!e.dir) items.push({ value: "preview", label: "Vorschau", icon: ICON.eye, shortcut: "Leertaste", disabled: !one });
-      if (!e.dir && remote) items.push({ value: "editor", label: "In Sesam bearbeiten", icon: ICON.rename, disabled: !one || !sid || e.size > 1_000_000 });
-      if (!e.dir && remote && !isMobile) items.push({ value: "edit", label: "Bearbeiten (Standardprogramm)", icon: ICON.rename, disabled: !one || !sid });
+      if (!e.dir) {
+        // Erst «Bearbeiten» mit dem Editor aus den Einstellungen (F4), dann die übrigen Wege als Alternative.
+        const how = appSettings();
+        const prog = how.editor === "custom" && how.editorPath ? how.editorPath.split(/[\\/]/).pop()!.replace(/\.(app|exe)$/i, "") : "";
+        const off = !one || (remote && !sid);
+        const ways: MenuItem[] = [{ value: "editor", label: "In Sesam bearbeiten", icon: ICON.rename, disabled: off }];
+        if (!isMobile) ways.push({ value: "edit", label: "Mit Standardprogramm bearbeiten", icon: ICON.rename, disabled: off });
+        if (!isMobile && prog) ways.push({ value: "editCustom", label: `Mit ${prog} bearbeiten`, icon: ICON.rename, disabled: off });
+        const main = isMobile || how.editor === "sesam" || (!prog && how.editor === "custom") ? 0 : how.editor === "system" ? 1 : 2;
+        ways[main] = { ...ways[main], shortcut: "F4" };
+        items.push(ways[main], ...ways.filter((_, i) => i !== main));
+      }
       if (e.dir) items.push({ value: "size", label: "Grösse berechnen", icon: ICON.folder });
       items.push({ value: "copy", label: "Pfad kopieren", icon: ICON.copy });
       items.push({ value: "delete", label: "Löschen", icon: ICON.trash, shortcut: "Entf", disabled: remote && scp, separator: true });
@@ -1627,8 +1663,9 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
     if (v === "touch") newFile(p);
     if (v === "all") setSelection(p, new Set(rowNames(p)));
     if (v === "preview") preview(p);
-    if (v === "edit" && e) editRemote(e);
-    if (v === "editor" && e) void editInline(e);
+    if (v === "edit") editFile(p, { ...appSettings(), editor: "system" });
+    if (v === "editCustom") editFile(p);
+    if (v === "editor" && e) void editInline(e, p);
     if (v === "size") for (const n of p.selected) folderSize(p, n);
   }
 

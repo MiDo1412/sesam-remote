@@ -98,19 +98,22 @@ pub(crate) fn runs_on_open(path: &str) -> bool {
 /// Datei mit dem Standardprogramm des Systems öffnen («Bearbeiten»). Nur Desktop. Dateien vom Server mit einer
 /// Endung, die ausgeführt würde (z. B. .bat, .js unter Windows, .command, .terminal auf dem Mac), öffnet Sesam nicht:
 /// ein Klick auf «Bearbeiten» darf nie Code vom Server starten.
+/// `app`: ein selbst gewählter Editor (Programmpfad, auf dem Mac auch ein .app). Der öffnet die Datei als Text, deshalb
+/// gilt die Sperrliste dann nicht: so lassen sich auch Skripte (.sh, .ps1, .bat) vom Server bearbeiten.
 #[tauri::command]
-pub(crate) fn local_open(path: String) -> Result<(), String> {
-    if runs_on_open(&path) {
-        return Err("Diese Art Datei würde das System ausführen statt zum Bearbeiten öffnen. Bitte herunterladen und in einem Editor öffnen.".into());
+pub(crate) fn local_open(path: String, app: Option<String>) -> Result<(), String> {
+    let app = app.filter(|a| !a.trim().is_empty());
+    if app.is_none() && runs_on_open(&path) {
+        return Err("Diese Art Datei würde das System ausführen statt zum Bearbeiten öffnen. In den Einstellungen unter «Dateien bearbeiten mit» einen Editor wählen oder den Editor in Sesam nehmen.".into());
     }
     #[cfg(desktop)]
     {
         mark_from_internet(&path);
-        tauri_plugin_opener::open_path(&path, None::<&str>).map_err(|e| e.to_string())
+        tauri_plugin_opener::open_path(&path, app.as_deref()).map_err(|e| e.to_string())
     }
     #[cfg(mobile)]
     {
-        let _ = path;
+        let _ = (path, app);
         Err("Auf dem iPad gibt es kein Standardprogramm zum Bearbeiten".into())
     }
 }

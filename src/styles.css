@@ -1055,6 +1055,10 @@ body.mobile dialog:not(#settings) { translate: calc((var(--sa-l) - var(--sa-r)) 
 /* Eingebauter Editor (Dateien › In Sesam bearbeiten) mit Änderungsansicht */
 dialog.text-editor { width: min(960px, calc(100vw - 32px)); height: min(720px, calc(100vh - 32px)); display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); box-sizing: border-box; }
 dialog.text-editor h2 { margin: 0; overflow-wrap: anywhere; }
+dialog.text-editor .editor-head { display: flex; align-items: center; gap: var(--s-3); }
+dialog.text-editor .editor-head h2 { flex: 1; min-width: 0; }
+dialog.text-editor .editor-find { flex: none; width: min(220px, 40%); }
+dialog.text-editor .note[data-kind="error"] { color: var(--danger); }
 dialog.text-editor:not([open]) { display: none; }
 dialog.text-editor textarea, dialog.text-editor .text-diff { flex: 1; min-height: 0; resize: none; font-size: 13px; line-height: 1.45; tab-size: 4; white-space: pre; overflow: auto; margin: 0; }
 dialog.text-editor .text-diff[hidden], dialog.text-editor textarea[hidden] { display: none; }

@@ -7,6 +7,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { saveTermSettings, termSettings } from "./termthemes";
 import { schemeGallery } from "./schemegallery";
 import { ask, tell } from "./ui";
@@ -22,11 +23,15 @@ const KEY = "sesam.app";
 /** Wo Windows-Tastenkombinationen (Win, Alt+Tab …) wirken, wie in mstsc. */
 export type SystemKeys = "remote" | "fullscreen" | "local";
 
-export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean } {
+/** Womit Dateien aus dem Dateifenster bearbeitet werden: Sesams Editor, Standardprogramm oder ein gewähltes Programm. */
+export type FileEditor = "sesam" | "system" | "custom";
+
+export function appSettings(): { appearance: Appearance; systemKeys: SystemKeys; onlineProbe: boolean; editor: FileEditor; editorPath: string } {
+  const base = { appearance: "auto" as Appearance, systemKeys: "remote" as SystemKeys, onlineProbe: true, editor: "sesam" as FileEditor, editorPath: "" };
   try {
-    return { appearance: "auto", systemKeys: "remote", onlineProbe: true, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
-    return { appearance: "auto", systemKeys: "remote", onlineProbe: true };
+    return base;
   }
 }
 
@@ -52,6 +57,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 /** Grösse des Einstellungsfensters (vom Benutzer gezogen) merken. */
 const SIZE_KEY = "sesam.settingsSize";
 let trashMenu: ReturnType<typeof enhanceSelect> | undefined;
+let editorMenu: ReturnType<typeof enhanceSelect> | undefined;
 let daysMenu: ReturnType<typeof enhanceSelect> | undefined;
 let langMenu: ReturnType<typeof enhanceSelect> | undefined;
 let probeMenu: ReturnType<typeof enhanceSelect> | undefined;
@@ -137,6 +143,27 @@ export async function openSettings(tab = "general") {
     note.textContent =
       "Gilt für ⌘Tab, ⌘`, ⌘Leertaste, ⌃Leertaste, ⌃Pfeiltasten und ⌘⇧3/4/5; ⌘ kommt drüben als Windows-Taste an. ⌘Q, ⌘H, ⌘W und ⌘⌥Esc bleiben beim Mac. «Aktiv» heisst: Sesam ist vorne und das Remote-Bild hat den Fokus oder die Maus ist darüber. Dafür braucht Sesam einmal die Freigabe von macOS (Datenschutz & Sicherheit).";
   }
+  // Dateien bearbeiten mit … (iPad/iPhone: nur Sesams Editor, andere Apps können die Datei nicht zurückgeben)
+  const ed = dlg.querySelector<HTMLSelectElement>("[name=fileEditor]")!;
+  const edNote = $("settings-editor-path");
+  ed.closest<HTMLElement>(".row")!.hidden = isMobile;
+  const edShow = () => {
+    const a = appSettings();
+    ed.value = a.editor === "custom" && !a.editorPath ? "sesam" : a.editor;
+    edNote.hidden = isMobile || ed.value !== "custom";
+    edNote.textContent = a.editorPath;
+    editorMenu?.sync();
+  };
+  editorMenu ??= enhanceSelect(ed);
+  edShow();
+  const edSave = (v: Partial<ReturnType<typeof appSettings>>) => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), ...v }));
+  ed.onchange = async () => {
+    if (ed.value !== "custom") return edSave({ editor: ed.value as FileEditor }), edShow();
+    const picked = await openDialog({ title: "Editor wählen", directory: false, multiple: false, ...(isMac ? { defaultPath: "/Applications" } : navigator.userAgent.includes("Windows") ? { filters: [{ name: "Programme", extensions: ["exe", "cmd", "bat"] }] } : {}) }).catch(() => null);
+    if (typeof picked === "string" && picked) edSave({ editor: "custom", editorPath: picked });
+    edShow();
+  };
+
   for (const r of dlg.querySelectorAll<HTMLInputElement>("[name=appearance]")) {
     r.checked = r.value === appSettings().appearance;
     r.onchange = () => {
