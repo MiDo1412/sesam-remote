@@ -51,6 +51,7 @@ pub(crate) fn ssh_target_direct(c: &Connection, trust: Option<String>) -> Result
         },
         forwards: Vec::new(),
         jump: None,
+        totp: login_totp(c)?,
     })
 }
 

@@ -775,3 +775,88 @@ pub(crate) fn managed_refresh(path: &LibraryPath) -> Result<bool, String> {
     library::save(&groups_path(path), &groups)?;
     Ok(true)
 }
+
+/// Eigene Einträge von Sesam (Keeper-Gerät, Shell-Gedächtnis, KI-Schlüssel, Abgleich), jeweils als Passwort.
+const APP_VAULT_IDS: [&str; 4] = ["keeper", "sesam-memory", "sesam-ai", "sesam-sync"];
+
+/// Alle bekannten Geheimnisse als Einträge der Tresor-Datei (`id:art`), aus dem gerade aktiven Speicher gelesen.
+fn all_secrets(path: &LibraryPath) -> Result<std::collections::HashMap<String, String>, String> {
+    let mut out = std::collections::HashMap::new();
+    for (id, name, v) in local_contents(path)?.secrets.iter() {
+        if let Some((k, _)) = SECRET_KINDS.iter().find(|(_, n)| n == name) {
+            out.insert(vault::file::key(id, *k), v.clone());
+        }
+    }
+    for id in APP_VAULT_IDS {
+        if let Some(v) = vault::get(id, Kind::Password)? {
+            out.insert(vault::file::key(id, Kind::Password), v);
+        }
+    }
+    Ok(out)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct VaultStatus {
+    /// Tresor-Datei statt Schlüsselbund.
+    file: bool,
+    locked: bool,
+    /// Schlüsselbund des Systems erreichbar.
+    system: bool,
+    portable: bool,
+}
+
+#[tauri::command]
+pub(crate) async fn vault_status() -> Result<VaultStatus, String> {
+    let system = tauri::async_runtime::spawn_blocking(|| vault::file::active() || vault::system_available()).await.map_err(|e| e.to_string())?;
+    Ok(VaultStatus { file: vault::file::active(), locked: vault::file::active() && !vault::file::unlocked(), system, portable: crate::portable::data_dir().is_some() })
+}
+
+#[tauri::command]
+pub(crate) async fn vault_unlock(password: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || vault::file::unlock(&password)).await.map_err(|e| e.to_string())?
+}
+
+/// Auf die Tresor-Datei umstellen: vorhandene Geheimnisse aus dem Schlüsselbund mitnehmen (dort bleiben sie liegen).
+#[tauri::command]
+pub(crate) async fn vault_file_on(path: State<'_, LibraryPath>, password: String) -> Result<usize, String> {
+    if password.chars().count() < 8 {
+        return Err("Das Passwort braucht mindestens 8 Zeichen".into());
+    }
+    let p = LibraryPath(path.0.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let _g = LIBRARY_LOCK.lock().unwrap();
+        // Ohne Schlüsselbund gibt es nichts mitzunehmen.
+        let entries = if vault::system_available() { all_secrets(&p)? } else { Default::default() };
+        let n = entries.len();
+        vault::file::create(&password, entries)?;
+        Ok(n)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Zurück zum Schlüsselbund: alle Einträge dorthin schreiben, dann die Datei löschen.
+#[tauri::command]
+pub(crate) async fn vault_file_off() -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        if !vault::system_available() {
+            return Err("Der Schlüsselbund des Systems ist auf diesem Gerät nicht erreichbar.".to_string());
+        }
+        let _g = LIBRARY_LOCK.lock().unwrap();
+        let entries = vault::file::entries()?;
+        // Erst die Datei weg (sonst schreibt `set` in sie zurück), dann alles in den Schlüsselbund; scheitert das,
+        // die Datei mit denselben Einträgen wieder anlegen, damit nichts verloren geht.
+        let password = vault::file::password()?;
+        vault::file::remove()?;
+        for (id, kind, v) in &entries {
+            if let Err(e) = vault::set(id, *kind, v) {
+                vault::file::create(&password, entries.iter().map(|(id, k, v)| (vault::file::key(id, *k), v.to_string())).collect())?;
+                return Err(format!("Schlüsselbund: {e}. Die Tresor-Datei bleibt."));
+            }
+        }
+        Ok(entries.len())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

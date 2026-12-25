@@ -318,6 +318,7 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             diag::init(&dir);
+            vault::file::init(dir.clone());
             kbhook::init(app.handle().clone());
             let _ = LIBRARY_FILE.set(dir.join("library.json"));
             if let Ok(c) = app.path().app_cache_dir() {
@@ -483,6 +484,10 @@ pub fn run() {
             keeper_connect,
             keeper_disconnect,
             keeper_items,
+            vault_status,
+            vault_unlock,
+            vault_file_on,
+            vault_file_off,
             create_shortcut,
             drop_files,
             thumb_save,

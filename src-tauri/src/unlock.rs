@@ -109,7 +109,7 @@ mod tests {
     async fn erkennung_echter_server() {
         let v = std::env::var("SESAM_TEST_SSH").expect("SESAM_TEST_SSH");
         let p: Vec<&str> = v.splitn(5, ':').collect();
-        let mut t = crate::ssh::Target { host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: None, key: Some(std::fs::read_to_string(p[3]).unwrap()), trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None };
+        let mut t = crate::ssh::Target { host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: None, key: Some(std::fs::read_to_string(p[3]).unwrap()), trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
         let out = match crate::ssh::exec(&t, DETECT).await {
             Ok(o) => o,
             Err(e) => {

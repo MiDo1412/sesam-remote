@@ -68,6 +68,8 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Funktion | macOS | Windows | Linux | iPad |
 |---|---|---|---|---|
 | Zugangsdaten | ✓ Schlüsselbund | ✓ Anmeldeinformationsverwaltung | ✓ Secret Service | ✓ Schlüsselbund |
+| Zugangsdaten aus Keeper (Secrets Manager, inkl. SSH-Einmalcode) | ✓ | ✓ | ✓ | ✓ |
+| Verschlüsselte Datei statt Schlüsselbund (`tresor.sesam`) | ✓ portabel | ✓ portabel | ✓ ohne Secret Service, portabel | – Schlüsselbund ist immer da |
 | Passwort anzeigen mit Bestätigung | ✓ Touch ID / Mac-Passwort | … Windows Hello noch nicht | … | ✓ Face ID / Touch ID / Gerätecode |
 | Verschlüsselte Sicherung (Export/Import) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |
 | Verbindungen exportieren/importieren ohne Passwörter (`sesam-connections-1`, docs/verteilen.md) | ✓ | ✓ | ✓ | ✓ (Datei über «Dateien») |

@@ -48,5 +48,15 @@ Sesam liest die Felder *Login*, *Password* und beim Eintragstyp *SSH Keys* den p
 (das Passwort gilt dann als Passphrase). Sesam sieht nur Einträge in Ordnern, die für die Application
 freigegeben sind. Im Schlüsselbund liegt nur die Gerätekonfiguration von Keeper; **Trennen** löscht sie.
 
+Hat der Eintrag einen Einmalcode (Feld *One-Time Code*), beantwortet Sesam die Frage des SSH-Servers nach dem
+Code (2FA) selbst. Ist der Code falsch, fragt Sesam wie sonst nach.
+
 Verbindungsdateien, die die IT verteilt, können mit `"secretRef": "keeper:<UID>"` auf einen Keeper-Eintrag
 zeigen. Sesam legt dafür beim ersten Verbinden selbst den passenden Zugangsdaten-Eintrag an.
+
+## Ohne Schlüsselbund: verschlüsselte Datei
+
+Unter Linux ohne Secret Service (Server, Raspberry Pi OS Lite, schlanke Fenstermanager) und im portablen Betrieb
+kann Sesam Passwörter und Schlüssel in der Datei `tresor.sesam` im Datenordner ablegen: *Einstellungen ›
+Zugangsdaten › Verschlüsselte Datei verwenden …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
+bei jedem Start fragt. Ohne dieses Passwort sind die Geheimnisse verloren; lege darum zusätzlich eine Sicherung an.

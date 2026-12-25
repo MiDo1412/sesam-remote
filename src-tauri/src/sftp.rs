@@ -1438,6 +1438,7 @@ pub(crate) mod tests {
             opts: Default::default(),
             forwards: Vec::new(),
             jump: None,
+            totp: None,
         };
         let h = match crate::ssh::connect(&t).await {
             Ok(h) => h,

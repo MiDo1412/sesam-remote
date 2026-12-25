@@ -481,6 +481,12 @@
             <p class="note" id="sync-state"></p>
             <div class="cred-actions"><button type="button" id="sync-setup">Ordner wählen …</button><button type="button" id="sync-run" hidden>Jetzt abgleichen</button><button type="button" id="sync-off" hidden>Ausschalten</button></div>
           </div>
+          <div id="vault-block" hidden>
+            <h3>Speicherort der Geheimnisse</h3>
+            <p class="note">Wo es keinen Schlüsselbund des Systems gibt (Linux ohne Secret Service) und im portablen Betrieb legt Sesam Passwörter und Schlüssel in die Datei «tresor.sesam» im Datenordner, verschlüsselt mit einem eigenen Passwort. Sesam fragt bei jedem Start danach. Ohne dieses Passwort ist der Inhalt verloren.</p>
+            <p class="note" id="vault-state"></p>
+            <div class="cred-actions"><button type="button" id="vault-on">Verschlüsselte Datei verwenden …</button><button type="button" id="vault-off" hidden>Zurück zum Schlüsselbund …</button></div>
+          </div>
           <div id="keeper-block">
             <h3>Keeper</h3>
             <p class="note">Zugangsdaten aus Keeper Secrets Manager: Benutzer, Passwort und Schlüssel bleiben in Keeper, Sesam holt sie bei jedem Verbinden. Dafür erzeugt die IT in Keeper ein Einmal-Token für dieses Gerät (Application mit freigegebenem Ordner).</p>

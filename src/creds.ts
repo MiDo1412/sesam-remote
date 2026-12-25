@@ -210,6 +210,59 @@ export function initCreds() {
   void initSync();
   void showManaged();
   void initKeeper();
+  void initVault();
+}
+
+interface VaultStatus {
+  file: boolean;
+  locked: boolean;
+  system: boolean;
+  portable: boolean;
+}
+
+/** Tresor-Datei statt Schlüsselbund (src-tauri/src/vault.rs, `file`): beim Start entsperren, ein- und ausschalten. */
+async function initVault() {
+  const status = () => invoke<VaultStatus>("vault_status");
+  const show = async () => {
+    const s = await status().catch(() => null);
+    if (!s) return;
+    $("vault-block").hidden = !(s.file || !s.system || s.portable);
+    $("vault-state").textContent = s.file
+      ? `In der Datei «tresor.sesam»${s.locked ? " (gesperrt)" : ""}.`
+      : s.system
+        ? "Im Schlüsselbund des Systems."
+        : "Dieses Gerät hat keinen erreichbaren Schlüsselbund. Passwörter lassen sich erst speichern, wenn die verschlüsselte Datei eingeschaltet ist.";
+    $("vault-on").hidden = s.file;
+    $("vault-off").hidden = !s.file || !s.system;
+    return s;
+  };
+  $("vault-on").onclick = async () => {
+    const pw = await askPassword("Verschlüsselte Datei", "Passwort für die Datei (mindestens 8 Zeichen). Sesam fragt bei jedem Start danach; ohne dieses Passwort sind die Geheimnisse verloren.", "Weiter");
+    if (!pw) return;
+    if ((await askPassword("Passwort wiederholen", "Bitte dasselbe Passwort noch einmal.", "Einschalten")) !== pw) return tell("Nicht eingeschaltet", "Die beiden Passwörter sind nicht gleich.");
+    try {
+      const n = await invoke<number>("vault_file_on", { password: pw });
+      tell("Eingeschaltet", `${n} Geheimnisse liegen jetzt in «tresor.sesam». Die Einträge im Schlüsselbund bleiben unverändert liegen.`);
+    } catch (e) {
+      tell("Nicht eingeschaltet", String(e));
+    }
+    await show();
+  };
+  $("vault-off").onclick = async () => {
+    if (!(await ask("Zurück zum Schlüsselbund?", "Sesam schreibt alle Geheimnisse aus «tresor.sesam» in den Schlüsselbund des Systems und löscht danach die Datei.", "Zurückschreiben"))) return;
+    try {
+      tell("Erledigt", `${await invoke<number>("vault_file_off")} Geheimnisse liegen wieder im Schlüsselbund.`);
+    } catch (e) {
+      tell("Nicht umgestellt", String(e));
+    }
+    await show();
+  };
+  // Beim Start: gesperrte Datei gleich entsperren, sonst scheitert jede Anmeldung mit gespeichertem Passwort.
+  for (let s = await show(); s?.file && s.locked; s = await show()) {
+    const pw = await askPassword("Tresor entsperren", "Passwort der Datei «tresor.sesam». Ohne Entsperren meldet sich Sesam ohne gespeicherte Passwörter an.", "Entsperren");
+    if (!pw) break;
+    await invoke("vault_unlock", { password: pw }).catch((e) => tell("Nicht entsperrt", String(e)));
+  }
 }
 
 /** Von der IT verteilte Verbindungen (src-tauri/src/managed.rs): Quellen und Fehler, damit die IT sieht, was ankam. */

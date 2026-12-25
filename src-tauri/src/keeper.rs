@@ -34,11 +34,13 @@ pub struct Login {
     pub password: Option<String>,
     /// Privater SSH-Schlüssel (Feld «keyPair» des Eintragstyps «SSH-Schlüssel»).
     pub key: Option<String>,
+    /// otpauth-URL (Feld «oneTimeCode»): Sesam beantwortet damit die Frage nach dem Einmalcode (SSH-2FA).
+    pub totp: Option<String>,
 }
 
 impl Drop for Login {
     fn drop(&mut self) {
-        for s in [&mut self.password, &mut self.key].into_iter().flatten() {
+        for s in [&mut self.password, &mut self.key, &mut self.totp].into_iter().flatten() {
             zeroize::Zeroize::zeroize(s);
         }
     }
@@ -58,6 +60,7 @@ pub fn login_of(dict: &HashMap<String, Value>) -> Login {
         title: String::new(),
         user: text(dict, "login").unwrap_or_default(),
         password: text(dict, "password"),
+        totp: text(dict, "oneTimeCode"),
         key: field(dict, "keyPair").and_then(|k| k["privateKey"].as_str()).filter(|s| !s.trim().is_empty()).map(|s| s.trim_end().to_string() + "\n"),
     }
 }
@@ -158,6 +161,11 @@ pub fn login(uid: &str) -> Result<Login, String> {
     Ok(l)
 }
 
+/// Aktueller Einmalcode zu einer otpauth-URL.
+pub fn totp_code(url: &str) -> Result<String, String> {
+    keeper_secrets_manager_core::utils::get_totp_code(url).map(|c| c.get_code().to_string()).map_err(|e| format!("Einmalcode: {e}"))
+}
+
 /// Geheimnis wie aus dem Tresor (Passwort oder SSH-Schlüssel).
 pub fn secret(uid: &str, kind: Kind) -> Result<Option<String>, String> {
     let l = login(uid)?;
@@ -179,13 +187,15 @@ mod tests {
                 {"type": "login", "value": ["mike"]},
                 {"type": "password", "value": ["passphrase"]},
                 {"type": "keyPair", "value": [{"publicKey": "ssh-ed25519 AAA", "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----"}]},
-                {"type": "oneTimeCode", "value": []}
+                {"type": "oneTimeCode", "value": ["otpauth://totp/Sesam:mike?secret=JBSWY3DPEHPK3PXP&issuer=Sesam"]}
             ]
         }))
         .unwrap();
         let l = login_of(&d);
         assert_eq!((l.user.as_str(), l.password.as_deref()), ("mike", Some("passphrase")));
         assert!(l.key.as_deref().unwrap().ends_with("KEY-----\n"));
+        let code = totp_code(l.totp.as_deref().unwrap()).unwrap();
+        assert!(code.len() == 6 && code.chars().all(|c| c.is_ascii_digit()), "{code}");
         let leer: HashMap<String, Value> = serde_json::from_value(serde_json::json!({"fields": [{"type": "password", "value": [""]}, {"type": "keyPair", "value": [{"privateKey": ""}]}]})).unwrap();
         let l = login_of(&leer);
         assert!(l.user.is_empty() && l.password.is_none() && l.key.is_none());

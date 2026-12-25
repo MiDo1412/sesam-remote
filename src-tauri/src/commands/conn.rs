@@ -40,9 +40,24 @@ fn keeper_cred(path: &LibraryPath, uid: &str) -> Result<String, String> {
     Ok(id)
 }
 
+/// Keeper-UID gespeicherter Zugangsdaten, falls sie aus Keeper kommen.
+fn cred_keeper(cid: &str) -> Result<Option<String>, String> {
+    Ok(LIBRARY_FILE.get().map(|lib| creds::load(&creds_path(&LibraryPath(lib.clone())))).transpose()?.and_then(|all| all.into_iter().find(|x| x.id == cid)).and_then(|c| c.keeper))
+}
+
+/// otpauth-URL für die SSH-Zweifaktor-Anmeldung, wenn die Zugangsdaten der Verbindung aus Keeper kommen.
+pub(crate) fn login_totp(c: &Connection) -> Result<Option<String>, String> {
+    let Some(cid) = &c.credential_id else { return Ok(None) };
+    let uid = cred_keeper(cid)?;
+    Ok(match uid {
+        Some(uid) => crate::keeper::login(&uid)?.totp.clone(),
+        None => None,
+    })
+}
+
 /// Geheimnis gespeicherter Zugangsdaten: aus Keeper, wenn verknüpft, sonst aus dem Tresor.
 pub(crate) fn cred_secret(cid: &str, kind: Kind) -> Result<Option<String>, String> {
-    let keeper = LIBRARY_FILE.get().map(|lib| creds::load(&creds_path(&LibraryPath(lib.clone())))).transpose()?.and_then(|all| all.into_iter().find(|x| x.id == cid)).and_then(|c| c.keeper);
+    let keeper = cred_keeper(cid)?;
     match keeper {
         Some(uid) => crate::keeper::secret(&uid, kind),
         None => vault::get(&creds::vault_id(cid), kind),
@@ -306,7 +321,7 @@ pub(crate) async fn rdp_ports(
         None => None,
     };
     let opts = ssh::Options { agent: conn.as_ref().is_some_and(|c| c.ssh_agent), ..Default::default() };
-    let t = ssh::Target { host, port, user, password, key, trusted: trust, opts, forwards: Vec::new(), jump: None };
+    let t = ssh::Target { host, port, user, password, key, trusted: trust, opts, forwards: Vec::new(), jump: None, totp: None };
     let text = ssh::exec(&t, "if [ -r /etc/sesam-rdp/ports ]; then cat /etc/sesam-rdp/ports; else echo __sesam_none__; fi").await.map_err(|e| {
         if e.starts_with(ssh::HOSTKEY_UNKNOWN) { e } else { format!("Ports nicht lesbar: {e}") }
     })?;

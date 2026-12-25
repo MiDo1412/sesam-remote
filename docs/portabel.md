@@ -15,13 +15,15 @@ Sesam läuft portabel, wenn neben der App eine Datei `portable` oder ein Ordner 
 |---|---|---|
 | Bibliothek, Gruppen, gemerkte Zertifikate, FTP-Sicherungen, Protokolle | `Sesam-Daten/` | Datenordner der App im Benutzerprofil |
 | Einstellungen der Oberfläche (Erscheinungsbild, Terminal-Designs …) | Windows und Linux: `Sesam-Daten/` (Webview-Speicher); macOS: im Benutzerprofil, weil sich der Speicher von WKWebView nicht verlegen lässt | Benutzerprofil |
-| Zugangsdaten (Passwörter, Schlüssel) | **Schlüsselbund des Systems** | Schlüsselbund des Systems |
+| Zugangsdaten (Passwörter, Schlüssel) | Schlüsselbund des Systems, auf Wunsch `Sesam-Daten/tresor.sesam` | Schlüsselbund des Systems |
 | SSH-Host-Schlüssel | `~/.ssh/known_hosts` wie OpenSSH | gleich |
 | Temporäres (Vorschau, Ablage) | Temp-Ordner des Systems, wird aufgeräumt | gleich |
 
-Zugangsdaten reisen bewusst **nicht** mit: Einen eigenen verschlüsselten Tresor für unterwegs gibt es nicht.
-Wer Bibliothek und Zugangsdaten auf einen anderen Rechner bringen will, nimmt Einstellungen › Zugangsdaten ›
-«Sichern …» (verschlüsselte `.sesam`-Datei mit eigenem Passwort) und dort «Einlesen …».
+Zugangsdaten reisen nur mit, wenn du es einschaltest: Einstellungen › Zugangsdaten › «Verschlüsselte Datei verwenden …»
+legt sie in `Sesam-Daten/tresor.sesam` (Argon2id + AES-256-GCM, eigenes Passwort, Sesam fragt bei jedem Start).
+Vorhandene Geheimnisse aus dem Schlüsselbund nimmt Sesam dabei mit. «Zurück zum Schlüsselbund …» kehrt das um.
+Ohne die Datei bleiben sie im Schlüsselbund des Rechners; dann hilft «Sichern …» und «Einlesen …» (verschlüsselte
+`.sesam`-Datei) für den Umzug.
 
 ## Hinweise
 

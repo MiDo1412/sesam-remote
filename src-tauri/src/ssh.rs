@@ -279,12 +279,15 @@ pub struct Target {
     pub forwards: Vec<forward::Rule>,
     /// Sprungserver (ProxyJump): erst dorthin, dann durch ihn weiter (eine Stufe).
     pub jump: Option<Box<Target>>,
+    /// otpauth-URL (aus Keeper): beantwortet die Frage nach dem Einmalcode einmal selbst.
+    pub totp: Option<String>,
 }
 
 impl Drop for Target {
     fn drop(&mut self) {
         zeroize::Zeroize::zeroize(&mut self.password);
         zeroize::Zeroize::zeroize(&mut self.key);
+        zeroize::Zeroize::zeroize(&mut self.totp);
     }
 }
 
@@ -544,6 +547,7 @@ async fn keyboard_interactive(h: &mut Handle<Client>, t: &Target) -> Result<Opti
     let e = |e: russh::Error| e.to_string();
     let mut r = h.authenticate_keyboard_interactive_start(&t.user, None).await.map_err(e)?;
     let mut stored = t.password.as_deref();
+    let mut totp = t.totp.as_deref();
     let mut asked = false;
     // Server dürfen beliebig viele Runden schicken; nach 10 ist Schluss.
     for _ in 0..10 {
@@ -552,6 +556,8 @@ async fn keyboard_interactive(h: &mut Handle<Client>, t: &Target) -> Result<Opti
         let answers = match prompts.as_slice() {
             [] => Vec::new(),
             [p] if !p.echo && is_password_prompt(&p.prompt) && stored.is_some() => vec![stored.take().unwrap_or_default().to_string()],
+            // Einmalcode aus Keeper, nur einmal: ist er falsch, fragt Sesam wie sonst nach.
+            [p] if !is_password_prompt(&p.prompt) && totp.is_some() => vec![crate::keeper::totp_code(totp.take().unwrap_or_default())?],
             _ => {
                 let prompts = prompts.into_iter().map(|p| (p.prompt, p.echo)).collect();
                 ask_ui(Ask { id: 0, host: t.host.clone(), user: t.user.clone(), name, instructions, prompts }).await.ok_or("Anmeldung abgebrochen.")?
@@ -856,7 +862,7 @@ mod tests {
         let pk = ssh_key::PrivateKey::new(private::KeypairData::SkEd25519(sk), "test").unwrap();
         let pem = pk.to_openssh(ssh_key::LineEnding::LF).unwrap();
         let pk = super::keys::decode_secret_key(&pem, None).unwrap();
-        let t = super::Target { host: "h".into(), port: 22, user: "u".into(), password: None, key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None };
+        let t = super::Target { host: "h".into(), port: 22, user: "u".into(), password: None, key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
         let signer = super::SkSigner::from_key(&pk, &t).expect("sk-Schlüssel erkannt");
         assert_eq!((signer.app.as_str(), signer.handle.as_slice(), signer.flags), ("ssh:", &[1u8, 2, 3][..], 0x01));
         let msg = b"zu signierende Daten";
@@ -883,7 +889,7 @@ mod tests {
             let reply = if a.prompts.iter().any(|(t, _)| t.contains("assword")) { Some(vec![pw.clone()]) } else { None };
             tokio::spawn(async move { super::answer(a.id, reply) });
         }));
-        let mut t = super::Target { host: p[0].clone(), port: p[1].parse().unwrap(), user: p[2].clone(), password: Some(p[3].clone()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None };
+        let mut t = super::Target { host: p[0].clone(), port: p[1].parse().unwrap(), user: p[2].clone(), password: Some(p[3].clone()), key: None, trusted: None, opts: Default::default(), forwards: Vec::new(), jump: None, totp: None };
         if let Err(e) = super::connect(&t).await {
             t.trusted = Some(e.rsplit('|').next().unwrap().to_string());
         }
@@ -1140,6 +1146,7 @@ mod probe {
             opts: Default::default(),
             forwards: Vec::new(),
             jump: None,
+            totp: None,
         };
         let h = match super::connect(&t).await {
             Ok(h) => h,

@@ -24,6 +24,8 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **MCP-Schnittstelle:** `sesam-remote --mcp` macht Sesam zum MCP-Server für KI-Assistenten wie Claude: Verbindungen auflisten, in Sesam öffnen, Serverzustand lesen. Befehle nur auf Verbindungen mit dem neuen Schalter «KI darf Befehle ausführen» (ab Werk aus). Zugangsdaten gibt Sesam nie heraus.
 - **Links für schnelle Verbindungen:** `sesam://connect?proto=ssh&host=…`; aus einer Webseite oder Mail fragt Sesam vorher nach.
 - **Zugangsdaten aus Keeper:** Unter *Einstellungen › Zugangsdaten › Keeper* das Gerät mit Keeper Secrets Manager verbinden und Keeper-Einträge als Zugangsdaten übernehmen. Benutzer, Passwort und SSH-Schlüssel bleiben in Keeper; Sesam holt sie bei jedem Verbinden und behält sie nur im Arbeitsspeicher.
+- **Einmalcode aus Keeper:** Hat der Keeper-Eintrag einen Einmalcode, beantwortet Sesam die SSH-Zweifaktor-Abfrage selbst.
+- **Verschlüsselte Datei statt Schlüsselbund:** Unter Linux ohne Secret Service und im portablen Betrieb legt Sesam Passwörter und Schlüssel auf Wunsch in `tresor.sesam`, mit eigenem Passwort verschlüsselt. Im portablen Betrieb reisen die Zugangsdaten so mit.
 - **Keeper-Verweis in Verbindungen:** Das Feld `secretRef` (`keeper:<UID>`) in Verbindungsdateien verknüpft eine Verbindung mit einem Keeper-Eintrag, ohne dass ein Passwort in der Datei steht.
 
 ### Betrieb
