@@ -2141,4 +2141,68 @@ mod probe {
             }
         }
     }
+
+    /// Alle Geräte und Optionen gegen einen echten Windows-Server (auch im CI-Runner):
+    /// `SESAM_RDP_ADDR=host:port SESAM_RDP_USER=… SESAM_RDP_PASS=… cargo test --lib probe_windows_options -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn probe_windows_options() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let env = |k: &str| std::env::var(k).unwrap_or_default();
+        let (addr, user, password) = (env("SESAM_RDP_ADDR"), env("SESAM_RDP_USER"), env("SESAM_RDP_PASS"));
+        let Some((host, port)) = addr.rsplit_once(':') else { return };
+        crate::diag::init(&std::env::temp_dir().join("sesam-probe"));
+        let secs = env("SESAM_RDP_SECS").parse().unwrap_or(60);
+        let t = Target {
+            host: host.into(), server_name: host.into(), port: port.parse().unwrap(), user, domain: None, password,
+            expected_cert: None, skip_cert_check: true, width: 1280, height: 800, scale: 125, clipboard: None, audio: false, share: None,
+            kdc: None, no_ntlm: false, login_screen: false, webauthn: None, entra: None, gateway: None, mic: None,
+            opts: Options {
+                performance: "balanced".into(),
+                keyboard_layout: 0x0807,
+                client_name: "SESAM-PROBE".into(),
+                printers: "all".into(),
+                smartcard: cfg!(windows),
+                drives: cfg!(windows),
+                time_zone: true,
+                printer_cache: Some(std::env::temp_dir().join("sesam-probe-printers")),
+                ..Default::default()
+            },
+        };
+        let frames = std::sync::Arc::new(AtomicUsize::new(0));
+        let f2 = frames.clone();
+        let (tx, rx) = channel();
+        let tx2 = tx.clone();
+        let _s = open(t, Default::default(), (tx.clone(), rx), move |e| {
+            match e {
+                Event::Frame(_) => {
+                    f2.fetch_add(1, Ordering::Relaxed);
+                    let _ = tx2.send(Input::Ack);
+                }
+                Event::Info(i) => println!("Hinweis: {i}"),
+                Event::Closed(c) => println!("Ende: {c}"),
+                Event::Resize { width, height } => println!("Grösse: {width}x{height}"),
+                _ => {}
+            }
+            true
+        })
+        .await
+        .expect("verbunden");
+        // Finger: drücken, ziehen, loslassen; danach Stift mit Druck. Mitte des Bilds, dort liegt das Prüffenster.
+        for _ in 0..secs / 5 {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            for (phase, x) in [(0u8, 600), (1, 620), (1, 640), (2, 640)] {
+                let _ = tx.send(Input::Touch { id: 1, phase, x, y: 400, pressure: Some(512) });
+                tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            }
+            for contact in [true, true, false] {
+                let _ = tx.send(Input::Pen(Pen { x: 600, y: 400, contact, pressure: 700, tilt_x: 30, tilt_y: -10, eraser: false, barrel: false, leave: false }));
+                tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            }
+        }
+        let n = frames.load(Ordering::Relaxed);
+        println!("Bilder: {n}");
+        let _ = tx.send(Input::Disconnect);
+        assert!(n > 0, "kein Bild");
+    }
 }
