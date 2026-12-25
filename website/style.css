@@ -214,7 +214,8 @@ details > :last-child { padding-bottom: 20px; }
 .prose ul, .prose ol { padding-left: 22px; }
 .prose li { margin: 6px 0; }
 .prose :not(pre) > code { background: var(--code-bg); padding: 2px 6px; border-radius: 6px; }
-.prose table { background: var(--card); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); overflow: hidden; display: block; overflow-x: auto; }
+.prose table { background: var(--card); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.prose td, .prose th { overflow-wrap: anywhere; }
 .code { position: relative; }
 .code pre { background: #141716; color: #e6ece9; padding: 16px 18px; padding-right: 96px; border-radius: 12px; overflow-x: auto; line-height: 1.6; margin: 0; }
 .copy { position: absolute; top: 9px; right: 9px; font: 600 .8125rem var(--font); min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; transition: background-color .2s; }

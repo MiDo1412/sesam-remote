@@ -4,7 +4,7 @@
 
 Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote», kurz «Sesam». Kategorie: Dienstprogramme / Remote Desktop.
 
-Aktuelle Version: 26.12.1 vom 2026-12-11.
+Aktuelle Version: 26.12.2 vom 2026-12-25.
 
 ## Bezug
 
@@ -16,7 +16,7 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 ## Zugänge pro Rechner («Ein Gerät, drei Türen»)
 
 - Desktop: RDP (Windows, GNOME Remote Desktop inkl. Wayland und Anmeldebildschirm mit Server-Redirection, xrdp) mit RD-Gateway, Kerberos/KDC-Proxy, Ton, Ordnerfreigabe, mehreren Monitoren, automatischem Wiederverbinden. VNC (macOS-Bildschirmfreigabe mit Apple-Anmeldung, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning. Auflösung folgt dem Fenster; Vollbild; Hoch- und Querformat.
-- Shell: SSH mit Passwort, Schlüssel (ed25519) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
+- Shell: SSH mit Passwort, Schlüssel (ed25519, ECDSA, RSA, PEM, PuTTY) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
 - Dateien: zweispaltig mit Ziehen und Ablegen über SFTP, SCP, FTP und FTPS; Ordnervergleich mit SHA-256; Rechte und Besitzer ändern (auch mit sudo); Papierkorb und Wiederherstellen.
 
 ## Weitere Funktionen
@@ -29,11 +29,16 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 - Befehlspalette (⌘⇧P bzw. Strg+Umschalt+P), schnelle Verbindung ohne Speichern.
 - Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern, aus Seitenleiste, Dock-Menü, Sprungliste oder sesam://workspace-Link öffnen.
 - Zustand ohne Agent: Last, Platte, Speicher, Updates, Neustart nötig und ausgefallene Dienste über SSH; Befehl auf mehreren Servern mit nach Ausgabe gruppierten Ergebnissen.
+- Dateien bearbeiten: F4 öffnet Dateien vom Server oder vom Gerät im eingebauten Editor, Sichern lädt hoch; wahlweise Standardprogramm oder eigenes Programm (nicht auf iPhone/iPad).
+- Ohne Passwort anmelden: stellt SSH auf Schlüssel um (auch Windows-SSH-Server), sperrt auf Wunsch die Passwort-Anmeldung mit automatischer Rücknahme; zufälliges RDP-Passwort für GNOME.
+- Konsole: Befehl `sesam` im Windows-Ausführen-Dialog, in cmd, PowerShell und im Linux-Terminal (.deb; Mac und AppImage einmal einrichten). `sesam-remote "Name"`, `sesam-remote rdp://host --user name`, `--view`, `--fullscreen`, `--credential`, `--workspace`, `--list`, `--import`, `--export`. Links `sesam://connect?proto=ssh&host=…`.
+- MCP: `sesam-remote --mcp` ist ein MCP-Server für KI-Assistenten (Verbindungen auflisten und öffnen, Serverzustand lesen); Befehle nur bei Verbindungen mit «KI darf Befehle ausführen» (ab Werk aus); gibt nie Zugangsdaten heraus.
+- Firmen: Verbindungen exportieren und importieren; Verbindungen und Einstellungen als Dateien im Verwaltungsordner per Intune oder Script vorgeben (iPhone/iPad über App-Konfiguration), vorgegebene Felder gesperrt; freiwillige, selbst gehostete Sesam-Verwaltung mit Web-Oberfläche je Entra-Gruppe.
 - RDP: Anmeldung mit Microsoft Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys und Windows Hello an den Remotecomputer weiterreichen.
 
 ## Sicherheit und Datenschutz
 
-- Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung); die Verbindungsliste enthält keine Geheimnisse.
+- Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung, Linux Secret Service); ohne Schlüsselbund oder portabel wahlweise in der verschlüsselten Datei tresor.sesam; Keeper Secrets Manager als Quelle (Geheimnisse bleiben in Keeper, inkl. SSH-Einmalcode). Die Verbindungsliste enthält keine Geheimnisse.
 - Zugangsdaten sind mehreren Verbindungen zuweisbar; SSH-Schlüssel kann Sesam erzeugen und installieren.
 - Kein Konto, kein Vermittlungsserver, keine Telemetrie. Sicherung als mit Passwort verschlüsselte .sesam-Datei.
 
@@ -45,7 +50,7 @@ Aktuelle Version: 26.12.1 vom 2026-12-11.
 
 ## Lizenz
 
-Mozilla Public License 2.0. Schriften: Inter und JetBrains Mono (SIL OFL). Symbole: Fluent System Icons (MIT) unter Windows, SF Symbols auf Apple-Geräten.
+Mozilla Public License 2.0. Schriften: Systemschriften (Segoe UI Variable, SF Pro), dazu Inter als Ersatz und JetBrains Mono (SIL OFL). Symbole: Fluent System Icons (MIT) unter Windows, SF Symbols auf Apple-Geräten.
 
 ## Seiten
 
@@ -56,7 +61,7 @@ Mozilla Public License 2.0. Schriften: Inter und JetBrains Mono (SIL OFL). Symbo
 - [Versionshinweise](https://sesam-remote.app/versionen.html): alle Versionen mit Datum, neueste zuerst; Feed: https://sesam-remote.app/versionen.xml
 - [Alles in einer Datei](https://sesam-remote.app/llms-full.txt): diese Übersicht, die ganze Anleitung und die letzten Versionshinweise
 
-# Anleitung (Stand 26.12.1)
+# Anleitung (Stand 26.12.2)
 
 ---
 Quelle: https://sesam-remote.app/anleitung/zugangsdaten.html
@@ -94,6 +99,35 @@ das VNC-Passwort bleiben bei der Verbindung.
 
 Alle Passwörter und Schlüssel liegen im Schlüsselbund des Betriebssystems (Windows-Anmeldeinformationen,
 macOS-Schlüsselbund), nie in Klartext-Dateien und nie im Protokoll.
+
+## Zugangsdaten aus Keeper
+
+Nutzt deine Firma Keeper mit dem Zusatzmodul **Secrets Manager**, bleiben Benutzer, Passwort und SSH-Schlüssel
+in Keeper. Sesam holt sie bei jedem Verbinden und behält sie nur kurz im Arbeitsspeicher.
+
+1. In Keeper (Admin oder Besitzer des Ordners): *Secrets Manager › Application anlegen*, einen geteilten Ordner
+   mit den Server-Einträgen freigeben und unter *Devices* ein Einmal-Token erzeugen.
+2. In Sesam: *Einstellungen › Zugangsdaten › Keeper verbinden …* und das Token einfügen (z. B. `EU:…`).
+   Statt eines Tokens geht auch eine Base64-Konfiguration aus Keeper.
+3. **Aus Keeper übernehmen …** wählt einen Eintrag. Er erscheint wie andere Zugangsdaten und lässt sich
+   Verbindungen zuweisen. Passwort und Schlüssel änderst du in Keeper, nicht in Sesam.
+
+Sesam liest die Felder *Login*, *Password* und beim Eintragstyp *SSH Keys* den privaten Schlüssel
+(das Passwort gilt dann als Passphrase). Sesam sieht nur Einträge in Ordnern, die für die Application
+freigegeben sind. Im Schlüsselbund liegt nur die Gerätekonfiguration von Keeper; **Trennen** löscht sie.
+
+Hat der Eintrag einen Einmalcode (Feld *One-Time Code*), beantwortet Sesam die Frage des SSH-Servers nach dem
+Code (2FA) selbst. Ist der Code falsch, fragt Sesam wie sonst nach.
+
+Verbindungsdateien, die die IT verteilt, können mit `"secretRef": "keeper:<UID>"` auf einen Keeper-Eintrag
+zeigen. Sesam legt dafür beim ersten Verbinden selbst den passenden Zugangsdaten-Eintrag an.
+
+## Ohne Schlüsselbund: verschlüsselte Datei
+
+Unter Linux ohne Secret Service (Server, Raspberry Pi OS Lite, schlanke Fenstermanager) und im portablen Betrieb
+kann Sesam Passwörter und Schlüssel in der Datei `tresor.sesam` im Datenordner ablegen: *Einstellungen ›
+Zugangsdaten › Verschlüsselte Datei verwenden …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
+bei jedem Start fragt. Ohne dieses Passwort sind die Geheimnisse verloren; lege darum zusätzlich eine Sicherung an.
 
 ---
 Quelle: https://sesam-remote.app/anleitung/rdp-gnome.html
@@ -611,8 +645,132 @@ Sesam merkt sich die letzten 25 Texte der Zwischenablage, auch Kopien vom entfer
 - **Dateifenster:** *… › Dem Ordner der Shell folgen* zieht die rechte Seite mit, wenn eine Shell desselben Geräts den Ordner wechselt (wenn die Shell ihn meldet).
 
 ---
+Quelle: https://sesam-remote.app/anleitung/konsole.html
+
+# Konsole und KI-Assistenten
+
+## Aus der Konsole oder einer anderen Software öffnen
+
+Sesam lässt sich mit Parametern starten, zum Beispiel aus einer Dokumentations-, Ticket- oder Inventarsoftware, die für jedes Gerät ein «Remote-Werkzeug» aufruft. Läuft Sesam schon, öffnet sich die Verbindung als neuer Tab im offenen Fenster.
+
+| System | Programm |
+|---|---|
+| Windows | `C:\Program Files\Sesam Remote\sesam-remote.exe` |
+| macOS | `/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote` |
+| Linux (.deb) | `sesam-remote` |
+
+**Kurz: `sesam`.** Unter Windows tippst du im Ausführen-Dialog (Win+R), in cmd oder PowerShell einfach `sesam`, ebenso unter Linux mit dem .deb-Paket. Das richtet die Installation selbst ein; ein Konsolenfenster, das schon vorher offen war, kennt den Befehl erst nach einem Neustart. Auf dem Mac und mit der AppImage richtest du ihn einmal unter *Einstellungen › Über › Befehl «sesam» im Terminal einrichten* ein. Die Konsole bleibt dabei frei: Sesam öffnet sein Fenster und gibt die Eingabe gleich zurück.
+
+```
+sesam
+sesam "Büro-PC"
+sesam --list
+```
+
+**Gespeicherte Verbindung** per Name oder ID:
+
+```
+sesam "Büro-PC"
+sesam "Webserver" --view files
+```
+
+**Schnelle Verbindung** zu einer Adresse, ohne etwas in der Bibliothek zu speichern:
+
+```
+sesam-remote rdp://10.0.0.5 --user "CONTOSO\mike" --fullscreen
+sesam-remote ssh://root@server.example.ch:2222
+sesam-remote 10.0.0.7 --protocol ssh --credential "Admin-Schlüssel"
+```
+
+Sesam kennt `rdp://`, `vnc://`, `ssh://`, `sftp://`, `ftp://` und `ftps://`. Ein Passwort nimmt Sesam nicht als Parameter an, weil andere Programme auf dem Rechner die Befehlszeile mitlesen können. Es fragt danach oder nimmt gespeicherte Zugangsdaten (`--credential` mit dem Namen aus *Einstellungen › Zugangsdaten*).
+
+| Option | Wirkung |
+|---|---|
+| `--view desktop\|shell\|files` | Ansicht, sonst die Standardansicht der Verbindung |
+| `--user NAME`, `--port NUMMER` | Benutzer und Port der schnellen Verbindung |
+| `--protocol rdp\|vnc\|ssh\|sftp\|ftp\|ftps` | Protokoll, wenn die Adresse keins nennt |
+| `--credential NAME` | gespeicherte Zugangsdaten für die schnelle Verbindung |
+| `--fullscreen` | Desktop gleich im Vollbild |
+| `--workspace NAME` | Arbeitsbereich öffnen |
+| `--new`, `--quick` | Fenster «Neue Verbindung» bzw. «Schnelle Verbindung» |
+| `--list`, `--list --json` | gespeicherte Verbindungen auflisten, ohne Zugangsdaten |
+| `--import DATEI` | Verbindungen aus einem Sesam-Export, einer `.rdp`-Datei oder SSH-Konfiguration übernehmen; Sesam zeigt vorher die Auswahl |
+| `--export DATEI [--group NAME]` | Verbindungen ohne Passwörter in eine Datei schreiben, ohne Fenster (z. B. für Intune) |
+| `--help`, `--version` | Hilfe, Version |
+
+Für eine andere Software trägst du das Programm und als Parameter zum Beispiel `rdp://{Adresse} --user {Benutzer}` ein; die Platzhalter heissen dort je nach Software anders. Fehler meldet Sesam in der Konsole und mit dem Exit-Code: 0 in Ordnung, 2 falscher Aufruf, 3 Verbindung, Zugangsdaten oder Arbeitsbereich nicht gefunden.
+
+Ein Link `sesam://connect?proto=rdp&host=…` aus einer Webseite oder Mail fragt vor dem Verbinden nach und nimmt keine gespeicherten Zugangsdaten mit.
+
+## KI-Assistenten (MCP)
+
+Mit `sesam-remote --mcp` ist Sesam ein MCP-Server: Ein KI-Assistent wie Claude kann deine Verbindungen sehen, sie in Sesam öffnen und den Zustand von Servern lesen. Passwörter und Schlüssel gibt Sesam nie heraus; die Anmeldung macht Sesam selbst mit dem Schlüsselbund dieses Geräts.
+
+| Werkzeug | Was es tut |
+|---|---|
+| `list_connections` | Verbindungen mit Name, Gruppe, Adresse und Diensten |
+| `open_connection` | Verbindung sichtbar in Sesam öffnen |
+| `server_status` | Zustand per SSH lesen: Last, Platz, Updates, Neustart nötig, ausgefallene Dienste, Zertifikat |
+| `run_command` | Befehl per SSH ausführen, nur auf Verbindungen mit **KI darf Befehle ausführen** |
+
+Befehle sind ab Werk auf jeder Verbindung gesperrt. Freigeben unter *Bearbeiten › Dienste › KI darf Befehle ausführen*, nur für Server, bei denen du das willst. Dein KI-Programm fragt zusätzlich vor jedem Aufruf nach. Den SSH-Hostschlüssel eines neuen Servers bestätigst du einmal in Sesam selbst, über MCP geht das nicht.
+
+**Claude Desktop:** In *Einstellungen › Entwickler › Konfiguration bearbeiten* (Datei `claude_desktop_config.json`) eintragen, Pfad je nach System wie oben:
+
+```json
+{
+  "mcpServers": {
+    "sesam": {
+      "command": "C:\\Program Files\\Sesam Remote\\sesam-remote.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+**Claude Code:** `claude mcp add sesam -- "/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote" --mcp`
+
+Andere MCP-Programme starten denselben Befehl mit `--mcp` über stdio.
+
+---
 
 # Versionshinweise
+
+## 26.12.2 (2026-12-25)
+
+
+
+### Neu
+
+- **Kurzbefehl «sesam»:** Im Ausführen-Dialog von Windows, in cmd, PowerShell und im Linux-Terminal (.deb) genügt `sesam`, auch mit Parametern wie `sesam "Büro-PC"`. Mac und AppImage: einmal unter Einstellungen › Über einrichten. Die Konsole bleibt frei, während Sesam läuft.
+- **Aufruf über die Konsole:** `sesam-remote "Büro-PC"` öffnet eine gespeicherte Verbindung, `sesam-remote rdp://host --user mike` eine schnelle; dazu `--view`, `--fullscreen`, `--credential`, `--workspace`, `--list`, `--import` und `--export`. So lässt sich Sesam in einer anderen Software als Remote-Werkzeug eintragen. Hilfe › Konsole und KI-Assistenten.
+- **MCP-Schnittstelle:** `sesam-remote --mcp` macht Sesam zum MCP-Server für KI-Assistenten wie Claude: Verbindungen auflisten, in Sesam öffnen, Serverzustand lesen. Befehle nur auf Verbindungen mit dem neuen Schalter «KI darf Befehle ausführen» (ab Werk aus). Zugangsdaten gibt Sesam nie heraus.
+- **Links für schnelle Verbindungen:** `sesam://connect?proto=ssh&host=…`; aus einer Webseite oder Mail fragt Sesam vorher nach.
+- **Zugangsdaten aus Keeper:** Unter *Einstellungen › Zugangsdaten › Keeper* das Gerät mit Keeper Secrets Manager verbinden und Keeper-Einträge als Zugangsdaten übernehmen. Benutzer, Passwort und SSH-Schlüssel bleiben in Keeper; Sesam holt sie bei jedem Verbinden und behält sie nur im Arbeitsspeicher.
+- **Einmalcode aus Keeper:** Hat der Keeper-Eintrag einen Einmalcode, beantwortet Sesam die SSH-Zweifaktor-Abfrage selbst.
+- **Verschlüsselte Datei statt Schlüsselbund:** Unter Linux ohne Secret Service und im portablen Betrieb legt Sesam Passwörter und Schlüssel auf Wunsch in `tresor.sesam`, mit eigenem Passwort verschlüsselt. Im portablen Betrieb reisen die Zugangsdaten so mit.
+- **Keeper-Verweis in Verbindungen:** Das Feld `secretRef` (`keeper:<UID>`) in Verbindungsdateien verknüpft eine Verbindung mit einem Keeper-Eintrag, ohne dass ein Passwort in der Datei steht.
+- **Ohne Passwort anmelden:** Im Kontextmenü einer Verbindung stellt «Ohne Passwort anmelden …» SSH auf einen Schlüssel um, auch bei Windows-SSH-Servern. Sesam trägt den Schlüssel ein, prüft die Anmeldung damit und speichert erst dann. Auf Wunsch sperrt es die Passwort-Anmeldung am Server und nimmt das selbst zurück, wenn danach keine Anmeldung mit Schlüssel gelingt. Für die GNOME-Bildschirmfreigabe setzt es ein zufälliges RDP-Passwort.
+- **Dateien bearbeiten:** «Bearbeiten» (F4) in der Werkzeugleiste öffnet Dateien auf dem Server und auf diesem Gerät im Editor. «Sichern» (⌘S/Strg+S) lädt hoch und lässt den Editor offen, «Änderungen ansehen» zeigt den Unterschied, Suchen mit ⌘F/Strg+F. Unter Einstellungen › Allgemein lässt sich stattdessen das Standardprogramm oder ein eigenes Programm wählen.
+- **Verbindungen exportieren und importieren:** Verbindungen ohne Passwörter als Datei weitergeben, über Ablage, Gruppenmenü oder Befehlspalette.
+- **Verbindungen und Einstellungen von der IT:** Dateien im Verwaltungsordner (oder per Intune, auf iPad und iPhone über die App-Konfiguration) gibt Sesam beim Start als Verbindungen und Einstellungen vor. Vorgegebene Felder sind gesperrt, Benutzername und Zugangsdaten bleiben frei. Anleitung in docs/verteilen.md und docs/einstellungen.md.
+- **Sesam-Verwaltung (freiwillig):** Ein selbst gehosteter Dienst mit Web-Oberfläche verteilt signierte Verbindungen und Einstellungen je Entra-Gruppe und zeigt die Geräte mit ihrem Stand. Anleitung in docs/verwaltung.md.
+
+### Verbessert
+
+- **Linux einfacher installieren:** Die Website lädt jetzt das .deb-Paket. Datei öffnen, «Installieren» wählen, und Sesam steht im Programmstarter, ohne Verschieben, Rechte setzen oder eigene Verknüpfung.
+- **AppImage richtet sich selbst ein:** Beim ersten Start fragt Sesam, ob es sich bei den Programmen einrichten soll. Es zieht dann aus «Downloads» nach `~/Applications`, erscheint im Programmstarter und auf Wunsch auf dem Schreibtisch. Später unter Einstellungen › Über Sesam.
+- **Updates für das .deb-Paket:** Ein neues Update meldet sich im Hauptfenster; «Jetzt neu starten» fragt nach dem Passwort und installiert es.
+- **Bibliothek neu:** Die Liste zeigt je Zeile Zugang, Erreichbarkeit und Knöpfe für Desktop, Shell und Dateien. Ein Feld sucht und verbindet zugleich (`mike@host` öffnet eine schnelle Verbindung), Details erscheinen als Inspektor.
+- **Kacheln:** Shells ohne Bild zeigen die letzten Zeilen der letzten Sitzung.
+- **Dateien ruhiger:** Symbole je Dateityp, Ansicht-Menü, Fortschritt in der Zielzeile.
+- **Natürlicher je System:** Windows nutzt die Systemschrift Segoe UI Variable, Linux die Formen von GNOME.
+
+### Behoben
+
+- **Windows hing beim Öffnen der Einstellungen:** Die Update-Abfrage lief im Hauptfenster; jetzt im Hintergrund und ohne aufblitzendes Konsolenfenster.
+- **Strg+C und Strg+V:** In der Shell unter Windows kopiert Strg+C bei Markierung und Strg+V fügt ein, wie im Windows-Terminal. Unter Linux ging Kopiertes nicht mehr verloren, und RDP stört die Zwischenablage anderer Programme nicht mehr.
+- **Farbschema-Filter:** Alle, Hell und Dunkel wählen wieder nur einen Filter.
 
 ## 26.12.1 (2026-12-11)
 
@@ -780,15 +938,3 @@ Das iPad zeigt seine Versionsnummer wieder richtig an, und der App Store fragt n
 ### Behoben
 
 - **Versionsanzeige auf dem iPad:** Ein Release-Build zeigt unter «Über Sesam» wieder seine Nummer statt der nächsten als «Entwicklungsstand» (26.11.6 aus TestFlight zeigte «26.11.7 Entwicklungsstand»).
-
-## 26.11.6 (2026-11-14)
-
-Die Datenschutzerklärung ist aus der App erreichbar, und auf dem kleineren iPad im Hochformat ist nichts mehr abgeschnitten.
-
-### Neu
-
-- **Datenschutz:** «Über Sesam», das Hilfe-Fenster und die Befehlssuche öffnen die Datenschutzerklärung auf sesam-remote.app.
-
-### Behoben
-
-- **Schmale Fenster auf dem iPad:** Im Hilfe-Fenster brechen die Links unten um, statt in die Themenliste zu ragen; in den Einstellungen steht «Erscheinungsbild» unter der Beschriftung, statt abgeschnitten zu werden (iPad 11" hochkant).

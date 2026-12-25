@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konsole und KI-Assistenten – Anleitung für Sesam Remote</title>
+<meta name="description" content="Sesam lässt sich mit Parametern starten, zum Beispiel aus einer Dokumentations-, Ticket- oder Inventarsoftware, die für jedes Gerät ein «Remote-Werkzeug» …">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/konsole.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="Konsole und KI-Assistenten – Anleitung für Sesam Remote">
+<meta property="og:description" content="Sesam lässt sich mit Parametern starten, zum Beispiel aus einer Dokumentations-, Ticket- oder Inventarsoftware, die für jedes Gerät ein «Remote-Werkzeug» …">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/konsole.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/konsole.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Konsole und KI-Assistenten","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/konsole.html","dateModified":"2026-12-25","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Konsole und KI-Assistenten","item":"https://sesam-remote.app/anleitung/konsole.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/" aria-current="page">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › Konsole und KI-Assistenten</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li><li><a href="/anleitung/konsole.html" aria-current="page">Konsole und KI-Assistenten</a></li></ul></aside><article class="prose"><h1 id="konsole-und-ki-assistenten">Konsole und KI-Assistenten</h1>
+<h2 id="aus-der-konsole-oder-einer-anderen-software-oeffnen">Aus der Konsole oder einer anderen Software öffnen</h2>
+<p>Sesam lässt sich mit Parametern starten, zum Beispiel aus einer Dokumentations-, Ticket- oder Inventarsoftware, die für jedes Gerät ein «Remote-Werkzeug» aufruft. Läuft Sesam schon, öffnet sich die Verbindung als neuer Tab im offenen Fenster.</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Programm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows</td>
+<td><code>C:\Program Files\Sesam Remote\sesam-remote.exe</code></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote</code></td>
+</tr>
+<tr>
+<td>Linux (.deb)</td>
+<td><code>sesam-remote</code></td>
+</tr>
+</tbody></table>
+<p><strong>Kurz: <code>sesam</code>.</strong> Unter Windows tippst du im Ausführen-Dialog (Win+R), in cmd oder PowerShell einfach <code>sesam</code>, ebenso unter Linux mit dem .deb-Paket. Das richtet die Installation selbst ein; ein Konsolenfenster, das schon vorher offen war, kennt den Befehl erst nach einem Neustart. Auf dem Mac und mit der AppImage richtest du ihn einmal unter <em>Einstellungen › Über › Befehl «sesam» im Terminal einrichten</em> ein. Die Konsole bleibt dabei frei: Sesam öffnet sein Fenster und gibt die Eingabe gleich zurück.</p>
+<div class="code"><pre><code>sesam
+sesam &#34;Büro-PC&#34;
+sesam --list</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p><strong>Gespeicherte Verbindung</strong> per Name oder ID:</p>
+<div class="code"><pre><code>sesam &#34;Büro-PC&#34;
+sesam &#34;Webserver&#34; --view files</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p><strong>Schnelle Verbindung</strong> zu einer Adresse, ohne etwas in der Bibliothek zu speichern:</p>
+<div class="code"><pre><code>sesam-remote rdp://10.0.0.5 --user &#34;CONTOSO\mike&#34; --fullscreen
+sesam-remote ssh://root@server.example.ch:2222
+sesam-remote 10.0.0.7 --protocol ssh --credential &#34;Admin-Schlüssel&#34;</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Sesam kennt <code>rdp://</code>, <code>vnc://</code>, <code>ssh://</code>, <code>sftp://</code>, <code>ftp://</code> und <code>ftps://</code>. Ein Passwort nimmt Sesam nicht als Parameter an, weil andere Programme auf dem Rechner die Befehlszeile mitlesen können. Es fragt danach oder nimmt gespeicherte Zugangsdaten (<code>--credential</code> mit dem Namen aus <em>Einstellungen › Zugangsdaten</em>).</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--view desktop|shell|files</code></td>
+<td>Ansicht, sonst die Standardansicht der Verbindung</td>
+</tr>
+<tr>
+<td><code>--user NAME</code>, <code>--port NUMMER</code></td>
+<td>Benutzer und Port der schnellen Verbindung</td>
+</tr>
+<tr>
+<td><code>--protocol rdp|vnc|ssh|sftp|ftp|ftps</code></td>
+<td>Protokoll, wenn die Adresse keins nennt</td>
+</tr>
+<tr>
+<td><code>--credential NAME</code></td>
+<td>gespeicherte Zugangsdaten für die schnelle Verbindung</td>
+</tr>
+<tr>
+<td><code>--fullscreen</code></td>
+<td>Desktop gleich im Vollbild</td>
+</tr>
+<tr>
+<td><code>--workspace NAME</code></td>
+<td>Arbeitsbereich öffnen</td>
+</tr>
+<tr>
+<td><code>--new</code>, <code>--quick</code></td>
+<td>Fenster «Neue Verbindung» bzw. «Schnelle Verbindung»</td>
+</tr>
+<tr>
+<td><code>--list</code>, <code>--list --json</code></td>
+<td>gespeicherte Verbindungen auflisten, ohne Zugangsdaten</td>
+</tr>
+<tr>
+<td><code>--import DATEI</code></td>
+<td>Verbindungen aus einem Sesam-Export, einer <code>.rdp</code>-Datei oder SSH-Konfiguration übernehmen; Sesam zeigt vorher die Auswahl</td>
+</tr>
+<tr>
+<td><code>--export DATEI [--group NAME]</code></td>
+<td>Verbindungen ohne Passwörter in eine Datei schreiben, ohne Fenster (z. B. für Intune)</td>
+</tr>
+<tr>
+<td><code>--help</code>, <code>--version</code></td>
+<td>Hilfe, Version</td>
+</tr>
+</tbody></table>
+<p>Für eine andere Software trägst du das Programm und als Parameter zum Beispiel <code>rdp://{Adresse} --user {Benutzer}</code> ein; die Platzhalter heissen dort je nach Software anders. Fehler meldet Sesam in der Konsole und mit dem Exit-Code: 0 in Ordnung, 2 falscher Aufruf, 3 Verbindung, Zugangsdaten oder Arbeitsbereich nicht gefunden.</p>
+<p>Ein Link <code>sesam://connect?proto=rdp&amp;host=…</code> aus einer Webseite oder Mail fragt vor dem Verbinden nach und nimmt keine gespeicherten Zugangsdaten mit.</p>
+<h2 id="ki-assistenten-mcp">KI-Assistenten (MCP)</h2>
+<p>Mit <code>sesam-remote --mcp</code> ist Sesam ein MCP-Server: Ein KI-Assistent wie Claude kann deine Verbindungen sehen, sie in Sesam öffnen und den Zustand von Servern lesen. Passwörter und Schlüssel gibt Sesam nie heraus; die Anmeldung macht Sesam selbst mit dem Schlüsselbund dieses Geräts.</p>
+<table>
+<thead>
+<tr>
+<th>Werkzeug</th>
+<th>Was es tut</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>list_connections</code></td>
+<td>Verbindungen mit Name, Gruppe, Adresse und Diensten</td>
+</tr>
+<tr>
+<td><code>open_connection</code></td>
+<td>Verbindung sichtbar in Sesam öffnen</td>
+</tr>
+<tr>
+<td><code>server_status</code></td>
+<td>Zustand per SSH lesen: Last, Platz, Updates, Neustart nötig, ausgefallene Dienste, Zertifikat</td>
+</tr>
+<tr>
+<td><code>run_command</code></td>
+<td>Befehl per SSH ausführen, nur auf Verbindungen mit <strong>KI darf Befehle ausführen</strong></td>
+</tr>
+</tbody></table>
+<p>Befehle sind ab Werk auf jeder Verbindung gesperrt. Freigeben unter <em>Bearbeiten › Dienste › KI darf Befehle ausführen</em>, nur für Server, bei denen du das willst. Dein KI-Programm fragt zusätzlich vor jedem Aufruf nach. Den SSH-Hostschlüssel eines neuen Servers bestätigst du einmal in Sesam selbst, über MCP geht das nicht.</p>
+<p><strong>Claude Desktop:</strong> In <em>Einstellungen › Entwickler › Konfiguration bearbeiten</em> (Datei <code>claude_desktop_config.json</code>) eintragen, Pfad je nach System wie oben:</p>
+<div class="code"><pre><code>{
+  &#34;mcpServers&#34;: {
+    &#34;sesam&#34;: {
+      &#34;command&#34;: &#34;C:\\Program Files\\Sesam Remote\\sesam-remote.exe&#34;,
+      &#34;args&#34;: [&#34;--mcp&#34;]
+    }
+  }
+}</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p><strong>Claude Code:</strong> <code>claude mcp add sesam -- &quot;/Applications/Sesam Remote.app/Contents/MacOS/sesam-remote&quot; --mcp</code></p>
+<p>Andere MCP-Programme starten denselben Befehl mit <code>--mcp</code> über stdio.</p>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/konsole.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

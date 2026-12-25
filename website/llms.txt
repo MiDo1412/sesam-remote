@@ -4,7 +4,7 @@
 
 Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote», kurz «Sesam». Kategorie: Dienstprogramme / Remote Desktop.
 
-Aktuelle Version: 26.12.1 vom 2026-12-11.
+Aktuelle Version: 26.12.2 vom 2026-12-25.
 
 ## Bezug
 
