@@ -393,10 +393,12 @@ pub fn command_install() -> Result<String, String> {
     }
     #[cfg(not(target_os = "macos"))]
     {
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
         let dir = target.parent().ok_or("Kein Ordner")?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         std::fs::write(&target, body).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
         let on_path = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d == dir));
         Ok(if on_path {
