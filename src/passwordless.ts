@@ -15,7 +15,7 @@ export function openPasswordless(c: Connection, done: () => void) {
   dlg.innerHTML = `<form class="sheet" method="dialog">
       <h2 id="pwless-title"></h2>
       <p class="note">Sesam erzeugt einen SSH-Schlüssel, trägt ihn mit der bisherigen Anmeldung auf dem Server ein und prüft die Anmeldung nur mit dem Schlüssel. Erst dann stellt Sesam die Verbindung um.</p>
-      <label class="option warn"><span><b>Passwort-Anmeldung am Server sperren</b><small>Danach kommt per SSH niemand mehr mit Passwort auf den Server, auch andere Benutzer nicht. Braucht sudo. Sesam prüft die Einstellung vorher, meldet sich danach neu an und nimmt die Sperre zurück, wenn das nicht klappt.</small></span><input type="checkbox" name="lock" /></label>
+      <label class="option warn"><span><b>Passwort-Anmeldung am Server sperren</b><small>Danach kommt per SSH niemand mehr mit Passwort auf den Server, auch andere Benutzer nicht. Braucht sudo, unter Windows ein Administratorkonto. Sesam prüft die Einstellung vorher, meldet sich danach neu an und nimmt die Sperre zurück, wenn das nicht klappt.</small></span><input type="checkbox" name="lock" /></label>
       <label class="option" data-rdp><span><b>RDP-Freigabe ohne Passwort</b><small></small></span><input type="checkbox" name="rdp" /></label>
       <p class="note pwless-result" role="status" hidden></p>
       <div class="row actions"><span></span><button type="submit">Abbrechen</button><button type="button" class="primary run">Umstellen</button></div>

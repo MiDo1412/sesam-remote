@@ -1994,13 +1994,11 @@
  "«{}» nicht gefunden": "“{}” not found",
  "Ungesicherte Änderungen": "Unsaved changes",
  "Abgebrochen: Der Schlüssel ist eingerichtet, die Passwort-Anmeldung ist nicht gesperrt.": "Cancelled: The key is set up, but password sign-in is not blocked.",
- "Danach kommt per SSH niemand mehr mit Passwort auf den Server, auch andere Benutzer nicht. Braucht sudo. Sesam prüft die Einstellung vorher, meldet sich danach neu an und nimmt die Sperre zurück, wenn das nicht klappt.": "Afterwards nobody can sign in to the server over SSH with a password, other users included. Needs sudo. Sesam checks the setting first, signs in again afterwards and undoes the block if that fails.",
  "Der Schlüssel funktioniert, die Passwort-Anmeldung ist aber nicht gesperrt: {}": "The key works, but password sign-in is not blocked: {}",
  "Der Schlüssel ist eingetragen, aber der Server nimmt ihn nicht an ({}). Meist ist PubkeyAuthentication aus oder ~/.ssh hat zu offene Rechte. Nichts umgestellt.": "The key is installed, but the server does not accept it ({}). Usually PubkeyAuthentication is off or ~/.ssh has too open permissions. Nothing was switched.",
  "Die Bildschirmfreigabe von {} hat jetzt ein zufälliges Passwort, das nur Sesam kennt. «{}» meldet sich per RDP ohne Eingabe an.": "Screen sharing for {} now has a random password that only Sesam knows. “{}” signs in over RDP without typing anything.",
  "Die Zugangsdaten dieser Verbindung liegen in Keeper. Den Schlüssel dort im Eintrag hinterlegen.": "This connection's credentials are in Keeper. Add the key to the record there.",
  "Diese Verbindung hat schon einen Schlüssel mit Passphrase. Sesam ersetzt ihn nicht; den öffentlichen Schlüssel unter Zugangsdaten eintragen.": "This connection already has a key with a passphrase. Sesam does not replace it; install the public key from Credentials.",
- "Dieser Server ist kein Linux, macOS oder Unix (vermutlich Windows). Dort den Schlüssel von Hand eintragen (Einstellungen › Zugangsdaten › Schlüssel kopieren).": "This server is not Linux, macOS or Unix (probably Windows). Install the key there by hand (Settings › Credentials › Copy key).",
  "Erst speichern: Eine schnelle Verbindung kann sich kein Passwort merken.": "Save it first: a quick connection cannot remember a password.",
  "Erst speichern: Eine schnelle Verbindung kann sich keinen Schlüssel merken.": "Save it first: a quick connection cannot remember a key.",
  "Für Linux mit GNOME: Sesam setzt für die Bildschirmfreigabe von {} ein zufälliges Passwort, das nur Sesam kennt. Der Benutzer muss am Rechner angemeldet sein.": "For Linux with GNOME: Sesam sets a random password for the screen sharing of {} that only Sesam knows. The user must be signed in on the computer.",
@@ -2029,5 +2027,10 @@
  "«{}»: Wert {} passt nicht": "“{}”: value {} is not valid",
  "Von der IT vorgegeben": "Set by your IT",
  "Einstellungen der IT: {}": "IT settings: {}",
- "kein gültiges JSON ({})": "not valid JSON ({})"
+ "kein gültiges JSON ({})": "not valid JSON ({})",
+ "Danach kommt per SSH niemand mehr mit Passwort auf den Server, auch andere Benutzer nicht. Braucht sudo, unter Windows ein Administratorkonto. Sesam prüft die Einstellung vorher, meldet sich danach neu an und nimmt die Sperre zurück, wenn das nicht klappt.": "Afterwards nobody can sign in to the server over SSH with a password, other users included. Needs sudo, on Windows an administrator account. Sesam checks the setting first, signs in again afterwards and undoes the block if that fails.",
+ "Gesperrt und geprüft, aber Sesam konnte die Rückfall-Aufgabe nicht löschen: In 3 Minuten nimmt der Server die Sperre selbst zurück.": "Blocked and tested, but Sesam could not delete the fallback task: in 3 minutes the server will undo the block by itself.",
+ "Nach dem Sperren klappte keine neue Anmeldung ({}). Der Server nimmt die Sperre in 3 Minuten selbst zurück (geplante Aufgabe SesamSshRueckfall).": "After blocking, a new sign-in failed ({}). The server will undo the block by itself in 3 minutes (scheduled task SesamSshRueckfall).",
+ "Sesam erkennt das System dieses Servers nicht (weder Unix noch Windows mit PowerShell). Den Schlüssel von Hand eintragen (Einstellungen › Zugangsdaten › Schlüssel kopieren).": "Sesam does not recognise this server's system (neither Unix nor Windows with PowerShell). Install the key by hand (Settings › Credentials › Copy key).",
+ "«{}» meldet sich jetzt mit einem Schlüssel an (geprüft). Der Windows-Server nimmt keine Passwörter mehr an (rückgängig: die Sicherung sshd_config.sesam-vorher zurückkopieren und sshd neu starten).": "“{}” now signs in with a key (tested). The Windows server no longer accepts passwords (to undo: copy back the backup sshd_config.sesam-vorher and restart sshd)."
 }

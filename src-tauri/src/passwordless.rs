@@ -100,15 +100,83 @@ pub async fn run(h: &Handle<Client>, cmd: String, input: &str) -> Result<Output,
     Ok(o)
 }
 
+/// Windows (OpenSSH-Server): Schlüssel eintragen. Administratoren nutzen dort laut Standard-sshd_config
+/// (Match Group administrators) C:\ProgramData\ssh\administrators_authorized_keys, nur für Administratoren und SYSTEM.
+const WIN_INSTALL: &str = r#"$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8
+$k='__KEY__'
+$admin=$null -ne ([Security.Principal.WindowsIdentity]::GetCurrent().Groups | Where-Object { $_.Value -eq 'S-1-5-32-544' })
+$cfg=Join-Path $env:ProgramData 'ssh\sshd_config'
+$match=(Test-Path $cfg) -and (Select-String -Path $cfg -Pattern '^\s*Match\s+Group\s+administrators' -Quiet)
+if ($admin -and $match) { $f=Join-Path $env:ProgramData 'ssh\administrators_authorized_keys' } else { $d=Join-Path $env:USERPROFILE '.ssh'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f=Join-Path $d 'authorized_keys' }
+$raw=if (Test-Path $f) { [IO.File]::ReadAllText($f) } else { '' }
+if (($raw -split "`r?`n") -contains $k) { 'vorhanden' } else {
+  $pre=if ($raw.Length -and -not $raw.EndsWith("`n")) { "`r`n" } else { '' }
+  [IO.File]::AppendAllText($f, "$pre$k`r`n"); 'eingetragen' }
+if ($admin -and $match) { icacls.exe $f /inheritance:r /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null; if ($LASTEXITCODE) { exit 5 } }"#;
+
+/// Windows: Passwort-Anmeldung sperren (Zeile ganz oben in sshd_config, die erste gilt), `sshd -t` vorher.
+/// Weil ein Neustart des Dienstes die offene Verbindung trennen kann, stellt eine geplante Aufgabe als SYSTEM die
+/// alte Datei nach 3 Minuten wieder her, wenn Sesam die Sperre nicht vorher mit einer neuen Anmeldung bestätigt.
+const WIN_LOCK: &str = r#"$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8
+function Fail($m, $c) { [Console]::Error.WriteLine($m); exit $c }
+$p=[Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { Fail 'Zum Sperren braucht es ein Administratorkonto. Nichts geändert.' 3 }
+$cfg=Join-Path $env:ProgramData 'ssh\sshd_config'; $bak="$cfg.sesam-vorher"
+$exe=Join-Path $env:windir 'System32\OpenSSH\sshd.exe'
+if (-not (Test-Path $exe)) { $exe=(Get-Command sshd.exe -ErrorAction SilentlyContinue).Source }
+if (-not $exe) { Fail 'sshd.exe nicht gefunden. Nichts geändert.' 4 }
+$lines=@(Get-Content -Path $cfg)
+if ($lines.Count -lt 2 -or $lines[1] -ne 'PasswordAuthentication no') {
+  Copy-Item -LiteralPath $cfg -Destination $bak -Force
+  [IO.File]::WriteAllLines($cfg, [string[]](@('# Written by Sesam Remote: sign-in with keys only. To undo: restore sshd_config.sesam-vorher and restart sshd.', 'PasswordAuthentication no') + $lines))
+}
+$t=& $exe -t -f $cfg 2>&1
+if ($LASTEXITCODE -ne 0) { if (Test-Path $bak) { Copy-Item -LiteralPath $bak -Destination $cfg -Force }; Fail "sshd lehnt die neue Einstellung ab ($t). Nichts geändert." 4 }
+$r="Copy-Item -LiteralPath '$bak' -Destination '$cfg' -Force; Restart-Service sshd -Force; Unregister-ScheduledTask -TaskName SesamSshRueckfall -Confirm:`$false"
+$enc=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($r))
+Register-ScheduledTask -TaskName SesamSshRueckfall -Force -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -EncodedCommand $enc") -Trigger (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(3)) | Out-Null
+[Console]::Out.WriteLine('gesperrt'); [Console]::Out.Flush()
+Restart-Service sshd -Force"#;
+
+/// Windows: Sperre bestätigen (Rückfall-Aufgabe weg) bzw. sofort zurücknehmen.
+const WIN_CONFIRM: &str = "Unregister-ScheduledTask -TaskName SesamSshRueckfall -Confirm:$false -ErrorAction Stop; 'ok'";
+const WIN_UNLOCK: &str = r#"$ErrorActionPreference='Stop'; $cfg=Join-Path $env:ProgramData 'ssh\sshd_config'
+Copy-Item -LiteralPath "$cfg.sesam-vorher" -Destination $cfg -Force; Unregister-ScheduledTask -TaskName SesamSshRueckfall -Confirm:$false -ErrorAction SilentlyContinue; Restart-Service sshd -Force; 'entsperrt'"#;
+
+/// PowerShell-Aufruf, der unter cmd und PowerShell als Standard-Shell gleich läuft (Skript als UTF-16LE Base64).
+pub fn ps(script: &str) -> String {
+    use base64::Engine;
+    let utf16: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    format!("powershell -NoProfile -NonInteractive -EncodedCommand {}", base64::engine::general_purpose::STANDARD.encode(utf16))
+}
+
+#[derive(PartialEq, Debug)]
+enum Os {
+    Unix,
+    Windows,
+}
+
+/// Unix (uname) oder Windows (PowerShell). Git Bash/MSYS mit uname im PATH zählt als Windows.
+async fn detect(h: &Handle<Client>) -> Result<Os, String> {
+    let o = run(h, "uname -s".into(), "").await?;
+    let u = String::from_utf8_lossy(&o.out).trim().to_uppercase();
+    if o.code == 0 && !["MINGW", "MSYS", "CYGWIN"].iter().any(|p| u.starts_with(p)) {
+        return Ok(Os::Unix);
+    }
+    let w = run(h, ps("'windows'"), "").await?;
+    if w.code == 0 && String::from_utf8_lossy(&w.out).contains("windows") {
+        return Ok(Os::Windows);
+    }
+    Err("Sesam erkennt das System dieses Servers nicht (weder Unix noch Windows mit PowerShell). Den Schlüssel von Hand eintragen (Einstellungen › Zugangsdaten › Schlüssel kopieren).".into())
+}
+
 /// Ablauf «auf Schlüssel umstellen» über `base` (bisherige Anmeldung, ggf. schon mit Schlüssel):
 /// Schlüssel aus `base` nehmen oder neu erzeugen, eintragen, Anmeldung nur mit Schlüssel prüfen, neuen Schlüssel
 /// mit `save` speichern, auf Wunsch sperren und mit frischer Anmeldung beweisen; scheitert sie, über die noch offene
 /// Verbindung zurücknehmen. `name`: Name der Verbindung für die Meldung.
 pub async fn switch(base: &Target, name: &str, comment: &str, lock: bool, sudo: Option<String>, save: impl FnOnce(&str) -> Result<(), String>) -> Result<String, String> {
     let h = ssh::connect(base).await?;
-    if run(&h, "uname -s".into(), "").await?.code != 0 {
-        return Err("Dieser Server ist kein Linux, macOS oder Unix (vermutlich Windows). Dort den Schlüssel von Hand eintragen (Einstellungen › Zugangsdaten › Schlüssel kopieren).".into());
-    }
+    let os = detect(&h).await?;
     let (private, public, new) = match base.key.as_deref() {
         Some(k) => {
             let p = ssh::public_key_of(k).map_err(|_| "Diese Verbindung hat schon einen Schlüssel mit Passphrase. Sesam ersetzt ihn nicht; den öffentlichen Schlüssel unter Zugangsdaten eintragen.".to_string())?;
@@ -119,7 +187,8 @@ pub async fn switch(base: &Target, name: &str, comment: &str, lock: bool, sudo: 
             (k, p, true)
         }
     };
-    let o = run(&h, ssh::install_key_script(&public)?, "").await?;
+    let unix = ssh::install_key_script(&public)?;
+    let o = run(&h, if os == Os::Windows { ps(&WIN_INSTALL.replace("__KEY__", public.trim())) } else { unix }, "").await?;
     if o.code != 0 {
         return Err(format!("Schlüssel nicht eingetragen (Code {}): {}", o.code, String::from_utf8_lossy(&o.err).trim()));
     }
@@ -136,6 +205,9 @@ pub async fn switch(base: &Target, name: &str, comment: &str, lock: bool, sudo: 
     }
     if !lock {
         return Ok(format!("«{name}» meldet sich jetzt mit einem Schlüssel an (geprüft). Das Passwort bleibt gespeichert, z. B. für sudo."));
+    }
+    if os == Os::Windows {
+        return lock_windows(&h, name, key_only).await;
     }
     let root = base.user == "root";
     let pw = sudo.or(base.password.clone()).filter(|_| !root);
@@ -165,6 +237,38 @@ pub async fn switch(base: &Target, name: &str, comment: &str, lock: bool, sudo: 
         });
     }
     Ok(format!("«{name}» meldet sich jetzt mit einem Schlüssel an (geprüft). Der Server nimmt keine Passwörter mehr an (rückgängig: {LOCK_FILE} löschen und sshd neu laden)."))
+}
+
+/// Windows: sperren, mit neuer Anmeldung beweisen und bestätigen; sonst sofort oder nach 3 Minuten zurück.
+async fn lock_windows(h: &Handle<Client>, name: &str, key_only: impl Fn() -> Target) -> Result<String, String> {
+    // Der Neustart des Dienstes kann diese Verbindung beenden: zählt, ob «gesperrt» ankam, nicht der Exit-Code.
+    let o = run(h, ps(WIN_LOCK), "").await.unwrap_or(Output { code: 255, out: Vec::new(), err: Vec::new() });
+    if !String::from_utf8_lossy(&o.out).contains("gesperrt") {
+        let e = String::from_utf8_lossy(&o.err).trim().to_string();
+        return Err(format!("Der Schlüssel funktioniert, die Passwort-Anmeldung ist aber nicht gesperrt: {}", if e.is_empty() { format!("Code {}", o.code) } else { e }));
+    }
+    let mut proof = Err(String::new());
+    for _ in 0..15 {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        proof = ssh::connect(&key_only()).await;
+        if proof.is_ok() {
+            break;
+        }
+    }
+    match proof {
+        Ok(k) => match run(&k, ps(WIN_CONFIRM), "").await {
+            Ok(Output { code: 0, .. }) => Ok(format!("«{name}» meldet sich jetzt mit einem Schlüssel an (geprüft). Der Windows-Server nimmt keine Passwörter mehr an (rückgängig: die Sicherung sshd_config.sesam-vorher zurückkopieren und sshd neu starten).")),
+            _ => Err("Gesperrt und geprüft, aber Sesam konnte die Rückfall-Aufgabe nicht löschen: In 3 Minuten nimmt der Server die Sperre selbst zurück.".into()),
+        },
+        Err(e) => {
+            let back = matches!(run(h, ps(WIN_UNLOCK), "").await, Ok(Output { code: 0, .. }));
+            Err(if back {
+                format!("Nach dem Sperren klappte keine neue Anmeldung ({e}). Sesam hat die Sperre zurückgenommen, Passwörter gehen wieder.")
+            } else {
+                format!("Nach dem Sperren klappte keine neue Anmeldung ({e}). Der Server nimmt die Sperre in 3 Minuten selbst zurück (geplante Aufgabe SesamSshRueckfall).")
+            })
+        }
+    }
 }
 
 /// Ziel ohne Weiterleitungen kopieren (Target ist wegen der Geheimnisse nicht Clone), Sprungserver mit.
@@ -266,5 +370,21 @@ mod tests {
         assert_eq!(o.code, 0, "{}", String::from_utf8_lossy(&o.err));
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         ssh::connect(&pw).await.unwrap();
+    }
+
+    /// PowerShell-Skripte fehlerfrei lesbar (nur wenn pwsh da ist; Windows-Befehle laufen nur auf Windows).
+    #[test]
+    fn windows_skripte_parsen() {
+        for s in [WIN_INSTALL.replace("__KEY__", "ssh-ed25519 AAAA test"), WIN_LOCK.into(), WIN_CONFIRM.into(), WIN_UNLOCK.into()] {
+            assert!(!s.contains('\0'));
+            let check = format!("$e=$null; [void][System.Management.Automation.Language.Parser]::ParseInput([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{}')), [ref]$null, [ref]$e); if ($e) {{ $e; exit 1 }}", ps(&s).rsplit(' ').next().unwrap());
+            match std::process::Command::new("pwsh").args(["-NoProfile", "-Command", &check]).output() {
+                Ok(o) => assert!(o.status.success(), "{}\n{}", String::from_utf8_lossy(&o.stdout), s),
+                Err(_) => return, // kein pwsh: überspringen
+            }
+        }
+        let cmd = ps("'windows ä'");
+        let o = std::process::Command::new("pwsh").args(cmd.split(' ').skip(1)).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "windows ä");
     }
 }
