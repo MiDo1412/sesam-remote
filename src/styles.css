@@ -931,6 +931,24 @@ dialog.preview h2 { margin: 0; text-align: center; overflow: hidden; text-overfl
 .set-ctl.inline { gap: var(--s-2); }
 .set-ctl.inline input { flex: 1; min-width: 0; }
 .set-row > button { flex: none; }
+/* Erscheinungsbild als Vorschaubilder (wie in den Systemeinstellungen): kleines Fenster mit Seitenleiste und Zeilen */
+.appearance-pick { display: flex; gap: var(--s-4); padding: var(--s-1) 0; }
+.appearance-pick label { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.appearance-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.appearance-pick label:has(input:checked) { color: var(--text); font-weight: 600; }
+.ap-shot { position: relative; display: block; width: 84px; height: 56px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); transition: box-shadow var(--dur-s) var(--ease); }
+.appearance-pick label:has(input:checked) .ap-shot { box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.appearance-pick label:has(input:focus-visible) .ap-shot { outline: 2px solid var(--accent); outline-offset: 4px; }
+.ap-shot > span { position: absolute; inset: 0; }
+.ap-light { --ap-bg: #eceef0; --ap-side: #f9fafa; --ap-card: #fff; --ap-line: rgba(0, 0, 0, 0.14); }
+.ap-dark { --ap-bg: #1c1c1e; --ap-side: #2a2a2d; --ap-card: #323236; --ap-line: rgba(255, 255, 255, 0.2); }
+.ap-shot > span { background: var(--ap-bg); }
+.ap-shot i { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; background: var(--ap-side); box-shadow: 1px 0 0 var(--ap-line); }
+.ap-shot i::before { content: ""; position: absolute; left: 6px; right: 6px; top: 9px; height: 4px; border-radius: 2px; background: #157a5a; box-shadow: 0 8px 0 var(--ap-line), 0 15px 0 var(--ap-line); }
+.ap-shot b { position: absolute; left: 31px; right: 7px; top: 9px; height: 38px; border-radius: 4px; background: var(--ap-card); box-shadow: 0 0 0 1px var(--ap-line); }
+.ap-shot b::before { content: ""; position: absolute; left: 6px; top: 7px; width: 28px; height: 4px; border-radius: 2px; background: var(--ap-line); box-shadow: 0 8px 0 var(--ap-line), 0 16px 0 var(--ap-line); }
+.ap-auto .ap-dark { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+@media (prefers-reduced-motion: reduce) { .ap-shot { transition: none; } }
 .set-gallery { padding: var(--s-3) var(--s-4) var(--s-4); }
 .stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-ctl); background: var(--fill); }
 .stepper button.tool { --h-ctl: 26px; min-width: 26px; padding: 0; border-radius: 50%; font-size: 15px; }
@@ -943,6 +961,7 @@ dialog.preview h2 { margin: 0; text-align: center; overflow: hidden; text-overfl
 @container (max-width: 520px) {
   .set-row:has(> .set-ctl:not(.buttons)) { flex-wrap: wrap; padding-block: var(--s-3); }
   .set-row > .set-ctl:not(.buttons) { width: 100%; }
+  .appearance-row { flex-wrap: wrap; padding-block: var(--s-3); }
 }
 .settings-pane.about { align-items: stretch; }
 .about-head { display: grid; justify-items: center; gap: var(--s-1); margin: var(--s-3) 0 var(--s-3); text-align: center; }
@@ -970,8 +989,13 @@ dialog.preview h2 { margin: 0; text-align: center; overflow: hidden; text-overfl
 .cred-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .profile-row .cmd { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .profile-row > div:nth-child(2) { flex: 1; min-width: 0; }
-.profile-design { flex-shrink: 0; }
-.profile-design .menu-button { min-width: 220px; }
+.profile-design { flex-shrink: 0; height: auto; padding: 0; border-radius: 8px; background: none; }
+.profile-design:hover:not(:disabled) { background: none; }
+.profile-design .scheme-shot { width: 150px; padding: 5px 8px 4px; border-radius: 8px; font-size: 8px; line-height: 1.45; pointer-events: none; transition: box-shadow var(--dur-s) var(--ease); }
+.profile-design:hover .scheme-shot { box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.25), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.profile-design[aria-expanded=true] .scheme-shot { box-shadow: 0 0 0 2px var(--accent); }
+.profile-pick { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); box-shadow: inset 0 1px 0 var(--line); background: var(--bg); }
+.profile-pick > .segmented { justify-self: start; grid-auto-columns: auto; }
 /* Eigenes Einstellungsfenster (macOS): randlos, Navigation auf dem Fenstermaterial */
 /* Eigenes Fenster: nur die Einstellungen, nichts aus der Bibliothek darunter (auch keine geschlossenen Blätter). */
 body.settings-window > :not(#settings, script) { display: none !important; }

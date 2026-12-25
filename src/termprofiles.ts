@@ -1,7 +1,8 @@
 /** Einstellungen › Terminal: Standardprofil wählen, eigene Profile anlegen/ändern/löschen. */
 import { allProfiles, customProfiles, defaultProfileId, profileThemeChoice, saveCustomProfiles, setDefaultProfile, setProfileTheme, systemTheme, themeChoices, type TermProfile } from "./terminal";
-import { TERM_THEMES } from "./termthemes";
-import { enhanceSelect } from "./menu";
+import { termSettings } from "./termthemes";
+import { schemeGallery, schemePreview, schemes } from "./schemegallery";
+import { tr } from "./i18n";
 import { ask } from "./ui";
 import { ICON } from "./icons";
 
@@ -19,25 +20,32 @@ export async function renderProfiles() {
       radio.onchange = () => setDefaultProfile(p.id);
       const text = document.createElement("div");
       text.append(
-        Object.assign(document.createElement("div"), { className: "cert-host", textContent: p.name + (p.custom ? "" : " (erkannt)") }),
+        Object.assign(document.createElement("div"), { className: "cert-host", textContent: p.name }),
         Object.assign(document.createElement("div"), { className: "cmd", textContent: [p.command, ...p.args].join(" ") }),
       );
-      // Design je Profil: Systemvorbild (z. B. PowerShell blau), wie SSH (Einstellungen › Shell) oder ein bestimmtes.
-      const design = document.createElement("select");
-      design.setAttribute("aria-label", `Design für ${p.name}`);
-      design.append(
-        new Option(`Systemvorbild (${TERM_THEMES[systemTheme(p)]?.label ?? "Standard"})`, ""),
-        new Option("Wie unter «Shell» eingestellt", "global"),
-        ...Object.entries(TERM_THEMES).map(([v, t]) => new Option(t.label, v)),
-      );
-      design.value = profileThemeChoice(p);
-      design.onchange = () => setProfileTheme(p.id, design.value);
-      const designWrap = document.createElement("div");
+      // Design je Profil: echte Vorschau; Klick klappt darunter die Wahl auf (Systemvorbild, wie «Shell» oder ein eigenes aus der Galerie).
+      const choice = profileThemeChoice(p);
+      const designWrap = document.createElement("button");
+      designWrap.type = "button";
       designWrap.className = "profile-design";
-      designWrap.onclick = (e) => e.preventDefault(); // Klick im Label wählt sonst das Standardprofil
-      designWrap.append(design);
+      designWrap.setAttribute("aria-expanded", "false");
+      designWrap.title = "Design ändern";
+      const showDesign = (c: string) => {
+        const id = c === "" ? systemTheme(p) : c === "global" ? termSettings().theme : c;
+        designWrap.setAttribute("aria-label", `Design für ${p.name}: ${tr(schemes().find(([k]) => k === id)?.[1] ?? id)}`);
+        designWrap.replaceChildren(schemePreview(id)[0]);
+      };
+      showDesign(choice);
+      designWrap.onclick = (e) => {
+        e.preventDefault(); // Klick im Label wählt sonst das Standardprofil
+        const open = row.nextElementSibling?.classList.contains("profile-pick");
+        box.querySelectorAll(".profile-pick").forEach((x) => x.remove());
+        box.querySelectorAll(".profile-design").forEach((x) => x.setAttribute("aria-expanded", "false"));
+        if (open) return;
+        designWrap.setAttribute("aria-expanded", "true");
+        row.after(designPicker(p, profileThemeChoice(p), showDesign));
+      };
       row.append(radio, text, designWrap);
-      enhanceSelect(design);
       if (p.custom) {
         const edit = Object.assign(document.createElement("button"), { type: "button", className: "tool", innerHTML: ICON.rename, title: "Bearbeiten" });
         edit.setAttribute("aria-label", `«${p.name}» bearbeiten`);
@@ -58,6 +66,30 @@ export async function renderProfiles() {
       return row;
     }),
   );
+}
+
+/** Aufgeklappte Design-Wahl unter einem Profil: Vorbild des Systems, wie unter «Shell» oder eines aus der Galerie. */
+function designPicker(p: TermProfile, choice: string, changed: (v: string) => void) {
+  const panel = document.createElement("div");
+  panel.className = "profile-pick";
+  const seg = document.createElement("div");
+  seg.className = "segmented";
+  seg.setAttribute("role", "radiogroup");
+  seg.setAttribute("aria-label", `Design für ${p.name}`);
+  const sys = tr(schemes().find(([k]) => k === systemTheme(p))?.[1] ?? "Standard");
+  const pick = (v: string) => (setProfileTheme(p.id, v), changed(v));
+  const gallery = schemeGallery(choice && choice !== "global" ? choice : "", (id) => pick(id));
+  for (const [v, l] of [["", "Vorbild des Systems"], ["global", "Wie bei «Shell»"], ["own", "Eigenes"]] as const) {
+    const lab = document.createElement("label");
+    const r = Object.assign(document.createElement("input"), { type: "radio", name: `pdesign-${p.id}`, value: v, checked: v === "own" ? !!choice && choice !== "global" : v === choice });
+    r.onchange = () => ((gallery.hidden = v !== "own"), v !== "own" && pick(v));
+    lab.append(r, l);
+    if (!v) lab.title = sys;
+    seg.append(lab);
+  }
+  gallery.hidden = !choice || choice === "global";
+  panel.append(seg, gallery);
+  return panel;
 }
 
 /** Dialog für ein eigenes Profil. Umgebungsvariablen als Zeilen NAME=Wert. */

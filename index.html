@@ -405,11 +405,11 @@
           <h2>Allgemein</h2>
           <p class="note it-note" id="settings-policy" hidden></p>
           <div class="set-group">
-            <div class="set-row"><span class="set-label">Erscheinungsbild</span>
-              <div class="set-ctl segmented" role="radiogroup" aria-label="Erscheinungsbild">
-                <label><input type="radio" name="appearance" value="auto" />Automatisch</label>
-                <label><input type="radio" name="appearance" value="light" />Hell</label>
-                <label><input type="radio" name="appearance" value="dark" />Dunkel</label>
+            <div class="set-row appearance-row"><span class="set-label">Erscheinungsbild</span>
+              <div class="appearance-pick" role="radiogroup" aria-label="Erscheinungsbild">
+                <label class="ap-auto"><input type="radio" name="appearance" value="auto" /><span class="ap-shot" aria-hidden="true"><span class="ap-light"><i></i><b></b></span><span class="ap-dark"><i></i><b></b></span></span>Automatisch</label>
+                <label><input type="radio" name="appearance" value="light" /><span class="ap-shot" aria-hidden="true"><span class="ap-light"><i></i><b></b></span></span>Hell</label>
+                <label><input type="radio" name="appearance" value="dark" /><span class="ap-shot" aria-hidden="true"><span class="ap-dark"><i></i><b></b></span></span>Dunkel</label>
               </div>
             </div>
             <label class="set-row"><span class="set-label">Sprache</span><span class="set-ctl"><select id="settings-lang" translate="no" aria-label="Sprache"><option value="auto">Automatisch · Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></span></label>

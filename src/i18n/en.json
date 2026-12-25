@@ -2110,5 +2110,10 @@
  "«{}» löschen": "Delete “{}”",
  "Ändern …": "Change …",
  "Übernehmen …": "Add …",
- "⌘Tab, ⌘Leertaste, ⌃Pfeiltasten und ⌘⇧3/4/5; ⌘ kommt drüben als Windows-Taste an. ⌘Q, ⌘H und ⌘W bleiben beim Mac. Braucht einmal die Freigabe unter Datenschutz & Sicherheit.": "⌘Tab, ⌘Space, ⌃arrow keys and ⌘⇧3/4/5; ⌘ arrives as the Windows key. ⌘Q, ⌘H and ⌘W stay with the Mac. Needs a one-time approval under Privacy & Security."
+ "⌘Tab, ⌘Leertaste, ⌃Pfeiltasten und ⌘⇧3/4/5; ⌘ kommt drüben als Windows-Taste an. ⌘Q, ⌘H und ⌘W bleiben beim Mac. Braucht einmal die Freigabe unter Datenschutz & Sicherheit.": "⌘Tab, ⌘Space, ⌃arrow keys and ⌘⇧3/4/5; ⌘ arrives as the Windows key. ⌘Q, ⌘H and ⌘W stay with the Mac. Needs a one-time approval under Privacy & Security.",
+ "Der Editor in Sesam ist für Text- und Konfigurationsdateien bis 5 MB gedacht. Grössere Dateien mit einem eigenen Editor öffnen (Einstellungen › Allgemein › Bearbeiten mit).": "The Sesam editor is meant for text and configuration files up to 5 MB. Open larger files with another editor (Settings › General › Edit with).",
+ "Design für {}: {}": "Theme for {}: {}",
+ "Design ändern": "Change theme",
+ "Vorbild des Systems": "System default",
+ "Wie bei «Shell»": "Same as “Shell”"
 }

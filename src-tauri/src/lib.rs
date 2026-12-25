@@ -104,7 +104,9 @@ fn cli_startup() -> Option<i32> {
     let lib = || cli::library_file().map(|f| cli::Lib::load(&f)).unwrap_or_default();
     let out = |code: i32, text: &str| {
         cli::attach_console();
-        if code == 0 { print!("{text}") } else { eprintln!("sesam-remote: {text}") }
+        // Schreibfehler still verwerfen (geschlossene Pipe, z. B. PowerShell wartet nicht auf die Fenster-App): kein Absturz
+        use std::io::Write;
+        let _ = if code == 0 { std::io::stdout().write_all(text.as_bytes()) } else { writeln!(std::io::stderr(), "sesam-remote: {text}") };
         Some(code)
     };
     match cli::parse(&args, &lib()) {
