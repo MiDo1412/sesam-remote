@@ -24,7 +24,7 @@ const MANAGER = [...settingsUi.matchAll(/\{ key: "([\w.]+)"(.*)$/gm)].map(([, ke
 const DOC = [...doc.matchAll(/^\| `([\w.]+)` \|/gm)].map((m) => m[1]);
 
 /** Gespeichert, aber keine Einstellung (Fenstergrösse, Verlauf, Favoriten, Merker der Richtlinie selbst). */
-const UI_STATE = new Set(["sesam.tabs", "sesam.splitRatio", "sesam.settingsSize", "sesam.quick", "sesam.places", "sesam.peek.", "sesam.multiCommand", "sesam.library", "sesam.launcher.later", "sesam.health", "sesam.pulseAt", "sesam.taskRuns",  "sesam.files.local", "sesam.favorites", "sesam.policyDefaults", "sesam.policyReloaded"]);
+const UI_STATE = new Set(["sesam.tabs", "sesam.splitRatio", "sesam.settingsSize", "sesam.quick", "sesam.places", "sesam.peek.", "sesam.multiCommand", "sesam.library", "sesam.launcher.later", "sesam.health", "sesam.pulseAt", "sesam.kube", "sesam.taskRuns",  "sesam.files.local", "sesam.favorites", "sesam.policyDefaults", "sesam.policyReloaded"]);
 /** Selbst erstellte Designs der Person; die IT gibt eigene über `terminal.themes` dazu. */
 const PERSONAL = new Set(["sesam.customThemes"]);
 

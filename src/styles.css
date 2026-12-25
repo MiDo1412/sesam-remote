@@ -1328,3 +1328,14 @@ dialog.player .player-sheet { width: min(1100px, calc(100vw - 48px)); display: g
 .assist-icon { display: flex; color: var(--accent); }
 .assist-form textarea { flex: 1; min-width: 0; min-height: var(--h-ctl); resize: none; line-height: 1.4; padding: 5px 10px; }
 .assist-ctx { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 12px; }
+
+/* Kubernetes, Ports */
+.kube-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.kube-bar > :is(select, .menu-button) { flex: 0 1 200px; width: auto; min-width: 140px; }
+.kube-bar input[type=search] { flex: 1 1 140px; min-width: 120px; width: auto; }
+.kube-list { max-height: 52vh; overflow: auto; }
+.kube-row .cert-host::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: var(--ok); }
+.kube-row.wait .cert-host::before { background: var(--busy); }
+.kube-row.bad .cert-host::before { background: var(--danger); }
+.kube-row small { display: block; }
+.ports-found { max-height: 40vh; overflow: auto; }

@@ -127,6 +127,7 @@ const CONTROLS: Record<string, string> = {
   "features.ports": "[data-feature=ports]",
   "features.assistant": "[data-feature=assistant]",
   "assistant.read": "", // Häkchen je Verbindung im Assistenten (assistant.ts)
+  "features.kubernetes": "[data-feature=kubernetes]",
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

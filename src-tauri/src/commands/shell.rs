@@ -418,3 +418,33 @@ pub(crate) fn rec_dir(path: State<LibraryPath>) -> Result<String, String> {
     std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     Ok(d.to_string_lossy().into_owned())
 }
+
+/// Kubernetes über die offene Shell (`sid`) oder mit dem kubectl dieses Computers (`sid` leer).
+macro_rules! kube_via {
+    ($shells:expr, $sid:expr, |$via:ident| $body:expr) => {{
+        if $sid.is_empty() {
+            let $via = kube::Via::Local;
+            $body
+        } else {
+            let h = $shells.0.lock().await.get(&$sid).ok_or("Shell geschlossen")?.handle();
+            let $via = kube::Via::Ssh(&h);
+            $body
+        }
+    }};
+}
+
+#[tauri::command]
+pub(crate) async fn kube_open(shells: State<'_, ssh::Shells>, sid: String, context: String) -> Result<kube::Cluster, String> {
+    kube_via!(shells, sid, |via| kube::open(&via, &context).await)
+}
+
+#[tauri::command]
+pub(crate) async fn kube_list(shells: State<'_, ssh::Shells>, sid: String, tool: usize, context: String, ns: String, kind: String) -> Result<Vec<kube::Item>, String> {
+    kube_via!(shells, sid, |via| kube::list(&via, tool, &context, &ns, &kind).await)
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn kube_act(shells: State<'_, ssh::Shells>, sid: String, tool: usize, context: String, ns: String, kind: String, name: String, action: String, replicas: u32) -> Result<String, String> {
+    kube_via!(shells, sid, |via| kube::act(&via, tool, &context, &ns, &kind, &name, &action, replicas).await)
+}

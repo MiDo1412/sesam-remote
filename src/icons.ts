@@ -5,6 +5,7 @@
 import fAdd from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
 import fPlugConnected from "@fluentui/svg-icons/icons/plug_connected_20_regular.svg?raw";
 import fSparkle from "@fluentui/svg-icons/icons/sparkle_20_regular.svg?raw";
+import fCubeMultiple from "@fluentui/svg-icons/icons/cube_multiple_20_regular.svg?raw";
 import fOptions from "@fluentui/svg-icons/icons/options_20_regular.svg?raw";
 import fCalendarClock from "@fluentui/svg-icons/icons/calendar_clock_20_regular.svg?raw";
 import fPlay from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
@@ -156,6 +157,7 @@ export const ICON = {
   sliders: fl(fOptions),
   schedule: fl(fCalendarClock),
   play: fl(fPlay),
+  kube: fl(fCubeMultiple),
   assistant: fl(fSparkle),
   tunnel: fl(fPlugConnected),
   lock: fl(fLockClosed),
@@ -193,6 +195,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   archive: "doc.zipper", extract: "arrow.up.bin", cut: "scissors", paste: "doc.on.clipboard", duplicate: "plus.square.on.square",
   moveTo: "arrowshape.turn.up.right", findText: "doc.text.magnifyingglass", symlink: "link.badge.plus", archiveView: "shippingbox",
   assistant: "sparkles",
+  kube: "square.stack.3d.up",
   tunnel: "point.3.connected.trianglepath.dotted",
 };
 

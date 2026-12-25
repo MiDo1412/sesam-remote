@@ -76,6 +76,14 @@ Der Knopf **Assistent** in der Shell (Strg+Umschalt+J) nimmt entgegen, was gesch
 
 Läuft auf dem Server Docker oder Podman, listet der Knopf **Container** in der Shell alle Container, laufende zuerst. Pro Container: **Shell im Container** (neuer Tab mit bash, sonst sh), **Protokoll verfolgen**, **Neu starten**, **Stoppen** bzw. **Starten**. Ist der Benutzer nicht in der Gruppe `docker`, nimmt Sesam `sudo`, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.
 
+## Kubernetes
+
+Der Knopf **Kubernetes** in der Shell zeigt Pods, Anwendungen (Deployments, StatefulSets, DaemonSets) und Dienste, Probleme zuoberst. Sesam nimmt das `kubectl` auf dem Server, auch von k3s und microk8s, im lokalen Terminal das dieses Computers. Es gelten die Rechte deiner kubeconfig; Sesam installiert nichts.
+
+- **Shell im Pod**, **Protokoll verfolgen** und **Beschreiben** öffnen einen neuen Tab.
+- **Port öffnen …** startet `kubectl port-forward` in einem neuen Tab und holt den Port über SSH hierher. Strg+C im Tab beendet ihn.
+- **Neu starten**, **Skalieren …** und **Pod löschen …** fragen vorher.
+
 ## Server-Puls
 
 Einstellungen › Funktionen › **Zustand der Server prüfen**: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate

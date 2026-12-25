@@ -34,6 +34,8 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Desktop freischalten | ✓ | ✓ | ✓ | ✓ |
 | Türöffner, Ports und Tunnel (Dienste über SSH) | ✓ | ✓ | ✓ | ✓ |
 | Assistent in der Shell (eigener Schlüssel oder lokales Modell) | ✓ | ✓ | ✓ | ✓ |
+| Kubernetes über den Server | ✓ | ✓ | ✓ | ✓ |
+| Kubernetes mit dem kubectl dieses Geräts | ✓ | ✓ | ✓ | – |
 | Server-Puls, geplante Aufgaben (solange Sesam offen ist) | ✓ | ✓ | ✓ | ✓ |
 | Rechtsklick kopiert die Markierung (Einstellungen › Shell, aus) | ✓ | ✓ | ✓ | ✓ mit Maus/Trackpad |
 | Beim Verbinden ausführen (Befehle nach dem Anmelden) | ✓ | ✓ | ✓ | ✓ |

@@ -1,5 +1,6 @@
 import { createAssistant } from "./assistant";
 import { features } from "./features";
+import { openKube } from "./kube";
 import { activeForwards, openForward, openPorts } from "./ports";
 import { dropFiles } from "./dropfiles";
 import { locale } from "./i18n";
@@ -338,6 +339,11 @@ export function shellTab(ctx: TabCtx): TabHandle {
   };
   const contBtn: HTMLButtonElement = toolButton(ICON.container, "Container", () => void containers(), { secondary: true, shortcut: "Docker, Podman" });
 
+  const kubeBtn = toolButton(ICON.kube, "Kubernetes", () => {
+    if (!local && !sid) return void tell("Nicht verbunden", "Die Liste kommt vom Server; bitte zuerst verbinden.");
+    void openKube(local ? "" : sid!, c, (command) => ctx.openTab("shell", true, { command }), (t) => (status.textContent = t));
+  }, { secondary: true });
+
   // ---------- Werkzeugleiste ----------
   const copy = () => {
     const sel = term.getSelection();
@@ -503,6 +509,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     bellBtn,
     ...(assistant ? [toolButton(ICON.assistant, "Assistent", () => assistant.toggle(), { secondary: true, shortcut: "Strg+Umschalt+J" })] : []),
     ...(local ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
+    ...(features().kubernetes ? [kubeBtn] : []),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
       status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";

@@ -391,6 +391,7 @@ const SETTINGS = [
     { key: "features.containers", label: "Container (Docker, Podman) in der Shell", type: "bool" },
     { key: "features.assistant", label: "Assistent (KI) in der Shell", type: "bool", hint: "Modell und Adresse wie bei «Fehler erklären»" },
     { key: "assistant.read", label: "Assistent darf mitlesen bei", type: "json", shape: "ids", hint: "IDs der Verbindungen, deren letzte Zeilen er bekommt; leere Liste [] = bei keiner", example: '["web01"]' },
+    { key: "features.kubernetes", label: "Kubernetes in der Shell", type: "bool", hint: "Rechte kommen aus der kubeconfig" },
     { key: "features.ports", label: "Ports und Tunnel in der Shell", type: "bool", hint: "Aus: Weiterleitungen der Verbindung laufen trotzdem" },
   ] },
   { group: "Updates", items: [

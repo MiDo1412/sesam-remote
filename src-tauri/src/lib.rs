@@ -35,6 +35,7 @@ mod passwordless;
 mod perms;
 mod policy;
 mod ports;
+mod kube;
 mod record;
 #[cfg(target_os = "linux")]
 mod launcher;
@@ -419,6 +420,9 @@ pub fn run() {
             ai_key,
             ai_explain,
             ai_chat,
+            kube_open,
+            kube_list,
+            kube_act,
             workspaces_save,
             group_rename,
             group_delete,

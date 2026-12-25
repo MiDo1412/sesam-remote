@@ -45,6 +45,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
 - **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
 - **Assistent in der Shell:** In Worten sagen, was geschehen soll, und einen Befehl zur Prüfung bekommen, mit eigenem API-Schlüssel oder lokalem Modell. Nichts läuft ohne deinen Klick; mitlesen darf er nur, wo du es erlaubst.
+- **Kubernetes:** Pods, Anwendungen und Dienste eines Clusters aus der Shell, über kubectl, k3s oder microk8s auf dem Server oder diesem Computer. Shell im Pod, Protokoll, neu starten, skalieren, Port hier öffnen.
 - **Ports und Tunnel:** Die Shell findet die Dienste, die auf dem Server lauschen, und öffnet sie per Schalter hier, auf Wunsch bei jedem Verbinden. Dazu eigene Tunnel in beide Richtungen und SOCKS5.
 - **Einstellungen › Funktionen:** Zusätze einzeln ein- und ausschalten, auch per Konfigurationsdatei und Verwaltung.
 
