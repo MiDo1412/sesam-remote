@@ -18,6 +18,8 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ## In Arbeit
 
+## 26.12.2 — 2026-12-25
+
 ### Neu
 
 - **Kurzbefehl «sesam»:** Im Ausführen-Dialog von Windows, in cmd, PowerShell und im Linux-Terminal (.deb) genügt `sesam`, auch mit Parametern wie `sesam "Büro-PC"`. Mac und AppImage: einmal unter Einstellungen › Über einrichten. Die Konsole bleibt frei, während Sesam läuft.
@@ -28,12 +30,27 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Einmalcode aus Keeper:** Hat der Keeper-Eintrag einen Einmalcode, beantwortet Sesam die SSH-Zweifaktor-Abfrage selbst.
 - **Verschlüsselte Datei statt Schlüsselbund:** Unter Linux ohne Secret Service und im portablen Betrieb legt Sesam Passwörter und Schlüssel auf Wunsch in `tresor.sesam`, mit eigenem Passwort verschlüsselt. Im portablen Betrieb reisen die Zugangsdaten so mit.
 - **Keeper-Verweis in Verbindungen:** Das Feld `secretRef` (`keeper:<UID>`) in Verbindungsdateien verknüpft eine Verbindung mit einem Keeper-Eintrag, ohne dass ein Passwort in der Datei steht.
+- **Ohne Passwort anmelden:** Im Kontextmenü einer Verbindung stellt «Ohne Passwort anmelden …» SSH auf einen Schlüssel um, auch bei Windows-SSH-Servern. Sesam trägt den Schlüssel ein, prüft die Anmeldung damit und speichert erst dann. Auf Wunsch sperrt es die Passwort-Anmeldung am Server und nimmt das selbst zurück, wenn danach keine Anmeldung mit Schlüssel gelingt. Für die GNOME-Bildschirmfreigabe setzt es ein zufälliges RDP-Passwort.
+- **Dateien bearbeiten:** «Bearbeiten» (F4) in der Werkzeugleiste öffnet Dateien auf dem Server und auf diesem Gerät im Editor. «Sichern» (⌘S/Strg+S) lädt hoch und lässt den Editor offen, «Änderungen ansehen» zeigt den Unterschied, Suchen mit ⌘F/Strg+F. Unter Einstellungen › Allgemein lässt sich stattdessen das Standardprogramm oder ein eigenes Programm wählen.
+- **Verbindungen exportieren und importieren:** Verbindungen ohne Passwörter als Datei weitergeben, über Ablage, Gruppenmenü oder Befehlspalette.
+- **Verbindungen und Einstellungen von der IT:** Dateien im Verwaltungsordner (oder per Intune, auf iPad und iPhone über die App-Konfiguration) gibt Sesam beim Start als Verbindungen und Einstellungen vor. Vorgegebene Felder sind gesperrt, Benutzername und Zugangsdaten bleiben frei. Anleitung in docs/verteilen.md und docs/einstellungen.md.
+- **Sesam-Verwaltung (freiwillig):** Ein selbst gehosteter Dienst mit Web-Oberfläche verteilt signierte Verbindungen und Einstellungen je Entra-Gruppe und zeigt die Geräte mit ihrem Stand. Anleitung in docs/verwaltung.md.
 
 ### Verbessert
 
 - **Linux einfacher installieren:** Die Website lädt jetzt das .deb-Paket. Datei öffnen, «Installieren» wählen, und Sesam steht im Programmstarter, ohne Verschieben, Rechte setzen oder eigene Verknüpfung.
 - **AppImage richtet sich selbst ein:** Beim ersten Start fragt Sesam, ob es sich bei den Programmen einrichten soll. Es zieht dann aus «Downloads» nach `~/Applications`, erscheint im Programmstarter und auf Wunsch auf dem Schreibtisch. Später unter Einstellungen › Über Sesam.
 - **Updates für das .deb-Paket:** Ein neues Update meldet sich im Hauptfenster; «Jetzt neu starten» fragt nach dem Passwort und installiert es.
+- **Bibliothek neu:** Die Liste zeigt je Zeile Zugang, Erreichbarkeit und Knöpfe für Desktop, Shell und Dateien. Ein Feld sucht und verbindet zugleich (`mike@host` öffnet eine schnelle Verbindung), Details erscheinen als Inspektor.
+- **Kacheln:** Shells ohne Bild zeigen die letzten Zeilen der letzten Sitzung.
+- **Dateien ruhiger:** Symbole je Dateityp, Ansicht-Menü, Fortschritt in der Zielzeile.
+- **Natürlicher je System:** Windows nutzt die Systemschrift Segoe UI Variable, Linux die Formen von GNOME.
+
+### Behoben
+
+- **Windows hing beim Öffnen der Einstellungen:** Die Update-Abfrage lief im Hauptfenster; jetzt im Hintergrund und ohne aufblitzendes Konsolenfenster.
+- **Strg+C und Strg+V:** In der Shell unter Windows kopiert Strg+C bei Markierung und Strg+V fügt ein, wie im Windows-Terminal. Unter Linux ging Kopiertes nicht mehr verloren, und RDP stört die Zwischenablage anderer Programme nicht mehr.
+- **Farbschema-Filter:** Alle, Hell und Dunkel wählen wieder nur einen Filter.
 
 ### Betrieb
 
