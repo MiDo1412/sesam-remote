@@ -51,11 +51,11 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `appearance` | `auto`, `light`, `dark` | Allgemein › Erscheinungsbild |
 | `language` | `auto`, `de`, `en` | Allgemein › Sprache |
 | `systemKeys` | `remote`, `fullscreen`, `local` | Allgemein › Windows- bzw. Mac-Tastenkombinationen |
-| `onlineProbe` | `true`, `false` | Allgemein › Erreichbarkeit im Hintergrund prüfen |
-| `editor` | `sesam`, `system`, `custom` | Allgemein › Dateien bearbeiten mit |
-| `editorPath` | Pfad zum Programm (bei `custom`) | Allgemein › Dateien bearbeiten mit |
+| `onlineProbe` | `true`, `false` | Allgemein › Erreichbarkeit anzeigen |
+| `editor` | `sesam`, `system`, `custom` | Allgemein › Bearbeiten mit |
+| `editorPath` | Pfad zum Programm (bei `custom`) | Allgemein › Bearbeiten mit |
 | `trashDays` | `1`, `3`, `7`, `14`, `30` | Allgemein › Papierkorb auf dem Server |
-| `trashMaxMb` | `100`, `500`, `2000`, `10000` | Allgemein › Papierkorb nur bis |
+| `trashMaxMb` | `100`, `500`, `2000`, `10000` | Allgemein › Papierkorb höchstens |
 | `terminal.theme` | ID des Farbschemas, z. B. `auto`, `sesam-dark`, `powershell` | Shell › Farbschema |
 | `terminal.fontSize` | 8 bis 32 | Shell › Schriftgrösse |
 | `terminal.fontFamily` | Name der Schrift, leer = passend zum Design | Shell › Schriftart |
@@ -65,7 +65,7 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `terminal.profiles` | Liste von Profilen wie in Sesam | Terminal |
 | `terminal.defaultProfile` | ID eines Profils | Terminal |
 | `ai.model` | Modellname, leer = Standard | Shell › Fehler erklären |
-| `ai.url` | leer oder `http(s)://…` | Shell › Lokales Modell |
+| `ai.url` | leer oder `http(s)://…` | Shell › Fehler erklären › Eigenes |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
 
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei

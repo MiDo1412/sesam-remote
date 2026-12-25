@@ -395,128 +395,136 @@
         <nav class="settings-nav" role="tablist" aria-label="Bereiche">
           <button type="button" role="tab" data-pane="general">Allgemein</button>
           <button type="button" role="tab" data-pane="shell">Shell</button>
-          <button type="button" role="tab" data-pane="security">Sicherheit</button>
-          <button type="button" role="tab" data-pane="creds">Zugangsdaten</button>
           <button type="button" role="tab" data-pane="terminal">Terminal</button>
+          <button type="button" role="tab" data-pane="creds">Zugangsdaten</button>
+          <button type="button" role="tab" data-pane="security">Sicherheit</button>
           <button type="button" role="tab" data-pane="groups">Gruppen</button>
           <button type="button" role="tab" data-pane="about">Über Sesam</button>
         </nav>
         <section class="settings-pane" id="settings-general">
           <h2>Allgemein</h2>
           <p class="note it-note" id="settings-policy" hidden></p>
-          <div class="row"><span>Erscheinungsbild</span>
-            <div class="segmented" role="radiogroup" aria-label="Erscheinungsbild">
-              <label><input type="radio" name="appearance" value="auto" />Automatisch</label>
-              <label><input type="radio" name="appearance" value="light" />Hell</label>
-              <label><input type="radio" name="appearance" value="dark" />Dunkel</label>
+          <div class="set-group">
+            <div class="set-row"><span class="set-label">Erscheinungsbild</span>
+              <div class="set-ctl segmented" role="radiogroup" aria-label="Erscheinungsbild">
+                <label><input type="radio" name="appearance" value="auto" />Automatisch</label>
+                <label><input type="radio" name="appearance" value="light" />Hell</label>
+                <label><input type="radio" name="appearance" value="dark" />Dunkel</label>
+              </div>
             </div>
+            <label class="set-row"><span class="set-label">Sprache</span><span class="set-ctl"><select id="settings-lang" translate="no" aria-label="Sprache"><option value="auto">Automatisch · Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></span></label>
           </div>
-          <p class="note">«Automatisch» folgt der Einstellung des Betriebssystems.</p>
-          <label class="row"><span>Sprache</span><select id="settings-lang" translate="no"><option value="auto">Automatisch · Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
-          <p class="note">Fenster ohne offene Sitzung wechseln die Sprache sofort, die anderen beim nächsten Öffnen.</p>
-          <label class="row"><span>Papierkorb auf dem Server</span><select id="settings-trash-days"><option value="1">1 Tag</option><option value="3">3 Tage</option><option value="7">7 Tage (Standard)</option><option value="14">14 Tage</option><option value="30">30 Tage</option></select></label>
-          <label class="row"><span>Papierkorb nur bis</span><select id="settings-trash-max"><option value="100">100 MB</option><option value="500">500 MB (Standard)</option><option value="2000">2 GB</option><option value="10000">10 GB</option></select></label>
-          <p class="note">Was Sesam im Dateifenster löscht oder ersetzt, kommt zuerst in einen versteckten Papierkorb im Home des Benutzers auf dem Server (<code>~/.sesam-papierkorb</code>) und lässt sich so lange zurückholen. Danach räumt Sesam beim nächsten Verbinden auf. Grössere Dateien und Ordner sichert Sesam nicht still, sondern fragt, ob ohne Papierkorb gelöscht werden soll.</p>
-          <label class="row"><span>Dateien bearbeiten mit</span><select name="fileEditor"><option value="sesam">Editor in Sesam (Standard)</option><option value="system">Standardprogramm des Systems</option><option value="custom">Eigenem Programm …</option></select></label>
-          <p class="note mono" id="settings-editor-path" translate="no" hidden></p>
-          <p class="note">Gilt für «Bearbeiten» (F4) im Dateifenster. Bei einem anderen Programm holt Sesam die Datei in einen temporären Ordner, öffnet sie dort und lädt sie bei jedem Sichern wieder hoch, bis du «Beenden» drückst. Auf iPad und iPhone bearbeitet immer der Editor in Sesam.</p>
-          <label class="row"><span>Erreichbarkeit im Hintergrund prüfen</span><select name="onlineProbe"><option value="on">Ein (Standard)</option><option value="off">Aus</option></select></label>
-          <p class="note">Sesam klopft dafür regelmässig kurz an die Ports der Verbindungen (Bibliothek alle 30 s, offener Desktop alle 30 s). Aus, wenn Server Verbindungsversuche zählen und sperren (z. B. fail2ban) oder das Netz überwacht wird.</p>
-          <label class="row" id="system-keys-row"><span>Windows-Tastenkombinationen anwenden</span>
-            <select name="systemKeys">
-              <option value="remote">Wenn das Remote-Bild aktiv ist (Standard)</option>
-              <option value="fullscreen">Nur im Vollbildmodus</option>
-              <option value="local">Immer auf diesem Computer</option>
-            </select>
-          </label>
-          <p class="note">Gilt für Win-Taste und Win-Kombinationen, Alt+Tab, Alt+Esc, Alt+F4, Strg+Esc, Strg+Umschalt+Esc und Druck. «Aktiv» heisst: Sesam ist vorne und das Remote-Bild hat den Fokus oder die Maus ist darüber, im Fenster wie im Vollbild. Strg+Alt+Entf kann Windows nicht weitergeben; dafür Strg+Alt+Ende drücken (wie in Remotedesktopverbindung) oder «Tasten senden».</p>
+          <h3 class="set-head">Dateien</h3>
+          <div class="set-group">
+            <label class="set-row" id="editor-row"><span class="set-label" data-tip="Gilt für «Bearbeiten» (F4) im Dateifenster. Ein anderes Programm bearbeitet eine Kopie; Sesam lädt sie bei jedem Sichern wieder hoch.">Bearbeiten mit<small class="set-sub mono" id="settings-editor-path" translate="no" hidden></small></span><span class="set-ctl"><select name="fileEditor" aria-label="Bearbeiten mit"><option value="sesam">Editor in Sesam</option><option value="system">Standardprogramm</option><option value="custom">Anderes Programm …</option></select></span></label>
+            <label class="set-row"><span class="set-label" data-tip="Was du im Dateifenster löschst oder ersetzt, landet zuerst in ~/.sesam-papierkorb auf dem Server. Bei grossen Dateien fragt Sesam nach.">Papierkorb auf dem Server</span><span class="set-ctl"><select id="settings-trash-days" aria-label="Papierkorb aufbewahren"><option value="1">1 Tag</option><option value="3">3 Tage</option><option value="7">7 Tage</option><option value="14">14 Tage</option><option value="30">30 Tage</option></select></span></label>
+            <label class="set-row"><span class="set-label">Papierkorb höchstens</span><span class="set-ctl"><select id="settings-trash-max" aria-label="Papierkorb höchstens"><option value="100">100 MB</option><option value="500">500 MB</option><option value="2000">2 GB</option><option value="10000">10 GB</option></select></span></label>
+          </div>
+          <h3 class="set-head">Verbindungen</h3>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Sesam prüft alle 30 Sekunden kurz die Ports. Ausschalten, wenn Server Verbindungsversuche sperren (z. B. fail2ban).">Erreichbarkeit anzeigen</span><input class="switch" type="checkbox" name="onlineProbe" /></label>
+            <label class="set-row" id="system-keys-row"><span class="set-label" data-tip="Win-Taste, Alt+Tab, Alt+F4, Strg+Esc und Druck. Für Strg+Alt+Entf: Strg+Alt+Ende.">Windows-Tasten an den Remotecomputer</span>
+              <span class="set-ctl"><select name="systemKeys" aria-label="Windows-Tasten an den Remotecomputer">
+                <option value="remote">Wenn das Remote-Bild aktiv ist</option>
+                <option value="fullscreen">Nur im Vollbild</option>
+                <option value="local">Nie</option>
+              </select></span>
+            </label>
+          </div>
         </section>
         <section class="settings-pane" id="settings-shell" hidden>
           <h2>Shell</h2>
-          <h3>Farbschema</h3>
-          <div id="settings-schemes" class="schemes" role="radiogroup" aria-label="Farbschema"></div>
-          <h3>Schrift</h3>
-          <div class="pair">
-            <label>Schriftgrösse<input id="settings-fontsize" type="number" min="8" max="32" /></label>
-            <label>Schriftart<input id="settings-fontfamily" placeholder="Standard: passend zum Design" /></label>
+          <div class="set-group">
+            <div class="set-row"><span class="set-label">Farbschema<small class="set-sub" id="settings-scheme-name"></small></span><button type="button" id="settings-scheme-toggle" aria-expanded="false" aria-controls="settings-schemes">Ändern …</button></div>
+            <div id="settings-schemes" class="schemes set-gallery" role="radiogroup" aria-label="Farbschema" hidden></div>
+            <div class="set-row"><span class="set-label">Schriftgrösse</span>
+              <span class="stepper"><button type="button" class="tool" data-step="-1" aria-label="Kleiner">−</button><input id="settings-fontsize" type="number" min="8" max="32" aria-label="Schriftgrösse" /><button type="button" class="tool" data-step="1" aria-label="Grösser">+</button></span>
+            </div>
+            <label class="set-row"><span class="set-label">Schriftart</span><span class="set-ctl"><select id="settings-fontfamily" aria-label="Schriftart"></select></span></label>
+            <label class="set-row"><span class="set-label" data-tip="Wie in PuTTY. Ohne Markierung öffnet der Rechtsklick das Menü.">Rechtsklick kopiert die Markierung</span><input class="switch" type="checkbox" id="settings-rightcopy" /></label>
           </div>
-          <h3>Maus</h3>
-          <label class="option"><span><b>Rechtsklick kopiert die Markierung</b><small>Wie in PuTTY: Ist Text markiert, kopiert ein Rechtsklick ihn sofort, ohne Menü. Ohne Markierung erscheint das Menü wie gewohnt.</small></span><input type="checkbox" id="settings-rightcopy" /></label>
-          <h3>Gedächtnis</h3>
-          <label class="option"><span><b>Shell-Ausgaben merken</b><small>Sesam speichert, was in Shells erscheint, verschlüsselt auf diesem Gerät (Schlüssel im Schlüsselbund) und macht es über die Befehlspalette durchsuchbar, auch nachdem der Tab zu ist. Nichts verlässt das Gerät. Einzelne Verbindungen lassen sich im Menü «…» der Shell ausnehmen.</small></span><input type="checkbox" id="settings-memory" /></label>
-          <div class="pair">
-            <label>Aufbewahren<select id="settings-memory-days"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></label>
-            <label>&nbsp;<button type="button" id="settings-memory-clear">Gedächtnis löschen …</button></label>
+          <h3 class="set-head">Gedächtnis</h3>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Verschlüsselt auf diesem Gerät, durchsuchbar in der Befehlspalette, auch nach dem Schliessen. Einzelne Verbindungen nimmst du im Menü «…» der Shell aus.">Shell-Ausgaben merken</span><input class="switch" type="checkbox" id="settings-memory" /></label>
+            <label class="set-row" id="settings-memory-days-row"><span class="set-label">Aufbewahren</span><span class="set-ctl"><select id="settings-memory-days" aria-label="Aufbewahren"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select></span></label>
+            <div class="set-row"><span class="set-label">Gemerktes löschen</span><button type="button" id="settings-memory-clear" class="danger">Löschen …</button></div>
           </div>
-          <h3>Fehler erklären</h3>
-          <p class="note">Markierte Zeilen im Terminal per Rechtsklick › «Erklären» von Claude erklären lassen, mit deinem eigenen API-Schlüssel von console.anthropic.com. Sesam schickt nur den markierten Text und die Art des Systems, nur wenn du klickst. Kosten laufen über dein Konto.</p>
-          <div class="pair">
-            <label>API-Schlüssel<input id="settings-ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
-            <label>Modell<input id="settings-ai-model" class="mono" spellcheck="false" placeholder="claude-opus-5-5" /></label>
+          <h3 class="set-head"><span data-tip="Rechtsklick auf markierte Zeilen › «Erklären». Sesam schickt nur den markierten Text, nur auf Klick.">Fehler erklären</span></h3>
+          <div class="set-group">
+            <div class="set-row"><span class="set-label">Modell</span>
+              <div class="set-ctl segmented" role="radiogroup" aria-label="Modell">
+                <label><input type="radio" name="aiProvider" value="claude" />Claude</label>
+                <label><input type="radio" name="aiProvider" value="local" />Eigenes</label>
+              </div>
+            </div>
+            <div class="set-row" id="ai-key-row"><span class="set-label">API-Schlüssel<small class="set-sub" id="settings-ai-state"></small></span>
+              <span class="set-ctl inline"><input id="settings-ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="API-Schlüssel" /><button type="button" id="settings-ai-save">Sichern</button><button type="button" id="settings-ai-remove" class="danger" hidden>Entfernen</button></span>
+            </div>
+            <label class="set-row" id="ai-url-row"><span class="set-label" data-tip="Ollama, LM Studio oder ein anderer Server mit OpenAI-kompatibler Schnittstelle. Dann verlässt nichts dein Netz.">Adresse</span><span class="set-ctl"><input id="settings-ai-url" class="mono" spellcheck="false" placeholder="http://localhost:11434" /></span></label>
+            <label class="set-row"><span class="set-label">Modellname</span><span class="set-ctl"><input id="settings-ai-model" class="mono" spellcheck="false" placeholder="claude-opus-5-5" /></span></label>
           </div>
-          <div><button type="button" id="settings-ai-save">Schlüssel sichern</button> <button type="button" id="settings-ai-remove" class="link">Schlüssel entfernen</button> <span id="settings-ai-state" class="note"></span></div>
-          <label>Lokales Modell (Adresse)<input id="settings-ai-url" class="mono" spellcheck="false" placeholder="http://localhost:11434" /></label>
-          <p class="note">Statt Claude ein Modell auf deinem eigenen Rechner oder Server nutzen, zum Beispiel Ollama oder LM Studio (OpenAI-kompatible Schnittstelle). Dann verlässt nichts dein Netz. Trage oben bei «Modell» den Namen ein, etwa «llama3.2». Leer lassen für Claude.</p>
-        </section>
-        <section class="settings-pane" id="settings-security" hidden>
-          <h2>Sicherheit</h2>
-          <h3>Gemerkte Zertifikate (RDP, VNC über TLS, FTPS)</h3>
-          <div id="settings-certs" class="certs"></div>
-          <h3>SSH-Server</h3>
-          <p class="note">Bestätigte SSH-Server stehen in <code>~/.ssh/known_hosts</code>, wie bei OpenSSH.</p>
         </section>
         <section class="settings-pane" id="settings-terminal" hidden>
           <h2>Terminal</h2>
-          <p class="note">Lokale Shells und Sprachen wie im Windows Terminal. Sesam erkennt installierte Shells selbst; eigene Profile kannst du ergänzen. Strg+T öffnet das Standardprofil. Jedes Profil hat ein eigenes Design, voreingestellt wie das Vorbild des Systems (PowerShell blau, Eingabeaufforderung schwarz, Ubuntu aubergine); SSH-Verbindungen nutzen das Design unter «Shell».</p>
+          <p class="note">Lokale Shells auf diesem Computer. Der markierte Eintrag öffnet mit Strg+T.</p>
           <div id="settings-profiles" class="certs" role="radiogroup" aria-label="Standardprofil"></div>
-          <div><button type="button" id="profile-new">Eigenes Profil …</button></div>
+          <div class="pane-actions"><button type="button" id="profile-new">Eigenes Profil …</button></div>
         </section>
         <section class="settings-pane" id="settings-creds" hidden>
           <h2>Zugangsdaten</h2>
-          <p class="note">Benutzername mit Passwort und/oder SSH-Schlüssel, einmal angelegt und mehreren Verbindungen zugewiesen. Die Geheimnisse liegen verschlüsselt im Schlüsselbund des Betriebssystems.</p>
-          <input id="cred-search" type="search" placeholder="Zugangsdaten suchen" aria-label="Zugangsdaten suchen" />
+          <p class="note">Einmal anlegen, beliebig vielen Verbindungen zuweisen.</p>
+          <p class="note it-note" id="managed-state" hidden></p>
+          <div class="pane-bar"><input id="cred-search" type="search" placeholder="Suchen" aria-label="Zugangsdaten suchen" /><button type="button" id="cred-new">Neu …</button><button type="button" class="tool" id="cred-more" aria-label="Sichern und einlesen" aria-haspopup="menu"></button></div>
           <div id="settings-cred-list" class="certs"></div>
-          <div class="cred-actions"><button type="button" id="cred-new">Neue Zugangsdaten …</button><button type="button" id="cred-export">Sichern …</button><button type="button" id="cred-import">Einlesen …</button></div>
-          <p class="note">«Sichern» schreibt Bibliothek und Zugangsdaten samt Passwörtern in eine mit deinem Passwort verschlüsselte Datei (.sesam). «Einlesen» zeigt zuerst, was dazukommt, und lässt Bestehendes unverändert.</p>
-          <p class="note" id="managed-state" hidden></p>
-          <div id="sync-block">
-            <h3>Abgleich zwischen Geräten</h3>
-            <p class="note">Sesam legt eine verschlüsselte Datei in einen Ordner deiner Wahl (iCloud Drive, OneDrive, Nextcloud, Syncthing …) und gleicht Bibliothek und Zugangsdaten darüber ab. Auf jedem Gerät denselben Ordner und dasselbe Passwort wählen.</p>
-            <p class="note" id="sync-state"></p>
-            <div class="cred-actions"><button type="button" id="sync-setup">Ordner wählen …</button><button type="button" id="sync-run" hidden>Jetzt abgleichen</button><button type="button" id="sync-off" hidden>Ausschalten</button></div>
+          <h3 class="set-head">Speicher und Abgleich</h3>
+          <div class="set-group">
+            <div class="set-row" id="sync-block"><span class="set-label" data-tip="Eine verschlüsselte Datei in einem Ordner wie iCloud Drive, OneDrive, Nextcloud oder Syncthing. Auf jedem Gerät denselben Ordner und dasselbe Passwort wählen.">Abgleich zwischen Geräten<small class="set-sub" id="sync-state"></small></span>
+              <span class="set-ctl buttons"><button type="button" id="sync-run" hidden>Abgleichen</button><button type="button" id="sync-setup">Einrichten …</button><button type="button" class="tool" id="sync-more" aria-label="Weitere Aktionen" aria-haspopup="menu" hidden></button></span>
+            </div>
+            <div class="set-row" id="vault-block" hidden><span class="set-label" data-tip="Ohne Schlüsselbund des Systems (manche Linux-Systeme, portabler Betrieb) liegen die Geheimnisse in «tresor.sesam», verschlüsselt mit einem eigenen Passwort. Ohne dieses Passwort sind sie verloren.">Geheimnisse<small class="set-sub" id="vault-state"></small></span>
+              <span class="set-ctl buttons"><button type="button" id="vault-on">Verschlüsselte Datei …</button><button type="button" id="vault-off" hidden>Zum Schlüsselbund …</button></span>
+            </div>
+            <div class="set-row" id="keeper-block"><span class="set-label" data-tip="Benutzer, Passwort und Schlüssel bleiben in Keeper Secrets Manager; Sesam holt sie bei jedem Verbinden. Dafür braucht es ein Einmal-Token der IT.">Keeper<small class="set-sub" id="keeper-state"></small></span>
+              <span class="set-ctl buttons"><button type="button" id="keeper-add" hidden>Übernehmen …</button><button type="button" id="keeper-setup">Verbinden …</button><button type="button" id="keeper-off" class="danger" hidden>Trennen</button></span>
+            </div>
           </div>
-          <div id="vault-block" hidden>
-            <h3>Speicherort der Geheimnisse</h3>
-            <p class="note">Wo es keinen Schlüsselbund des Systems gibt (Linux ohne Secret Service) und im portablen Betrieb legt Sesam Passwörter und Schlüssel in die Datei «tresor.sesam» im Datenordner, verschlüsselt mit einem eigenen Passwort. Sesam fragt bei jedem Start danach. Ohne dieses Passwort ist der Inhalt verloren.</p>
-            <p class="note" id="vault-state"></p>
-            <div class="cred-actions"><button type="button" id="vault-on">Verschlüsselte Datei verwenden …</button><button type="button" id="vault-off" hidden>Zurück zum Schlüsselbund …</button></div>
-          </div>
-          <div id="keeper-block">
-            <h3>Keeper</h3>
-            <p class="note">Zugangsdaten aus Keeper Secrets Manager: Benutzer, Passwort und Schlüssel bleiben in Keeper, Sesam holt sie bei jedem Verbinden. Dafür erzeugt die IT in Keeper ein Einmal-Token für dieses Gerät (Application mit freigegebenem Ordner).</p>
-            <p class="note" id="keeper-state"></p>
-            <div class="cred-actions"><button type="button" id="keeper-setup">Keeper verbinden …</button><button type="button" id="keeper-add" hidden>Aus Keeper übernehmen …</button><button type="button" id="keeper-off" hidden>Trennen</button></div>
+        </section>
+        <section class="settings-pane" id="settings-security" hidden>
+          <h2>Sicherheit</h2>
+          <h3 class="set-head">Gemerkte Zertifikate <small>RDP, VNC über TLS, FTPS</small></h3>
+          <div id="settings-certs" class="certs"></div>
+          <h3 class="set-head">SSH-Server</h3>
+          <div class="set-group">
+            <div class="set-row"><span class="set-label">Bestätigte Server<small class="set-sub mono" translate="no">~/.ssh/known_hosts</small></span></div>
           </div>
         </section>
         <section class="settings-pane" id="settings-groups" hidden>
           <h2>Gruppen</h2>
-          <p class="note">Reihenfolge und Farbe der Gruppen in der Seitenleiste. Beim Löschen einer Gruppe kommen ihre Verbindungen nach «Ohne Gruppe». Die Reihenfolge änderst du auch durch Ziehen in der Seitenleiste.</p>
+          <p class="note">Reihenfolge auch durch Ziehen in der Seitenleiste.</p>
           <div id="settings-group-list" class="certs"></div>
-          <div><button type="button" id="group-new">Neue Gruppe …</button></div>
+          <div class="pane-actions"><button type="button" id="group-new">Neue Gruppe …</button></div>
         </section>
         <section class="settings-pane about" id="settings-about" hidden>
-          <img src="/sesam-icon.svg" alt="" width="72" height="72" />
-          <h2>Sesam Remote</h2>
-          <p>Version <span id="settings-version"></span></p>
-          <p class="about-links"><button type="button" class="link" id="about-news">Was ist neu in dieser Version</button><button type="button" class="link" id="about-download">Sesam auf deinen anderen Geräten</button><button type="button" class="link" id="about-issue">Fehler melden oder Idee teilen</button><button type="button" class="link" id="about-privacy">Datenschutz</button><button type="button" class="link" id="about-sponsor">Sesam unterstützen</button></p>
-          <div class="update-box" id="update-box" hidden>
-            <p class="note" id="update-line" aria-live="polite"></p>
-            <label class="check"><input type="checkbox" id="update-auto" /> <span>Automatisch aktualisieren</span></label>
-            <div class="row"><button type="button" id="update-check">Jetzt suchen</button><button type="button" id="update-install" class="primary" hidden>Jetzt installieren</button></div>
-            <div class="row" id="launcher-row" hidden><button type="button" id="launcher-add">Bei den Programmen einrichten …</button></div>
-            <div class="row" id="command-row" hidden><button type="button" id="command-add">Befehl «sesam» im Terminal einrichten …</button></div>
+          <div class="about-head">
+            <img src="/sesam-icon.svg" alt="" width="64" height="64" />
+            <h2>Sesam Remote</h2>
+            <p class="note">Version <span id="settings-version"></span> · MPL 2.0</p>
           </div>
-          <p class="note">Fernzugriff über RDP, VNC, SSH und SFTP.<br />Quelloffen unter der Mozilla Public License 2.0.</p>
+          <div class="set-group" id="update-box" hidden>
+            <div class="set-row"><span class="set-label">Updates<small class="set-sub" id="update-line" aria-live="polite"></small></span>
+              <span class="set-ctl buttons"><button type="button" id="update-install" class="primary" hidden>Installieren</button><button type="button" id="update-check">Jetzt suchen</button></span>
+            </div>
+            <label class="set-row"><span class="set-label">Automatisch aktualisieren</span><input class="switch" type="checkbox" id="update-auto" /></label>
+            <div class="set-row" id="launcher-row" hidden><span class="set-label">Bei den Programmen</span><button type="button" id="launcher-add">Einrichten …</button></div>
+            <div class="set-row" id="command-row" hidden><span class="set-label">Befehl «sesam» im Terminal</span><button type="button" id="command-add">Einrichten …</button></div>
+          </div>
+          <div class="set-group links">
+            <button type="button" class="set-row" id="about-news">Was ist neu</button>
+            <button type="button" class="set-row" id="about-download">Sesam auf anderen Geräten</button>
+            <button type="button" class="set-row" id="about-issue">Fehler melden oder Idee teilen</button>
+            <button type="button" class="set-row" id="about-privacy">Datenschutz</button>
+            <button type="button" class="set-row" id="about-sponsor">Sesam unterstützen</button>
+          </div>
         </section>
         <form method="dialog" class="settings-close"><button class="primary">Fertig</button></form>
       </div>

@@ -151,9 +151,9 @@ export async function renderGroupSettings(focus?: { name: string; act: string })
       const left = document.createElement("div");
       const title = Object.assign(document.createElement("div"), { className: "cert-host" });
       title.append(groupDot(g.color), g.name);
-      left.append(title, Object.assign(document.createElement("code"), { textContent: `${uses} Verbindung(en)${g.color ? ` · ${GROUP_COLORS[g.color]?.label}` : ""}` }));
-      const btn = (act: string, label: string, run: (b: HTMLButtonElement) => Promise<unknown>, aria?: string, disabled = false) => {
-        const b = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: label, disabled });
+      left.append(title, Object.assign(document.createElement("small"), { className: "cred-users", textContent: `${uses === 1 ? "1 Verbindung" : `${uses} Verbindungen`}${g.color ? ` · ${GROUP_COLORS[g.color]?.label}` : ""}` }));
+      const btn = (act: string, icon: string, run: (b: HTMLButtonElement) => Promise<unknown>, aria: string, disabled = false) => {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "tool", innerHTML: icon, disabled, title: aria });
         b.dataset.act = act;
         if (aria) b.setAttribute("aria-label", aria);
         b.onclick = async () => {
@@ -168,11 +168,16 @@ export async function renderGroupSettings(focus?: { name: string; act: string })
       const actions = document.createElement("div");
       actions.className = "row-actions";
       actions.append(
-        btn("up", "↑", () => moveGroup(g.name, -1), `«${g.name}» nach oben`, i === 0),
-        btn("down", "↓", () => moveGroup(g.name, 1), `«${g.name}» nach unten`, i === list.length - 1),
-        btn("color", "Farbe", (b) => pickGroupColor(b, g.name)),
-        btn("rename", "Umbenennen", () => renameGroup(g.name)),
-        btn("delete", "Löschen", () => deleteGroup(g.name, uses)),
+        btn("up", ICON.up, () => moveGroup(g.name, -1), `«${g.name}» nach oben`, i === 0),
+        btn("down", ICON.down, () => moveGroup(g.name, 1), `«${g.name}» nach unten`, i === list.length - 1),
+        btn("more", ICON.more, async (b) => {
+          const v = await openMenu(b, [
+            { value: "color", label: "Farbe …", icon: ICON.color },
+            { value: "rename", label: "Umbenennen …", icon: ICON.rename },
+            { value: "delete", label: "Löschen …", icon: ICON.trash, separator: true },
+          ]);
+          return v === "color" ? pickGroupColor(b, g.name) : v === "rename" ? renameGroup(g.name) : v === "delete" ? deleteGroup(g.name, uses) : null;
+        }, `Weitere Aktionen für «${g.name}»`),
       );
       row.append(left, actions);
       return row;

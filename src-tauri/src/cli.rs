@@ -410,11 +410,25 @@ pub fn command_install() -> Result<String, String> {
 }
 
 /// Windows-Release ist eine Fenster-App ohne eigene Konsole: Ausgabe in die Konsole, aus der Sesam gestartet wurde.
+/// Umgeleitete Kanäle (`sesam --version > datei`, `| findstr`) bleiben: AttachConsole setzt sonst alle drei
+/// auf die Konsole zurück und die Datei bliebe leer.
 pub fn attach_console() {
     #[cfg(windows)]
     unsafe {
-        use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
+        use windows::Win32::System::Console::{
+            AttachConsole, GetStdHandle, SetStdHandle, ATTACH_PARENT_PROCESS, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+        };
+        let kept: Vec<_> = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE]
+            .into_iter()
+            .filter_map(|k| GetStdHandle(k).ok().filter(|h| !h.is_invalid() && !h.0.is_null()).map(|h| (k, h)))
+            .collect();
+        if kept.len() == 3 {
+            return; // alles umgeleitet, keine Konsole nötig
+        }
         let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+        for (k, h) in kept {
+            let _ = SetStdHandle(k, h);
+        }
     }
 }
 

@@ -467,13 +467,13 @@ label.option { display: flex; padding: var(--s-3) var(--s-4); border-radius: var
 label.option > span { flex: 1; }
 label.option b, label.option small { display: block; }
 /* Optionen als Schalter (wie in den Systemeinstellungen von macOS, iOS und Windows 11) statt kleiner Kästchen am Rand. */
-label.option input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 32px; height: 19px; margin: 1px 0 0; border-radius: 999px; background: var(--fill-strong); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color var(--dur-s) var(--ease); }
-label.option input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform var(--dur-s) var(--ease); }
-label.option input[type=checkbox]:checked { background: var(--accent); box-shadow: none; }
-label.option input[type=checkbox]:checked::after { transform: translateX(13px); }
-label.option input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.option input[type=checkbox], input.switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 32px; height: 19px; margin: 1px 0 0; border-radius: 999px; background: var(--fill-strong); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background-color var(--dur-s) var(--ease); }
+label.option input[type=checkbox]::after, input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform var(--dur-s) var(--ease); }
+label.option input[type=checkbox]:checked, input.switch:checked { background: var(--accent); box-shadow: none; }
+label.option input[type=checkbox]:checked::after, input.switch:checked::after { transform: translateX(13px); }
+label.option input[type=checkbox]:focus-visible, input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 label.option.warn input[type=checkbox]:checked { background: var(--danger); }
-@media (prefers-reduced-motion: reduce) { label.option input[type=checkbox], label.option input[type=checkbox]::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { label.option input[type=checkbox], label.option input[type=checkbox]::after, input.switch, input.switch::after { transition: none; } }
 label.option small { margin-top: 2px; }
 label.option.warn:has(input:checked), #ftp-plain-warn { box-shadow: inset 0 0 0 1px var(--danger); }
 /* In einer Gruppe keine eigene Karte (keine Kästen in Kästen): Zeile mit Trennlinie. */
@@ -507,7 +507,10 @@ fieldset.adv .adv-fields > :is(label.span, .span, label.option, .pair) { grid-co
 #rdp-login-note:empty { display: none; }
 #rdp-cred-note { margin: 0; }
 .sheet.uses-cred .own-cred, .sheet.uses-cred #key-row { display: none; }
-.row-actions { display: flex; gap: var(--s-3); }
+.row-actions { display: flex; align-items: center; gap: var(--s-3); }
+.cert-row .row-actions { gap: var(--s-1); flex: none; }
+.cert-row { min-height: 48px; }
+.certs:not(:has(.cert-row)) { padding: var(--s-3) var(--s-4); color: var(--muted); }
 #cred-form { width: 480px; }
 /* Blatt «Verbindung»: Reiter oben, Höhe nach Inhalt, Knopfleiste bleibt beim Scrollen sichtbar (gleiche Fläche) */
 #editor[open] { overflow: hidden; display: flex; }
@@ -905,32 +908,65 @@ dialog.preview h2 { margin: 0; text-align: center; overflow: hidden; text-overfl
 .settings-nav button:active:not(:disabled), #help-nav button:active:not(:disabled) { transform: none; }
 .settings-nav button:hover:not(:disabled):not([aria-selected=true]), #help-nav button:hover:not(:disabled):not([aria-current=true]) { background: var(--fill); }
 .settings-nav button[aria-selected=true], #help-nav button[aria-current=true] { background: var(--fill-strong); font-weight: 600; }
-.settings-pane { overflow: auto; padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); font-size: 13px; container-type: inline-size; }
-/* Schmales Fenster (iPad 11" hochkant): Segmente unter die Beschriftung, sonst werden sie abgeschnitten */
-@container (max-width: 440px) { .row:has(> .segmented) { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); } }
-.settings-pane h2 { font-size: 15px; margin: var(--s-2) 0 var(--s-1); }
-.settings-pane h3 { font-size: 13px; margin: var(--s-2) 0 0; }
-.settings-pane.about { align-items: center; justify-content: center; text-align: center; }
-.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-1) var(--s-3); }
-.update-box { display: grid; justify-items: center; gap: var(--s-2); margin-top: var(--s-3); }
-.update-box .row { display: flex; gap: var(--s-2); }
+.settings-pane { overflow: auto; padding: var(--s-5) var(--s-6) var(--s-6); display: flex; flex-direction: column; gap: var(--s-2); font-size: 13px; container-type: inline-size; }
+/* Kinder nie stauchen: der Bereich scrollt, statt Listen und Zeilen zusammenzudrücken */
+.settings-pane > * { flex-shrink: 0; }
+.settings-pane h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-2); }
+.settings-pane > .note { margin: calc(-1 * var(--s-1)) 0 var(--s-2); font-size: 13px; }
+.settings-pane .it-note { padding: var(--s-2) var(--s-3); border-radius: var(--r-row); background: var(--fill); color: var(--text); white-space: pre-line; }
+.set-head { display: flex; align-items: baseline; gap: var(--s-2); margin: var(--s-4) 0 0; padding: 0 var(--s-1); font-size: 13px; font-weight: 600; }
+.set-head small { font-weight: 400; color: var(--muted); font-size: 12px; }
+/* Einstellungsgruppe wie in den Systemeinstellungen: eine Fläche, Zeilen mit Beschriftung links und Bedienelement rechts */
+.set-group { display: flex; flex-direction: column; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.set-row { display: flex; align-items: center; gap: var(--s-4); min-height: 48px; padding: var(--s-2) var(--s-4); font-weight: 400; }
+.set-group > :is(.set-row, .set-gallery):not([hidden]) ~ :is(.set-row, .set-gallery):not([hidden]) { box-shadow: inset 0 1px 0 var(--line); }
+.set-label { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.set-label .label-line { gap: 2px; }
+.set-sub { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-sub:empty { display: none; }
+.set-ctl { flex: none; width: 260px; display: flex; justify-content: flex-end; }
+.set-ctl > :is(input, .menu-button) { width: 100%; }
+.set-ctl.segmented { display: grid; }
+.set-ctl.buttons { width: auto; gap: var(--s-2); }
+.set-ctl.inline { gap: var(--s-2); }
+.set-ctl.inline input { flex: 1; min-width: 0; }
+.set-row > button { flex: none; }
+.set-gallery { padding: var(--s-3) var(--s-4) var(--s-4); }
+.stepper { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-ctl); background: var(--fill); }
+.stepper button.tool { --h-ctl: 26px; min-width: 26px; padding: 0; border-radius: 50%; font-size: 15px; }
+.stepper input#settings-fontsize { width: 44px; height: 26px; padding: 0 !important; text-align: center; background: transparent !important; box-shadow: none !important; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pane-bar { display: flex; gap: var(--s-2); align-items: center; }
+.pane-bar input[type=search] { flex: 1; min-width: 0; }
+.pane-actions { display: flex; gap: var(--s-2); }
+/* Schmal (iPad hochkant, iPhone): Bedienelement unter die Beschriftung */
+@container (max-width: 520px) {
+  .set-row:has(> .set-ctl:not(.buttons)) { flex-wrap: wrap; padding-block: var(--s-3); }
+  .set-row > .set-ctl:not(.buttons) { width: 100%; }
+}
+.settings-pane.about { align-items: stretch; }
+.about-head { display: grid; justify-items: center; gap: var(--s-1); margin: var(--s-3) 0 var(--s-3); text-align: center; }
+.about-head h2 { margin: var(--s-2) 0 0; font-size: 20px; }
+.set-group.links { overflow: hidden; }
+.set-group.links .set-row { height: auto; justify-content: flex-start; border-radius: 0; background: none; color: var(--accent); font-weight: 400; transform: none; }
+.set-group.links .set-row:hover:not(:disabled) { background: var(--fill); }
+.set-group.links .set-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Hinweis «Update bereit» unten im Hauptfenster (src/settings.ts, updateNotice). */
 .update-notice { position: fixed; z-index: 50; right: var(--s-3); bottom: var(--s-3); display: flex; align-items: center; gap: var(--s-2); max-width: calc(100vw - 2 * var(--s-3)); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); border-radius: var(--r-card); background: var(--card); box-shadow: inset 0 0 0 1px var(--line), var(--elev-1); font-size: 13px; }
 .update-notice[hidden] { display: none; }
 .list-head .plain { font-size: 13px; }
 /* Gruppierte Liste wie .first-aid-steps: eine Fläche, Zeilen mit Trennlinie. */
 .certs { display: flex; flex-direction: column; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-.certs:not(:has(.cert-row)) { background: none; box-shadow: none; }
+.certs:empty { display: none; }
 .cert-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
 .cert-row + .cert-row { box-shadow: inset 0 1px 0 var(--line); }
 .cert-host { font-weight: 600; }
 .cert-host .group-dot { margin-right: 6px; }
 .cert-row code { font-size: 11px; color: var(--muted); word-break: break-all; }
+@container (max-width: 520px) { .cred-edit { display: none; } }
+#settings-cred-list .cert-row > div:first-child { min-width: 0; }
 .cred-users { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .cred-users.unused { color: var(--danger); }
-#cred-search { width: 100%; margin-bottom: var(--s-2); }
-#sync-block { display: flex; flex-direction: column; gap: var(--s-2); }
-#sync-block h3 { margin-bottom: 0; }
 .cred-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .profile-row .cmd { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .profile-row > div:nth-child(2) { flex: 1; min-width: 0; }

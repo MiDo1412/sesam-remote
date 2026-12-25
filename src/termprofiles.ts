@@ -3,6 +3,7 @@ import { allProfiles, customProfiles, defaultProfileId, profileThemeChoice, save
 import { TERM_THEMES } from "./termthemes";
 import { enhanceSelect } from "./menu";
 import { ask } from "./ui";
+import { ICON } from "./icons";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -38,9 +39,11 @@ export async function renderProfiles() {
       row.append(radio, text, designWrap);
       enhanceSelect(design);
       if (p.custom) {
-        const edit = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Bearbeiten" });
+        const edit = Object.assign(document.createElement("button"), { type: "button", className: "tool", innerHTML: ICON.rename, title: "Bearbeiten" });
+        edit.setAttribute("aria-label", `«${p.name}» bearbeiten`);
         edit.onclick = (e) => (e.preventDefault(), void editProfile(p));
-        const del = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Löschen" });
+        const del = Object.assign(document.createElement("button"), { type: "button", className: "tool danger", innerHTML: ICON.trash, title: "Löschen" });
+        del.setAttribute("aria-label", `«${p.name}» löschen`);
         del.onclick = async (e) => {
           e.preventDefault();
           if (!(await ask("Profil löschen?", `«${p.name}» wird entfernt.`, "Löschen"))) return;

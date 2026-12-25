@@ -8,7 +8,7 @@ aktuell und entfernt, was aus der Datei verschwindet. Code: `src-tauri/src/manag
 |---|---|---|
 | **Exportieren / Importieren** (Ablage › Exportieren …, Menü einer Gruppe, Befehlspalette) | Verbindungen an Kolleginnen weitergeben, Vorlage für die IT | nie in der Datei |
 | **Von der IT verteilt** (Ordner bzw. Richtlinie, siehe unten) | Gleiche Verbindungen auf allen Firmengeräten | nie in der Datei; jeder setzt seine eigenen |
-| Sicherung (Einstellungen › Zugangsdaten › Sichern …, `.sesam`) | eigene Geräte, Umzug | verschlüsselt mit eigenem Passwort |
+| Sicherung (Einstellungen › Zugangsdaten › … › Sicherung erstellen, `.sesam`) | eigene Geräte, Umzug | verschlüsselt mit eigenem Passwort |
 
 ## Dateiformat `sesam-connections-1`
 

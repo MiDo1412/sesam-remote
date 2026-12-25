@@ -1402,7 +1402,7 @@ Rechte: ${permText(e.perm, e.dir)} (${e.perm.toString(8).padStart(3, "0")})`;
    *  Papierkorb wie beim Ersetzen). Höchstens 1 MB und nur UTF-8. */
   async function editInline(e: Entry, p: Pane = panes.remote) {
     if (!p.listing || (p.side === "remote" && !sid)) return;
-    if (e.size > 5_000_000) return tell("Zu gross für den Editor", "Der Editor in Sesam ist für Text- und Konfigurationsdateien bis 5 MB gedacht. Grössere Dateien mit einem eigenen Editor öffnen (Einstellungen › Dateien bearbeiten mit).");
+    if (e.size > 5_000_000) return tell("Zu gross für den Editor", "Der Editor in Sesam ist für Text- und Konfigurationsdateien bis 5 MB gedacht. Grössere Dateien mit einem eigenen Editor öffnen (Einstellungen › Allgemein › Bearbeiten mit).");
     const remoteDir = p.listing.path;
     const remote = join(p, e.name);
     try {

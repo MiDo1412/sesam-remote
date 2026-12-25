@@ -39,7 +39,7 @@ in Keeper. Sesam holt sie bei jedem Verbinden und behält sie nur kurz im Arbeit
 
 1. In Keeper (Admin oder Besitzer des Ordners): *Secrets Manager › Application anlegen*, einen geteilten Ordner
    mit den Server-Einträgen freigeben und unter *Devices* ein Einmal-Token erzeugen.
-2. In Sesam: *Einstellungen › Zugangsdaten › Keeper verbinden …* und das Token einfügen (z. B. `EU:…`).
+2. In Sesam: *Einstellungen › Zugangsdaten › Keeper › Verbinden …* und das Token einfügen (z. B. `EU:…`).
    Statt eines Tokens geht auch eine Base64-Konfiguration aus Keeper.
 3. **Aus Keeper übernehmen …** wählt einen Eintrag. Er erscheint wie andere Zugangsdaten und lässt sich
    Verbindungen zuweisen. Passwort und Schlüssel änderst du in Keeper, nicht in Sesam.
@@ -58,5 +58,5 @@ zeigen. Sesam legt dafür beim ersten Verbinden selbst den passenden Zugangsdate
 
 Unter Linux ohne Secret Service (Server, Raspberry Pi OS Lite, schlanke Fenstermanager) und im portablen Betrieb
 kann Sesam Passwörter und Schlüssel in der Datei `tresor.sesam` im Datenordner ablegen: *Einstellungen ›
-Zugangsdaten › Verschlüsselte Datei verwenden …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
+Zugangsdaten › Geheimnisse › Verschlüsselte Datei …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
 bei jedem Start fragt. Ohne dieses Passwort sind die Geheimnisse verloren; lege darum zusätzlich eine Sicherung an.

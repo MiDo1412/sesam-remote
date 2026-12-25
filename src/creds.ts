@@ -31,17 +31,21 @@ export async function renderCredList() {
         }),
         Object.assign(document.createElement("small"), {
           className: `cred-users${users.length ? "" : " unused"}`,
-          textContent: `${users.length ? `Verwendet von: ${users.join(", ")}` : "Von keiner Verbindung verwendet – löschen oder einer Verbindung zuweisen"}${c.lastUsed ? ` · zuletzt ${new Date(c.lastUsed * 1000).toLocaleDateString(locale)}` : ""}`,
+          textContent: `${users.length ? users.join(", ") : "Von keiner Verbindung verwendet"}${c.lastUsed ? ` · zuletzt ${new Date(c.lastUsed * 1000).toLocaleDateString(locale)}` : ""}`,
         }),
       );
-      const edit = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Bearbeiten" });
+      const edit = Object.assign(document.createElement("button"), { type: "button", textContent: "Bearbeiten …" });
       edit.onclick = () => openCred(c);
-      const more = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Weitere …" });
+      const more = Object.assign(document.createElement("button"), { type: "button", className: "tool", innerHTML: ICON.more });
       more.setAttribute("aria-haspopup", "menu");
+      more.setAttribute("aria-label", `Weitere Aktionen für ${c.name}`);
       more.onclick = () => void credMenu(more, c, users);
+      edit.className = "cred-edit";
       const actions = document.createElement("div");
       actions.className = "row-actions";
       actions.append(edit, more);
+      // Ganze Zeile öffnet die Zugangsdaten (schmal ist «Bearbeiten …» ausgeblendet)
+      row.onclick = (e) => !(e.target as HTMLElement).closest("button") && openCred(c);
       row.append(left, actions);
       return row;
     }),
@@ -54,7 +58,8 @@ const changed = () => (renderCredList(), dispatchEvent(new CustomEvent("sesam:cr
 async function credMenu(anchor: HTMLElement, c: Cred, users: string[]) {
   const mac = navigator.userAgent.includes("Mac");
   const v = await openMenu(anchor, [
-    { value: "gen", label: c.hasKey ? "Neuen SSH-Schlüssel erzeugen …" : "SSH-Schlüssel erzeugen (Ed25519)", icon: ICON.plus, disabled: !!c.keeper },
+    { value: "edit", label: "Bearbeiten …", icon: ICON.rename },
+    { value: "gen", separator: true, label: c.hasKey ? "Neuen SSH-Schlüssel erzeugen …" : "SSH-Schlüssel erzeugen (Ed25519)", icon: ICON.plus, disabled: !!c.keeper },
     { value: "pub", label: "Öffentlichen Schlüssel kopieren", icon: ICON.copy, disabled: !c.hasKey },
     { value: "install", label: "Schlüssel auf einem Server eintragen …", icon: ICON.upload, disabled: !c.hasKey },
     { value: "test", label: "Zugang testen …", icon: ICON.key, disabled: !users.length, separator: true },
@@ -63,6 +68,7 @@ async function credMenu(anchor: HTMLElement, c: Cred, users: string[]) {
     { value: "del", label: "Löschen …", icon: ICON.trash, separator: true },
   ]);
   try {
+    if (v === "edit") return void openCred(c);
     if (v === "gen") {
       if (c.hasKey && !(await ask("Neuen Schlüssel erzeugen?", "Der bisherige private Schlüssel wird ersetzt. Server, auf denen nur der alte eingetragen ist, nehmen dann keine Anmeldung mit diesen Zugangsdaten mehr an.", "Ersetzen"))) return;
       const pub = await api.credGenerateKey(c.id);
@@ -205,8 +211,17 @@ export function initCreds() {
   form.querySelector<HTMLButtonElement>(".key-file")!.onclick = () => void pickKeyFile(form.elements.namedItem("key") as HTMLTextAreaElement, $("cred-error"));
   $("cred-new").onclick = () => openCred(null);
   $("cred-search").oninput = () => void renderCredList();
-  $("cred-export").onclick = () => void exportBackup().catch((e) => tell("Nicht gesichert", String(e)));
-  $("cred-import").onclick = () => void importBackup().catch((e) => tell("Nicht eingelesen", String(e)));
+  // Sicherung: eine mit eigenem Passwort verschlüsselte .sesam-Datei mit Bibliothek und Zugangsdaten.
+  const more = $("cred-more");
+  more.innerHTML = ICON.more;
+  more.onclick = async () => {
+    const v = await openMenu(more, [
+      { value: "export", label: "Sicherung erstellen …", icon: ICON.download },
+      { value: "import", label: "Sicherung einlesen …", icon: ICON.upload },
+    ]);
+    if (v === "export") void exportBackup().catch((e) => tell("Nicht gesichert", String(e)));
+    if (v === "import") void importBackup().catch((e) => tell("Nicht eingelesen", String(e)));
+  };
   void initSync();
   void showManaged();
   void initKeeper();
@@ -228,10 +243,10 @@ async function initVault() {
     if (!s) return;
     $("vault-block").hidden = !(s.file || !s.system || s.portable);
     $("vault-state").textContent = s.file
-      ? `In der Datei «tresor.sesam»${s.locked ? " (gesperrt)" : ""}.`
+      ? `In «tresor.sesam»${s.locked ? " (gesperrt)" : ""}`
       : s.system
-        ? "Im Schlüsselbund des Systems."
-        : "Dieses Gerät hat keinen erreichbaren Schlüsselbund. Passwörter lassen sich erst speichern, wenn die verschlüsselte Datei eingeschaltet ist.";
+        ? "Im Schlüsselbund des Systems"
+        : "Kein Schlüsselbund erreichbar: verschlüsselte Datei einschalten";
     $("vault-on").hidden = s.file;
     $("vault-off").hidden = !s.file || !s.system;
     return s;
@@ -279,7 +294,7 @@ async function showManaged() {
 async function initKeeper() {
   const show = async (msg = "") => {
     const on = await api.keeperStatus().catch(() => false);
-    $("keeper-state").textContent = on ? `Verbunden.${msg ? ` ${msg}` : ""}` : msg || "Nicht verbunden.";
+    $("keeper-state").textContent = on ? `Verbunden${msg ? ` · ${msg}` : ""}` : msg || "Nicht verbunden";
     $("keeper-add").hidden = $("keeper-off").hidden = !on;
     $("keeper-setup").hidden = on;
   };
@@ -287,7 +302,7 @@ async function initKeeper() {
     const token = await askPassword("Keeper verbinden", "Einmal-Token aus Keeper (z. B. «EU:…») oder eine Base64-Konfiguration einfügen. Das Token gilt nur einmal und nur für dieses Gerät.", "Verbinden");
     if (!token) return;
     try {
-      await show(`${await api.keeperConnect(token)} Einträge freigegeben.`);
+      await show(`${await api.keeperConnect(token)} Einträge freigegeben`);
     } catch (e) {
       tell("Keeper nicht verbunden", String(e));
     }
@@ -327,9 +342,10 @@ async function initSync() {
   const state = $("sync-state");
   const show = async (msg = "") => {
     const folder = await invoke<string | null>("sync_status");
-    state.textContent = folder ? `Ordner: ${folder}${msg ? ` · ${msg}` : ""}` : msg || "Aus.";
-    $("sync-run").hidden = $("sync-off").hidden = !folder;
-    $("sync-setup").textContent = tr(folder ? "Anderer Ordner …" : "Ordner wählen …");
+    state.textContent = folder ? `${folder}${msg ? ` · ${msg}` : ""}` : msg || "Aus";
+    state.title = folder ?? "";
+    $("sync-run").hidden = $("sync-more").hidden = !folder;
+    $("sync-setup").hidden = !!folder;
   };
   const run = async (f: () => Promise<string>) => {
     try {
@@ -341,17 +357,26 @@ async function initSync() {
       tell("Abgleich nicht möglich", String(e));
     }
   };
-  $("sync-setup").onclick = async () => {
+  const more = $("sync-more");
+  more.innerHTML = ICON.more;
+  more.onclick = async () => {
+    const v = await openMenu(more, [
+      { value: "folder", label: "Anderer Ordner …", icon: ICON.folder },
+      { value: "off", label: "Ausschalten …", icon: ICON.close, separator: true },
+    ]);
+    if (v === "folder") void setup();
+    if (v === "off" && (await ask("Abgleich ausschalten?", "Dieses Gerät gleicht nicht mehr ab. Die Datei im Ordner und die anderen Geräte bleiben, wie sie sind.", "Ausschalten")))
+      await run(() => invoke<string>("sync_setup", { folder: null, password: null }));
+  };
+  const setup = async () => {
     const picked = isMobile ? await api.folderPick().catch((e) => (tell("Ordner nicht verfügbar", String(e)), null)) : null;
     const folder = isMobile ? picked?.path : await openDialog({ directory: true, multiple: false });
     if (typeof folder !== "string") return;
     const password = await askPassword("Passwort für den Abgleich", "Auf allen Geräten dasselbe Passwort (mindestens 8 Zeichen). Ohne dieses Passwort lässt sich die Datei im Ordner nicht öffnen.", "Weiter");
     if (password) await run(() => invoke<string>("sync_setup", { folder, password, bookmark: picked?.bookmark ?? null }));
   };
+  $("sync-setup").onclick = () => void setup();
   $("sync-run").onclick = () => void run(async () => (await invoke<[string, boolean] | null>("sync_now"))?.[0] ?? "");
-  $("sync-off").onclick = async () => {
-    if (await ask("Abgleich ausschalten?", "Dieses Gerät gleicht nicht mehr ab. Die Datei im Ordner und die anderen Geräte bleiben, wie sie sind.", "Ausschalten")) await run(() => invoke<string>("sync_setup", { folder: null, password: null }));
-  };
   await show();
 }
 

@@ -104,7 +104,7 @@ const CONTROLS: Record<string, string> = {
   "terminal.profiles": "#settings-profiles",
   "terminal.defaultProfile": "#settings-profiles",
   "ai.model": "#settings-ai-model",
-  "ai.url": "#settings-ai-url",
+  "ai.url": "#settings-ai-url, [name=aiProvider]",
 };
 
 /** Feste Werte in den Einstellungen sperren und den Hinweis zeigen. */

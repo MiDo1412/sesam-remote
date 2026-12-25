@@ -19,10 +19,10 @@ Sesam läuft portabel, wenn neben der App eine Datei `portable` oder ein Ordner 
 | SSH-Host-Schlüssel | `~/.ssh/known_hosts` wie OpenSSH | gleich |
 | Temporäres (Vorschau, Ablage) | Temp-Ordner des Systems, wird aufgeräumt | gleich |
 
-Zugangsdaten reisen nur mit, wenn du es einschaltest: Einstellungen › Zugangsdaten › «Verschlüsselte Datei verwenden …»
+Zugangsdaten reisen nur mit, wenn du es einschaltest: Einstellungen › Zugangsdaten › Geheimnisse › «Verschlüsselte Datei …»
 legt sie in `Sesam-Daten/tresor.sesam` (Argon2id + AES-256-GCM, eigenes Passwort, Sesam fragt bei jedem Start).
 Vorhandene Geheimnisse aus dem Schlüsselbund nimmt Sesam dabei mit. «Zurück zum Schlüsselbund …» kehrt das um.
-Ohne die Datei bleiben sie im Schlüsselbund des Rechners; dann hilft «Sichern …» und «Einlesen …» (verschlüsselte
+Ohne die Datei bleiben sie im Schlüsselbund des Rechners; dann hilft «Sicherung erstellen …» und «Sicherung einlesen …» (Zugangsdaten › …) (verschlüsselte
 `.sesam`-Datei) für den Umzug.
 
 ## Hinweise

@@ -10,7 +10,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { saveTermSettings, termSettings } from "./termthemes";
 import { schemeGallery } from "./schemegallery";
-import { ask, tell } from "./ui";
+import { ask, askText, tell } from "./ui";
+import { schemes } from "./schemegallery";
+import { initFieldHelp } from "./fieldhelp";
 import { enhanceSelect } from "./menu";
 import { renderCredList } from "./creds";
 import { renderProfiles } from "./termprofiles";
@@ -61,7 +63,7 @@ let trashMenu: ReturnType<typeof enhanceSelect> | undefined;
 let editorMenu: ReturnType<typeof enhanceSelect> | undefined;
 let daysMenu: ReturnType<typeof enhanceSelect> | undefined;
 let langMenu: ReturnType<typeof enhanceSelect> | undefined;
-let probeMenu: ReturnType<typeof enhanceSelect> | undefined;
+let fontMenu: ReturnType<typeof enhanceSelect> | undefined;
 let trashMaxMenu: ReturnType<typeof enhanceSelect> | undefined;
 let keysMenu: { sync(): void } | undefined;
 let sizeWatch: ResizeObserver | null = null;
@@ -130,24 +132,22 @@ export async function openSettings(tab = "general") {
   keysMenu ??= enhanceSelect(keys);
   keysMenu.sync();
   keys.onchange = () => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), systemKeys: keys.value }));
-  const probe = dlg.querySelector<HTMLSelectElement>("[name=onlineProbe]")!;
-  probe.value = appSettings().onlineProbe ? "on" : "off";
-  probeMenu ??= enhanceSelect(probe);
-  probeMenu.sync();
-  probe.onchange = () => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), onlineProbe: probe.value === "on" }));
+  const probe = dlg.querySelector<HTMLInputElement>("[name=onlineProbe]")!;
+  probe.checked = appSettings().onlineProbe;
+  probe.onchange = () => localStorage.setItem(KEY, JSON.stringify({ ...appSettings(), onlineProbe: probe.checked }));
   // Windows und macOS fangen die Kombinationen ab (kbhook.rs), Linux noch nicht.
   const row = $("system-keys-row");
-  const note = row.nextElementSibling as HTMLElement;
-  row.hidden = note.hidden = isMobile || !/Windows|Mac/.test(navigator.userAgent);
-  if (isMac) {
-    row.querySelector("span")!.textContent = "Mac-Tastenkürzel an den Remotecomputer";
-    note.textContent =
-      "Gilt für ⌘Tab, ⌘`, ⌘Leertaste, ⌃Leertaste, ⌃Pfeiltasten und ⌘⇧3/4/5; ⌘ kommt drüben als Windows-Taste an. ⌘Q, ⌘H, ⌘W und ⌘⌥Esc bleiben beim Mac. «Aktiv» heisst: Sesam ist vorne und das Remote-Bild hat den Fokus oder die Maus ist darüber. Dafür braucht Sesam einmal die Freigabe von macOS (Datenschutz & Sicherheit).";
+  row.hidden = isMobile || !/Windows|Mac/.test(navigator.userAgent);
+  const keysLabel = row.querySelector<HTMLElement>(".set-label")!;
+  if (isMac && keysLabel.firstChild?.nodeType === Node.TEXT_NODE) {
+    keysLabel.firstChild.textContent = "Mac-Kurzbefehle an den Remotecomputer";
+    keysLabel.dataset.tip = "⌘Tab, ⌘Leertaste, ⌃Pfeiltasten und ⌘⇧3/4/5; ⌘ kommt drüben als Windows-Taste an. ⌘Q, ⌘H und ⌘W bleiben beim Mac. Braucht einmal die Freigabe unter Datenschutz & Sicherheit.";
+    keys.setAttribute("aria-label", "Mac-Kurzbefehle an den Remotecomputer");
   }
   // Dateien bearbeiten mit … (iPad/iPhone: nur Sesams Editor, andere Apps können die Datei nicht zurückgeben)
   const ed = dlg.querySelector<HTMLSelectElement>("[name=fileEditor]")!;
   const edNote = $("settings-editor-path");
-  ed.closest<HTMLElement>(".row")!.hidden = isMobile;
+  $("editor-row").hidden = isMobile;
   const edShow = () => {
     const a = appSettings();
     ed.value = a.editor === "custom" && !a.editorPath ? "sesam" : a.editor;
@@ -181,20 +181,56 @@ export async function openSettings(tab = "general") {
   langSel.onchange = () => setLangPref(langSel.value as LangPref); // lädt neu, damit alles in der neuen Sprache steht
   const t = termSettings();
   const list = $("settings-schemes");
-  // Galerie mit Vorschau; die Auswahl wirkt sofort auf offene Shells.
-  list.replaceChildren(schemeGallery(t.theme, (id) => saveTermSettings({ ...termSettings(), theme: id })));
+  // Galerie mit Vorschau, aufklappbar unter der Zeile; die Auswahl wirkt sofort auf offene Shells.
+  const schemeName = (id: string) => ($("settings-scheme-name").textContent = tr(schemes().find(([k]) => k === id)?.[1] ?? id));
+  schemeName(t.theme);
+  list.replaceChildren(schemeGallery(t.theme, (id) => (saveTermSettings({ ...termSettings(), theme: id }), schemeName(id))));
+  const schemeToggle = $<HTMLButtonElement>("settings-scheme-toggle");
+  const showGallery = (open: boolean) => {
+    list.hidden = !open;
+    schemeToggle.setAttribute("aria-expanded", String(open));
+    schemeToggle.textContent = tr(open ? "Fertig" : "Ändern …");
+  };
+  showGallery(false);
+  schemeToggle.onclick = () => showGallery(schemeToggle.getAttribute("aria-expanded") !== "true");
   const size = $<HTMLInputElement>("settings-fontsize");
   size.value = String(t.fontSize);
-  size.onchange = () => saveTermSettings({ ...termSettings(), fontSize: Math.max(8, Math.min(32, Number(size.value) || 13)) });
-  const fam = $<HTMLInputElement>("settings-fontfamily");
-  fam.value = t.fontFamily;
-  fam.onchange = () => saveTermSettings({ ...termSettings(), fontFamily: fam.value.trim() });
+  const setSize = (n: number) => {
+    const v = Math.max(8, Math.min(32, Math.round(n) || 13));
+    size.value = String(v);
+    saveTermSettings({ ...termSettings(), fontSize: v });
+  };
+  size.onchange = () => setSize(Number(size.value));
+  for (const b of dlg.querySelectorAll<HTMLButtonElement>(".stepper [data-step]")) b.onclick = () => setSize(Number(size.value) + Number(b.dataset.step));
+  const fam = $<HTMLSelectElement>("settings-fontfamily");
+  const fillFonts = (cur: string) => {
+    const names = monoFonts();
+    fam.replaceChildren(
+      new Option(tr("Passend zum Design"), ""),
+      ...names.map((n) => new Option(n, n)),
+      ...(cur && !names.includes(cur) ? [new Option(cur, cur)] : []),
+      new Option(tr("Andere …"), "\u0000other"),
+    );
+    fam.value = cur;
+    fontMenu?.sync();
+  };
+  fillFonts(t.fontFamily);
+  fontMenu ??= enhanceSelect(fam);
+  fontMenu.sync();
+  fam.onchange = async () => {
+    let v = fam.value;
+    if (v === "\u0000other") v = (await askText("Schriftart", "Name einer installierten Schrift, zum Beispiel «Fira Code».", "Übernehmen", termSettings().fontFamily)) ?? termSettings().fontFamily;
+    saveTermSettings({ ...termSettings(), fontFamily: v.trim() });
+    fillFonts(v.trim());
+  };
   const rightCopy = $<HTMLInputElement>("settings-rightcopy");
   rightCopy.checked = !!t.rightClickCopy;
   rightCopy.onchange = () => saveTermSettings({ ...termSettings(), rightClickCopy: rightCopy.checked });
   const mem = $<HTMLInputElement>("settings-memory");
   mem.checked = !!t.memory;
-  mem.onchange = () => saveTermSettings({ ...termSettings(), memory: mem.checked });
+  const memRow = () => ($("settings-memory-days-row").hidden = !mem.checked);
+  memRow();
+  mem.onchange = () => (saveTermSettings({ ...termSettings(), memory: mem.checked }), memRow());
   const days = $<HTMLSelectElement>("settings-memory-days");
   days.value = String(t.memoryDays ?? 30);
   days.onchange = () => saveTermSettings({ ...termSettings(), memoryDays: Number(days.value) });
@@ -206,11 +242,31 @@ export async function openSettings(tab = "general") {
   const aiKey = $<HTMLInputElement>("settings-ai-key");
   const aiModel = $<HTMLInputElement>("settings-ai-model");
   const aiState = $("settings-ai-state");
-  const showAi = (has: boolean) => ((aiState.textContent = has ? tr("Schlüssel ist im Schlüsselbund gespeichert.") : tr("Kein Schlüssel gespeichert.")), ($("settings-ai-remove").hidden = !has));
+  // Gespeichert: nur «Entfernen»; sonst Feld und «Sichern» (der Schlüssel selbst kommt nie zurück in die Oberfläche).
+  const showAi = (has: boolean) => {
+    aiState.textContent = tr(has ? "Im Schlüsselbund gespeichert" : "console.anthropic.com, Kosten über dein Konto");
+    $("settings-ai-remove").hidden = !has;
+    aiKey.hidden = $("settings-ai-save").hidden = has;
+  };
   aiModel.value = t.aiModel ?? "";
+  const provider = (local: boolean) => {
+    $("ai-key-row").hidden = local;
+    $("ai-url-row").hidden = !local;
+    aiModel.placeholder = local ? "llama3.2" : "claude-opus-5-5";
+  };
+  for (const r of dlg.querySelectorAll<HTMLInputElement>("[name=aiProvider]")) {
+    r.checked = r.value === (t.aiUrl ? "local" : "claude");
+    r.onchange = () => {
+      provider(r.value === "local");
+      // Zurück zu Claude: Adresse leeren, sonst bliebe das eigene Modell aktiv
+      if (r.value === "claude") (aiUrl.value = ""), saveTermSettings({ ...termSettings(), aiUrl: "" });
+      else aiUrl.focus();
+    };
+  }
   aiModel.onchange = () => saveTermSettings({ ...termSettings(), aiModel: aiModel.value.trim() });
   const aiUrl = $<HTMLInputElement>("settings-ai-url");
   aiUrl.value = t.aiUrl ?? "";
+  provider(!!t.aiUrl);
   aiUrl.onchange = () => {
     const v = aiUrl.value.trim();
     if (v && !/^https?:\/\/[^\s/]+/i.test(v)) return void tell("Adresse prüfen", "Bitte eine Adresse mit http:// oder https:// eingeben, zum Beispiel http://localhost:11434.");
@@ -228,6 +284,12 @@ export async function openSettings(tab = "general") {
   $("about-sponsor").hidden = isMobile;
   $("about-sponsor").onclick = () => openLink(LINKS.sponsor);
   $("settings-version").textContent = __VERSION_LABEL__ || (await getVersion().catch(() => ""));
+  // Ganze Zeile beschriftet ihr Bedienelement; ausdrücklich, sonst nähme die Beschriftung den Hilfe-Knopf (ⓘ) als Ziel.
+  for (const l of dlg.querySelectorAll<HTMLLabelElement>("label.set-row")) {
+    const c = l.querySelector<HTMLElement>("input, select");
+    if (c && !l.htmlFor) l.htmlFor = c.id ||= `set-${c.getAttribute("name")}`;
+  }
+  initFieldHelp(dlg);
   void renderUpdate();
   lockSettings(dlg);
   if (!isPhone || tab !== "general") show(tab);
@@ -243,11 +305,25 @@ export async function openSettings(tab = "general") {
   dlg.querySelector<HTMLButtonElement>(`[data-pane="${tab}"]`)?.focus({ preventScroll: true });
 }
 
+/** Installierte Monospace-Schriften aus einer kurzen Liste (Canvas-Messung: weicht die Breite von beiden Ersatzschriften
+ *  ab, ist die Schrift da). Die gebündelte JetBrains Mono gibt es immer. */
+let fontCache: string[] | undefined;
+function monoFonts(): string[] {
+  if (fontCache) return fontCache;
+  const ctx = document.createElement("canvas").getContext("2d");
+  const probe = "mmmmmmmmmmlli10OO@#";
+  const w = (f: string) => (ctx ? ((ctx.font = `32px ${f}`), ctx.measureText(probe).width) : 0);
+  const base = ["monospace", "serif"].map((b) => [b, w(b)] as const);
+  const has = (n: string) => base.every(([b, bw]) => w(`"${n}", ${b}`) !== bw);
+  const list = ["Cascadia Mono", "Cascadia Code", "Consolas", "SF Mono", "Menlo", "Monaco", "Ubuntu Mono", "DejaVu Sans Mono", "Fira Code", "Source Code Pro", "Courier New"];
+  return (fontCache = ["JetBrains Mono Variable", ...list.filter(has)]);
+}
+
 async function renderCerts() {
   const box = $("settings-certs");
   const certs = await invoke<[string, string][]>("certs_list").catch(() => []);
   if (!certs.length) {
-    box.textContent = "Noch keine Zertifikate gemerkt.";
+    box.textContent = tr("Noch keine.");
     return;
   }
   box.replaceChildren(
@@ -256,7 +332,7 @@ async function renderCerts() {
       row.className = "cert-row";
       const name = Object.assign(document.createElement("div"), { className: "cert-host", textContent: host });
       const code = Object.assign(document.createElement("code"), { textContent: fp.replace(/^SHA256:/, "").toLowerCase() });
-      const del = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Entfernen" });
+      const del = Object.assign(document.createElement("button"), { type: "button", className: "plain danger", textContent: "Vergessen" });
       del.onclick = async () => {
         if (!(await ask("Zertifikat vergessen?", `Beim nächsten Verbinden mit ${host} fragt Sesam wieder nach.`, "Vergessen"))) return;
         await invoke("cert_remove", { host });
