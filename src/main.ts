@@ -17,6 +17,7 @@ import { explainRdpError, fetchPorts } from "./ubuntu";
 import { initTerminal, openTerminal } from "./terminal";
 import { appSettings, applyAppearance, LINKS, offerLauncher, openLink, openSettings, openWebsite, settingsWindow, updateNotice } from "./settings";
 import { openFirstAid, serviceOf, type Service } from "./firstaid";
+import { openPasswordless } from "./passwordless";
 import { unlockDesktop } from "./unlock";
 import { openPermissions } from "./permissions";
 import { isTouch } from "./osk";
@@ -997,6 +998,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
     ...usable.map(([view, icon, label]) => ({ value: `open:${view}`, label: `${label} öffnen`, icon })),
     ...(c.sshPort && !desktopProtocol(c) ? [{ value: "unlock", label: "Desktop freischalten …", icon: ICON.key }] : []),
     { value: "edit", label: "Bearbeiten …", icon: ICON.rename, separator: true },
+    ...(c.sshPort && !c.managed ? [{ value: "pwless", label: "Ohne Passwort anmelden …", icon: ICON.key }] : []),
     { value: "fav", label: favs.has(c.id) ? "Aus den Favoriten entfernen" : "Zu den Favoriten", icon: ICON.star },
     { value: "copy", label: "Adresse kopieren", icon: ICON.copy },
     ...(c.sshPort ? [{ value: "health", label: "Zustand prüfen", icon: ICON.health }] : []),
@@ -1021,6 +1023,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   if (cmd === "same") edit({ ...blank(), group: c.group, address: c.address, user: c.user, os: c.os, mac: c.mac }, true);
   if (cmd === "aid") firstAid(c, null);
   if (cmd === "unlock") unlock(c);
+  if (cmd === "pwless") openPasswordless(c, () => void reload());
   if (cmd === "lnk") {
     // Ein Eintrag im Hauptmenü, die Dienste erst danach: hält das Menü kurz genug für kleine Fenster.
     const view = usable.length === 1 ? usable[0][0] : await openMenu(anchor, usable.map(([v, icon, label]) => ({ value: v!, label, icon })));

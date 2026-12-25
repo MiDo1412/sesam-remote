@@ -404,6 +404,87 @@ pub(crate) async fn cred_install_key(path: State<'_, LibraryPath>, id: String, c
     }
 }
 
+/// «Ohne Passwort anmelden», SSH (Ablauf in passwordless::switch). Der neue Schlüssel wird erst gespeichert, wenn
+/// die Anmeldung nur mit ihm geklappt hat. `sudo`: Passwort für sudo, wenn es nicht das gespeicherte ist.
+#[tauri::command]
+pub(crate) async fn ssh_to_key(path: State<'_, LibraryPath>, id: String, trust: Option<String>, lock: bool, sudo: Option<String>) -> Result<String, String> {
+    let c = find(&path, &id)?;
+    if c.id.starts_with("quick-") {
+        return Err("Erst speichern: Eine schnelle Verbindung kann sich keinen Schlüssel merken.".into());
+    }
+    if let Some(cid) = &c.credential_id
+        && cred_keeper(cid)?.is_some()
+    {
+        return Err("Die Zugangsdaten dieser Verbindung liegen in Keeper. Den Schlüssel dort im Eintrag hinterlegen.".into());
+    }
+    let base = ssh_target(&c, trust)?;
+    if let Some(p) = sudo.as_ref().or(base.password.as_ref()) {
+        diag::add_secret(p);
+    }
+    let comment = format!("{}@sesam", if c.user.is_empty() { "sesam" } else { &c.user });
+    let save = |private: &str| -> Result<(), String> {
+        let _g = LIBRARY_LOCK.lock().unwrap();
+        match &c.credential_id {
+            Some(cid) => {
+                let p = creds_path(&path);
+                let mut all = creds::load(&p)?;
+                let x = all.iter_mut().find(|x| &x.id == cid).ok_or("Zugewiesene Zugangsdaten gibt es nicht mehr")?;
+                vault::set(&creds::vault_id(cid), Kind::SshKey, private)?;
+                x.has_key = true;
+                x.updated_at = Some(now_secs());
+                creds::save(&p, &all)
+            }
+            None => {
+                let mut lib = library::load(&path.0)?;
+                let x = lib.iter_mut().find(|x| x.id == c.id).ok_or("Verbindung nicht gefunden")?;
+                vault::set(&c.id, Kind::SshKey, private)?;
+                x.has_key = true;
+                x.updated_at = Some(now_secs());
+                library::save(&path.0, &lib)
+            }
+        }
+    };
+    crate::passwordless::switch(&base, &c.name, &comment, lock, sudo, save).await
+}
+
+/// «Ohne Passwort anmelden», RDP mit GNOME: per SSH ein zufälliges Passwort für die Bildschirmfreigabe des
+/// SSH-Benutzers setzen und als RDP-Passwort der Verbindung speichern. Niemand muss es kennen oder tippen.
+#[tauri::command]
+pub(crate) async fn rdp_auto_password(path: State<'_, LibraryPath>, id: String, trust: Option<String>) -> Result<String, String> {
+    use crate::passwordless as pl;
+    let c = find(&path, &id)?;
+    if c.id.starts_with("quick-") {
+        return Err("Erst speichern: Eine schnelle Verbindung kann sich kein Passwort merken.".into());
+    }
+    if c.rdp_port.is_none() || c.rdp_target == "login" {
+        return Err("Geht nur für die Bildschirmfreigabe eines angemeldeten Benutzers, nicht für den Anmeldebildschirm.".into());
+    }
+    if !c.rdp_session_user.trim().is_empty() && c.rdp_session_user.trim() != c.user {
+        return Err(format!("Sesam kann nur die Freigabe von {} einrichten (dem SSH-Benutzer), nicht die von {}.", c.user, c.rdp_session_user.trim()));
+    }
+    let name = match c.rdp_user.trim() {
+        "" => c.user.clone(),
+        u => u.to_string(),
+    };
+    let pw = pl::random_password()?;
+    diag::add_secret(&pw);
+    let h = ssh::connect(&ssh_target(&c, trust)?).await?;
+    let o = pl::run(&h, pl::sh(pl::GNOME_RDP)?, &format!("{name}\n{pw}\n")).await?;
+    if o.code != 0 {
+        let e = String::from_utf8_lossy(&o.err).trim().to_string();
+        return Err(if e.is_empty() { format!("Nicht eingerichtet (Code {}).", o.code) } else { e });
+    }
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut lib = library::load(&path.0)?;
+    let x = lib.iter_mut().find(|x| x.id == c.id).ok_or("Verbindung nicht gefunden")?;
+    vault::set(&c.id, Kind::RdpPassword, &pw)?;
+    x.has_rdp_password = true;
+    x.rdp_credential_id = None;
+    x.updated_at = Some(now_secs());
+    library::save(&path.0, &lib)?;
+    Ok(format!("Die Bildschirmfreigabe von {} hat jetzt ein zufälliges Passwort, das nur Sesam kennt. «{}» meldet sich per RDP ohne Eingabe an.", c.user, c.name))
+}
+
 /// Gespeichertes Passwort anzeigen bzw. kopieren: nur nach Touch ID/Face ID bzw. Passwort des Geräts.
 #[tauri::command]
 pub(crate) async fn cred_reveal(window: tauri::WebviewWindow, path: State<'_, LibraryPath>, id: String) -> Result<String, String> {

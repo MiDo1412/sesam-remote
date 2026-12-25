@@ -400,7 +400,7 @@ impl Sftp {
 
 /// Fehler von `sudo` in verständlichen Text; `SUDO_PASSWORD` = Passwort nötig (Oberfläche fragt einmal nach).
 pub const SUDO_PASSWORD: &str = "SUDO_PASSWORD";
-fn sudo_error(e: &str, code: u32) -> String {
+pub(crate) fn sudo_error(e: &str, code: u32) -> String {
     let l = e.to_lowercase();
     if l.contains("a password is required") || l.contains("no tty present") || l.contains("terminal is required") {
         SUDO_PASSWORD.into()

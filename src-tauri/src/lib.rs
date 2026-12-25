@@ -29,6 +29,7 @@ mod ftp;
 mod library;
 mod managed;
 mod manager;
+mod passwordless;
 mod perms;
 #[cfg(target_os = "linux")]
 mod launcher;
@@ -509,6 +510,8 @@ pub fn run() {
             cred_generate_key,
             cred_public_key,
             cred_install_key,
+            ssh_to_key,
+            rdp_auto_password,
             cred_reveal,
             cred_duplicate,
             cred_save,
