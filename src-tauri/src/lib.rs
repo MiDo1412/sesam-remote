@@ -1,6 +1,10 @@
 #[cfg(any(target_os = "macos", target_os = "ios", windows))]
 mod auth;
 mod backup;
+#[cfg(desktop)]
+mod cli;
+#[cfg(desktop)]
+mod mcp;
 mod clipshare;
 mod creds;
 mod diag;
@@ -59,11 +63,68 @@ use vault::Kind;
 mod commands;
 use commands::{library::*, conn::*, shell::*, files::*, system::*, updates::*, vnc::*, rdp::*};
 
+/// Ziel des ersten Starts über die Konsole, bis die Oberfläche es abholt (`cli_start_link`).
+#[cfg(desktop)]
+static CLI_START: Mutex<Option<String>> = Mutex::new(None);
+
+#[cfg(desktop)]
+fn cli_link(args: &[String]) -> Option<cli::Cmd> {
+    // macOS hängt beim Start aus dem Finder mitunter «-psn_…» an
+    let args: Vec<String> = args.iter().filter(|a| !a.starts_with("-psn_")).cloned().collect();
+    if args.is_empty() {
+        return Some(cli::Cmd::Start);
+    }
+    let lib = cli::library_file().map(|f| cli::Lib::load(&f)).unwrap_or_default();
+    cli::parse(&args, &lib).ok()
+}
+
+/// `Some(exit_code)`: fertig, ohne Fenster.
+#[cfg(desktop)]
+fn cli_startup() -> Option<i32> {
+    let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with("-psn_")).collect();
+    if args.is_empty() {
+        return None;
+    }
+    let lib = || cli::library_file().map(|f| cli::Lib::load(&f)).unwrap_or_default();
+    let out = |code: i32, text: &str| {
+        cli::attach_console();
+        if code == 0 { print!("{text}") } else { eprintln!("sesam-remote: {text}") }
+        Some(code)
+    };
+    match cli::parse(&args, &lib()) {
+        Ok(cli::Cmd::Start) => None,
+        Ok(cli::Cmd::Help) => out(0, cli::HELP),
+        Ok(cli::Cmd::Version) => out(0, &format!("Sesam Remote {}\n", env!("CARGO_PKG_VERSION"))),
+        Ok(cli::Cmd::List { json }) => out(0, &cli::list_text(&lib(), json)),
+        // stdin/stdout gehören dem MCP-Client; keine Konsole anhängen
+        Ok(cli::Cmd::Mcp) => Some(mcp::run()),
+        Ok(cli::Cmd::Link(l)) => {
+            *CLI_START.lock().unwrap() = Some(l);
+            None
+        }
+        Err(e) => out(e.code, &e.text),
+    }
+}
+
+/// Die Oberfläche holt beim Start das Ziel aus der Befehlszeile ab (einmal).
+#[tauri::command]
+fn cli_start_link() -> Option<String> {
+    #[cfg(desktop)]
+    return CLI_START.lock().unwrap().take();
+    #[cfg(not(desktop))]
+    None
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Hilfsprozess für die Windows-Tastenkombinationen (siehe kbhook), startet ohne Fenster und ohne Tauri.
     if std::env::args().nth(1).as_deref() == Some("--kbhook-helper") {
         return kbhook::helper(std::env::args().nth(2).and_then(|p| p.parse().ok()).unwrap_or(0));
+    }
+    // Aufruf über die Konsole (src/cli.rs): Hilfe, Liste und MCP enden hier; ein Ziel öffnet die Oberfläche.
+    #[cfg(desktop)]
+    if let Some(code) = cli_startup() {
+        std::process::exit(code);
     }
     portable::prepare_webview();
     let builder = tauri::Builder::default();
@@ -86,7 +147,11 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     // Zweiter Start (z. B. Klick auf eine Verknüpfung): Link an die laufende App, Fenster nach vorne. Nur Desktop.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        // Ziel aus der Konsole; der zweite Prozess hat Fehler schon selbst gemeldet.
+        if let Some(cli::Cmd::Link(l)) = cli_link(argv.get(1..).unwrap_or_default()) {
+            let _ = app.emit("cli-link", l);
+        }
         if let Some(w) = app.get_webview_window("main") {
             let _ = w.show();
             let _ = w.unminimize();
@@ -196,6 +261,7 @@ pub fn run() {
                     .item(&setup)
                     .item(&connect)
                     .text("help:komfort", "Komfortfunktionen")
+                    .text("help:konsole", "Konsole und KI-Assistenten")
                     .separator()
                     .text("cmd:news", "Was ist neu in dieser Version")
                     .text("cmd:issue", "Fehler melden oder Idee teilen …")
@@ -268,6 +334,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            cli_start_link,
             key_capture,
             relabel_menu,
             library_list,

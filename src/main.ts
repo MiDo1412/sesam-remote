@@ -20,7 +20,7 @@ import { openFirstAid, serviceOf, type Service } from "./firstaid";
 import { unlockDesktop } from "./unlock";
 import { openPermissions } from "./permissions";
 import { isTouch } from "./osk";
-import { initQuick } from "./quick";
+import { initQuick, quickConnection, PORT as QUICK_PORT, type QuickKind } from "./quick";
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
 import { openRecall } from "./recall";
@@ -342,7 +342,9 @@ async function reload() {
   void probeAll();
   if (!startLinkDone && !detachedWindow) {
     startLinkDone = true;
-    deepLinkCurrent().then((urls) => urls?.forEach(handleLink)).catch(() => {});
+    deepLinkCurrent().then((urls) => urls?.forEach((x) => handleLink(x))).catch(() => {});
+    // Erster Start über die Konsole: Ziel aus den Parametern
+    invoke<string | null>("cli_start_link").then((x) => x && handleLink(x, true)).catch(() => {});
   }
 }
 
@@ -994,8 +996,9 @@ async function mergeInto(target: Connection, source: Connection) {
   }
 }
 
-/** sesam://open?id=…&view=… (Desktop-Verknüpfung) */
-function handleLink(url: string) {
+/** sesam://open?id=…&view=…&fullscreen=1 (Desktop-Verknüpfung, Konsole), sesam://connect?proto=…&host=… (Konsole).
+ *  `trusted`: kommt aus der Befehlszeile (src-tauri/src/cli.rs), nicht von einer Webseite oder einem fremden Link. */
+function handleLink(url: string, trusted = false) {
   try {
     const u = new URL(url);
     if (u.protocol !== "sesam:") return;
@@ -1006,14 +1009,44 @@ function handleLink(url: string) {
       const w = workspaces.find((x) => x.name === u.searchParams.get("name"));
       return w ? void runWorkspace(w) : tell("Arbeitsbereich nicht gefunden", "Die Verknüpfung zeigt auf einen Arbeitsbereich, den es nicht mehr gibt.");
     }
-    const id = u.searchParams.get("id");
     const view = (u.searchParams.get("view") ?? "") as Connection["defaultView"];
+    const fullscreen = u.searchParams.get("fullscreen") === "1";
+    if (u.host === "connect") return void connectLink(u.searchParams, view, fullscreen, trusted);
+    const id = u.searchParams.get("id");
     const c = items.find((x) => x.id === id);
     if (!c) return tell("Verbindung nicht gefunden", "Die Verknüpfung zeigt auf eine Verbindung, die es nicht mehr gibt.");
-    open(c, ["desktop", "shell", "files"].includes(view) ? view : mainView(c));
+    openView(c, ["desktop", "shell", "files"].includes(view) ? view : mainView(c), fullscreen);
   } catch {
     /* kein gültiger Link */
   }
+}
+
+const LINK_KIND: Record<string, QuickKind> = { rdp: "rdp", vnc: "vnc", ssh: "shell", sftp: "files", ftp: "ftp", ftps: "ftp" };
+
+/** Schnelle Verbindung aus einem Link. Fremde Links (Webseite, Mail) fragen vorher und nehmen keine gespeicherten
+ *  Zugangsdaten mit: sonst könnte ein Link sie an einen beliebigen Server schicken. */
+async function connectLink(q: URLSearchParams, view: Connection["defaultView"], fullscreen: boolean, trusted: boolean) {
+  const k = LINK_KIND[q.get("proto") ?? ""];
+  const host = (q.get("host") ?? "").trim();
+  if (!k || !host) return tell("Link unvollständig", "Der Link nennt kein bekanntes Protokoll oder keine Adresse.");
+  const port = Number(q.get("port")) || (q.get("proto") === "ftps" ? 990 : QUICK_PORT[k]);
+  const user = q.get("user") ?? "";
+  const target = `${q.get("proto")}://${user ? user + "@" : ""}${host}:${port}`;
+  if (!trusted && !(await ask("Verbindung aus einem Link öffnen?", `Ein Link möchte eine Verbindung zu ${target} öffnen. Nur fortfahren, wenn du ihn selbst angeklickt hast und dem Ziel vertraust.`, "Verbinden"))) return;
+  const c = quickConnection(k, host, port, user);
+  if (trusted && q.get("credential")) c.credentialId = q.get("credential");
+  try {
+    c.id = await api.quickRegister(c);
+    openView(c, ["desktop", "shell", "files"].includes(view) ? view : c.defaultView, fullscreen);
+  } catch (e) {
+    tell("Nicht verbunden", String(e));
+  }
+}
+
+/** Öffnen, auf Wunsch gleich im Vollbild (nur Desktop; der Knopf entsteht mit dem Tab). */
+function openView(c: Connection, view: Connection["defaultView"], fullscreen = false) {
+  open(c, view);
+  if (fullscreen && view === "desktop") requestAnimationFrame(() => runTool("Vollbild"));
 }
 
 /** Standardansicht, sonst die erste, die die Verbindung hat (Desktop kann ausgeschaltet sein). */
@@ -1094,6 +1127,7 @@ const blank = (): Connection => ({
   skipCertCheck: false,
   sshTunnel: false,
   persistShell: "",
+  aiCommands: false,
   rdpNoNtlm: false,
   rdpLoginScreen: false,
   rdpWebauthn: true,
@@ -1208,6 +1242,7 @@ function edit(c: Connection | null, asNew = false) {
   f.skipCertCheck.checked = editing.skipCertCheck;
   f.sshTunnel.checked = !!editing.sshTunnel;
   f.persistShell.checked = editing.persistShell === "tmux";
+  f.aiCommands.checked = !!editing.aiCommands;
   (form.elements.namedItem("os") as HTMLSelectElement).value = editing.os ?? "";
   fillCreds(editing.credentialId ?? null);
   for (const p of svcPickers) void p.fill(editing[p.name] ?? null);
@@ -1416,6 +1451,7 @@ form.onsubmit = async (ev) => {
     skipCertCheck: fd.get("skipCertCheck") !== null,
     sshTunnel: fd.get("sshTunnel") !== null,
     persistShell: fd.get("persistShell") !== null ? "tmux" : "",
+    aiCommands: fd.get("aiCommands") !== null,
     os: s("os") as Connection["os"],
     credentialId: s("credentialId") || null,
     customThumb: pendingThumb ? true : clearThumb ? false : editing.customThumb,
@@ -1483,9 +1519,11 @@ document.querySelector<HTMLElement>("main > section.list")!.addEventListener("co
   ]).finally(() => at.remove());
   if (v) command(v);
 });
-if (!detachedWindow && !settingsWindow) onOpenUrl((urls) => urls.forEach(handleLink)).catch(() => {});
+if (!detachedWindow && !settingsWindow) onOpenUrl((urls) => urls.forEach((x) => handleLink(x))).catch(() => {});
 // Dock-Menü (macOS): Klick kommt als Link direkt von der App, ohne Umweg über das System.
 if (!detachedWindow && !settingsWindow) listen<string>("link", (e) => handleLink(e.payload));
+// Aufruf über die Konsole, während Sesam schon läuft (src-tauri/src/cli.rs)
+if (!detachedWindow && !settingsWindow) listen<string>("cli-link", (e) => handleLink(e.payload, true));
 if (!detachedWindow && !settingsWindow && !isMobile) updateNotice();
 // Abgleich über einen Ordner (Einstellungen › Zugangsdaten): beim Start, kurz nach Änderungen und alle 5 Minuten.
 let syncTimer = 0;

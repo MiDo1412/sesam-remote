@@ -107,6 +107,8 @@ pub struct Connection {
     pub ssh_tunnel: bool,
     /// Shell auf dem Server halten: "" = aus, "tmux" = in einer tmux-Sitzung (übersteht Unterbrüche).
     pub persist_shell: String,
+    /// KI-Assistenten dürfen über die MCP-Schnittstelle (src/mcp.rs) Befehle per SSH ausführen. Ab Werk aus.
+    pub ai_commands: bool,
 }
 
 impl Default for Connection {
@@ -170,6 +172,7 @@ impl Default for Connection {
             mac: String::new(),
             ssh_tunnel: false,
             persist_shell: String::new(),
+            ai_commands: false,
         }
     }
 }

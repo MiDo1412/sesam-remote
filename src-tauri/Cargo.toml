@@ -96,6 +96,8 @@ argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 # Geräte im lokalen Netz finden (Bonjour/mDNS, reines Rust, MIT/Apache-2.0); iOS bräuchte die Multicast-Berechtigung von Apple.
 mdns-sd = "0.22"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# Datenordner für Konsolenaufruf und MCP ohne Tauri (src/cli.rs); dieselbe Version bringt Tauri schon mit
+dirs = "7"
 arboard = "3"
 portable-pty = "0.9"
 # Automatische Updates (src/update.rs): offizielles Tauri-Plugin, Signatur ed25519 (minisign) Pflicht
@@ -119,7 +121,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 [target.'cfg(windows)'.dependencies]
 ironrdp-cliprdr-native = "0.9"
 # H.264 (EGFX AVC) über Media Foundation; dieselbe Version wie bei cpal/ironrdp im Baum
-windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_Networking_WindowsWebServices", "Win32_System_Com", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_System_WinRT", "Security_Credentials_UI", "Foundation"] }
+windows = { version = "0.62", features = ["Win32_Media_MediaFoundation", "Win32_Networking_WindowsWebServices", "Win32_System_Com", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_Console", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_System_WinRT", "Security_Credentials_UI", "Foundation"] }
 # Windows Hello (src/auth.rs): Ergebnis der WinRT-Abfrage; schon im Baum über windows
 windows-future = "0.3"
 # Passkeys und Sicherheitsschlüssel über RDP (MS-RDPEWA, Kanal «WebAuthN_Channel»): Windows Hello bzw. webauthn.dll

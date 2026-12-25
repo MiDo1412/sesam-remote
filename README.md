@@ -44,6 +44,9 @@ Beim Anlegen klopft Sesam an die üblichen Ports und schaltet ein, was antwortet
 - **Gemeinsame Zwischenablage** für Text, Bilder und Dateien, mit Verlauf.
 - **Wake-on-LAN**, Online-Status, automatisches Neuverbinden und «Erste Hilfe», die Schritt für Schritt
   zeigt, woran eine Verbindung scheitert.
+- **Konsole und KI-Assistenten:** `sesam-remote "Büro-PC"` oder `sesam-remote rdp://host --user mike` öffnet
+  aus jeder Software heraus; `--mcp` macht Sesam zum MCP-Server für Claude & Co.
+  ([docs/hilfe/konsole.md](docs/hilfe/konsole.md)).
 - **Tastenkürzel** wie ⌘Tab bzw. Alt+Tab gehen an den entfernten Rechner, solange sein Bild aktiv ist.
 
 Was auf welchem System geht und warum: [docs/plattformen.md](docs/plattformen.md).

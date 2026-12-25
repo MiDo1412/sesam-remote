@@ -15,6 +15,7 @@ import ssh from "../docs/hilfe/ssh.md?raw";
 import ftp from "../docs/hilfe/ftp.md?raw";
 import creds from "../docs/hilfe/zugangsdaten.md?raw";
 import komfort from "../docs/hilfe/komfort.md?raw";
+import konsole from "../docs/hilfe/konsole.md?raw";
 
 /** Anleitungen aus docs/hilfe; die IDs nutzt auch das Menü «Hilfe» (lib.rs). */
 export const topics = [
@@ -28,6 +29,7 @@ export const topics = [
   { id: "ssh", title: "SSH und SFTP", md: ssh },
   { id: "ftp", title: "FTP und FTPS", md: ftp },
   { id: "komfort", title: "Komfortfunktionen", md: komfort },
+  { id: "konsole", title: "Konsole und KI-Assistenten", md: konsole },
 ] as const;
 
 export type TopicId = (typeof topics)[number]["id"];
@@ -36,7 +38,7 @@ export type TopicId = (typeof topics)[number]["id"];
 const GROUPS: { title: string; ids: TopicId[] }[] = [
   { title: "Zielrechner einrichten", ids: ["rdp-windows", "rdp-gnome", "rdp-xrdp", "macos", "wayvnc"] },
   { title: "Verbinden", ids: ["zugangsdaten", "vnc", "ssh", "ftp"] },
-  { title: "Sesam kennenlernen", ids: ["komfort"] },
+  { title: "Sesam kennenlernen", ids: ["komfort", "konsole"] },
 ];
 
 /** Anleitung, die zur offenen Sitzung passt (Protokoll und System), sonst zum Einstieg. */

@@ -6,10 +6,10 @@ import { openTab, type Kind } from "./tabs";
 import { enhanceSelect } from "./menu";
 import { open as pickFile } from "@tauri-apps/plugin-dialog";
 
-type QuickKind = "rdp" | "vnc" | "shell" | "files" | "ftp";
+export type QuickKind = "rdp" | "vnc" | "shell" | "files" | "ftp";
 interface Recent { kind: QuickKind; address: string; port: number; user: string }
 
-const PORT: Record<QuickKind, number> = { rdp: 3389, vnc: 5900, shell: 22, files: 22, ftp: 21 };
+export const PORT: Record<QuickKind, number> = { rdp: 3389, vnc: 5900, shell: 22, files: 22, ftp: 21 };
 const LABEL: Record<QuickKind, string> = { rdp: "RDP", vnc: "VNC", shell: "SSH", files: "SFTP", ftp: "FTP" };
 const KEY = "sesam.quick";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -42,6 +42,18 @@ if (import.meta.env.DEV) {
   console.assert(a.kind === "shell" && a.user === "benutzer" && a.address === "192.168.1.20" && a.port === 2222, "parseTarget ssh");
   const b = parseTarget("rdp://host.local:3390");
   console.assert(b.kind === "rdp" && b.address === "host.local" && b.port === 3390, "parseTarget rdp");
+}
+
+/** Schnelle Verbindung ohne Zugangsdaten; die Oberfläche (unten) und Links aus der Konsole (src/main.ts) bauen sie gleich. */
+export function quickConnection(k: QuickKind, address: string, port: number, user: string): Connection {
+  return {
+    id: "quick", name: `${address} (schnell)`, group: "", address,
+    vncPort: k === "vnc" ? port : null, sshPort: k === "shell" || k === "files" ? port : null, rdpPort: k === "rdp" ? port : null,
+    rdpDomain: "", rdpUser: "", rdpTarget: "", rdpSessionUser: "", desktopProtocol: k === "vnc" ? "vnc" : "rdp", user,
+    defaultView: k === "shell" ? "shell" : k === "files" || k === "ftp" ? "files" : "desktop", orientation: "landscape",
+    sharedClipboard: true, fitToWindow: true, playAudio: true, rdpMicrophone: false, sharedFolder: "", skipCertCheck: false, os: "", customThumb: false, credentialId: null, rdpCredentialId: null, vncCredentialId: null, gatewayCredentialId: null, rdpNoNtlm: false, rdpWebauthn: true, rdpKdc: "", rdpGateway: "", rdpGatewayUser: "", hasGatewayPassword: false, fileTransfer: "auto", ftpPort: k === "ftp" ? port : null, ftpSecurity: k === "ftp" && port === 990 ? "implicit" : "explicit", vncQuality: "balanced", ftpActive: false, filesVia: "ftp", sshLegacy: false, sshKeepalive: 0, sshCompression: false, forwards: [], jumpHost: "", sshAgent: false, agentForward: false, mac: "", sshTunnel: false,
+    hasPassword: false, hasVncPassword: false, hasRdpPassword: false, hasKey: false, lastUsed: null,
+  };
 }
 
 const recents = (): Recent[] => {
@@ -155,14 +167,7 @@ export function initQuick(onSaveAsConnection: (c: Connection) => void) {
     const port = Number(f.port.value) || PORT[k];
     const user = f.user.value.trim() || p.user || "";
     const address = p.address ?? "";
-    const c: Connection = {
-      id: "quick", name: `${address} (schnell)`, group: "", address,
-      vncPort: k === "vnc" ? port : null, sshPort: k === "shell" || k === "files" ? port : null, rdpPort: k === "rdp" ? port : null,
-      rdpDomain: "", rdpUser: "", rdpTarget: "", rdpSessionUser: "", desktopProtocol: k === "vnc" ? "vnc" : "rdp", user,
-      defaultView: k === "shell" ? "shell" : k === "files" || k === "ftp" ? "files" : "desktop", orientation: "landscape",
-      sharedClipboard: true, fitToWindow: true, playAudio: true, rdpMicrophone: false, sharedFolder: "", skipCertCheck: false, os: "", customThumb: false, credentialId: null, rdpCredentialId: null, vncCredentialId: null, gatewayCredentialId: null, rdpNoNtlm: false, rdpWebauthn: true, rdpKdc: "", rdpGateway: "", rdpGatewayUser: "", hasGatewayPassword: false, fileTransfer: "auto", ftpPort: k === "ftp" ? port : null, ftpSecurity: k === "ftp" && port === 990 ? "implicit" : "explicit", vncQuality: "balanced", ftpActive: false, filesVia: "ftp", sshLegacy: false, sshKeepalive: 0, sshCompression: false, forwards: [], jumpHost: "", sshAgent: false, agentForward: false, mac: "", sshTunnel: false,
-      hasPassword: false, hasVncPassword: false, hasRdpPassword: false, hasKey: false, lastUsed: null,
-    };
+    const c = quickConnection(k, address, port, user);
     try {
       const ks = k === "shell" || k === "files" ? keySel.value : "";
       if (ks.startsWith("cred:")) c.credentialId = ks.slice(5);

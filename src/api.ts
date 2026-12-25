@@ -81,6 +81,8 @@ export interface Connection {
   sshTunnel: boolean;
   /** "" = aus, "tmux" = Shell auf dem Server halten. */
   persistShell?: string;
+  /** KI-Assistenten dürfen über MCP Befehle ausführen (ab Werk aus). */
+  aiCommands?: boolean;
 }
 
 export interface Cred {

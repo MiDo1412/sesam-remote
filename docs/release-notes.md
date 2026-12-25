@@ -18,6 +18,12 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ## In Arbeit
 
+### Neu
+
+- **Aufruf über die Konsole:** `sesam-remote "Büro-PC"` öffnet eine gespeicherte Verbindung, `sesam-remote rdp://host --user mike` eine schnelle; dazu `--view`, `--fullscreen`, `--credential`, `--workspace` und `--list`. So lässt sich Sesam in einer anderen Software als Remote-Werkzeug eintragen. Hilfe › Konsole und KI-Assistenten.
+- **MCP-Schnittstelle:** `sesam-remote --mcp` macht Sesam zum MCP-Server für KI-Assistenten wie Claude: Verbindungen auflisten, in Sesam öffnen, Serverzustand lesen. Befehle nur auf Verbindungen mit dem neuen Schalter «KI darf Befehle ausführen» (ab Werk aus). Zugangsdaten gibt Sesam nie heraus.
+- **Links für schnelle Verbindungen:** `sesam://connect?proto=ssh&host=…`; aus einer Webseite oder Mail fragt Sesam vorher nach.
+
 ## 26.12.1 — 2026-12-11
 
 Runde 17: neues Aussehen, Arbeitsbereiche, Serverzustand, Befehle auf mehreren Servern, Shell-Gedächtnis, «Erklären» und Anmeldung mit Passkeys, Sicherheitsschlüsseln und Entra ID.

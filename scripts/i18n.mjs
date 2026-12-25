@@ -38,7 +38,8 @@ for (const f of readdirSync(root + "/src", { recursive: true }).map(String).filt
   visit(sf);
 }
 add(readFileSync(root + "/index.html", "utf8").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ""));
-for (const f of readdirSync(root + "/src-tauri/src", { recursive: true }).filter((f) => String(f).endsWith(".rs"))) {
+// cli.rs und mcp.rs schreiben nur in die Konsole bzw. an KI-Assistenten, nie in die Oberfläche
+for (const f of readdirSync(root + "/src-tauri/src", { recursive: true }).filter((f) => String(f).endsWith(".rs") && !["cli.rs", "mcp.rs"].includes(String(f)))) {
   const src = readFileSync(`${root}/src-tauri/src/${f}`, "utf8").replace(/(^|\s)\/\/.*$/gm, "$1").replace(/#\[cfg\(test\)\][\s\S]*$/m, "");
   // Menüleiste (macOS, Windows, Linux): Beschriftungen in SubmenuBuilder::new / .text / with_id
   for (const m of src.matchAll(/(?:SubmenuBuilder::new\(\s*app,\s*|\.text\(\s*"[^"]*",\s*|with_id\(\s*"[^"]*",\s*)"([^"]+)"/g)) if (LABEL.test(m[1].trim()) || isText(m[1])) exact.add(m[1].trim());

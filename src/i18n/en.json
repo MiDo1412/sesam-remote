@@ -1836,5 +1836,12 @@
  "Anmeldefenster nicht verfügbar": "Sign-in window not available",
  "Es läuft schon eine Anmeldung.": "A sign-in is already in progress.",
  "Ordner nicht verfügbar": "Folder not available",
- "Ungültige Anmeldeadresse": "Invalid sign-in address"
+ "Ungültige Anmeldeadresse": "Invalid sign-in address",
+ "KI darf Befehle ausführen": "AI May Run Commands",
+ "Ein KI-Assistent, der Sesam über die MCP-Schnittstelle nutzt, darf auf dieser Verbindung Befehle per SSH ausführen, mit deinen Zugangsdaten. Nur für Server einschalten, bei denen du das willst; dein KI-Programm fragt zusätzlich vor jedem Befehl.": "An AI assistant using Sesam through the MCP interface may run commands over SSH on this connection, with your credentials. Only turn this on for servers where you want that; your AI app also asks before every command.",
+ "Konsole und KI-Assistenten": "Command Line and AI Assistants",
+ "Link unvollständig": "Incomplete link",
+ "Der Link nennt kein bekanntes Protokoll oder keine Adresse.": "The link names no known protocol or no address.",
+ "Verbindung aus einem Link öffnen?": "Open connection from a link?",
+ "Ein Link möchte eine Verbindung zu {} öffnen. Nur fortfahren, wenn du ihn selbst angeklickt hast und dem Ziel vertraust.": "A link wants to open a connection to {}. Only continue if you clicked it yourself and trust the destination."
 }
