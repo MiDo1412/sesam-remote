@@ -37,6 +37,8 @@ Sesam kennt `rdp://`, `vnc://`, `ssh://`, `sftp://`, `ftp://` und `ftps://`. Ein
 | `--workspace NAME` | Arbeitsbereich öffnen |
 | `--new`, `--quick` | Fenster «Neue Verbindung» bzw. «Schnelle Verbindung» |
 | `--list`, `--list --json` | gespeicherte Verbindungen auflisten, ohne Zugangsdaten |
+| `--import DATEI` | Verbindungen aus einem Sesam-Export, einer `.rdp`-Datei oder SSH-Konfiguration übernehmen; Sesam zeigt vorher die Auswahl |
+| `--export DATEI [--group NAME]` | Verbindungen ohne Passwörter in eine Datei schreiben, ohne Fenster (z. B. für Intune) |
 | `--help`, `--version` | Hilfe, Version |
 
 Für eine andere Software trägst du das Programm und als Parameter zum Beispiel `rdp://{Adresse} --user {Benutzer}` ein; die Platzhalter heissen dort je nach Software anders. Fehler meldet Sesam in der Konsole und mit dem Exit-Code: 0 in Ordnung, 2 falscher Aufruf, 3 Verbindung, Zugangsdaten oder Arbeitsbereich nicht gefunden.

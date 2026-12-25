@@ -8,7 +8,7 @@ import { desktopTab } from "./desktop";
 import { filesTab } from "./files";
 import { detachedWindow, detachToken, initTabs, jumpCommands, openTab, openWorkspace, snapshotTabs, tabCommands, runTool, setLibrary, showLibrary, showSession, takeOver } from "./tabs";
 import { ask, askPassword, askText, choose, tell } from "./ui";
-import { openExport, openImport } from "./importer";
+import { fromFile as importFromFile, openExport, openImport } from "./importer";
 import { openHelp, topicFor, topics } from "./help";
 import { connectionCommands, initPalette } from "./palette";
 import { clipHistory, initClipHistory } from "./cliphistory";
@@ -1079,6 +1079,8 @@ function handleLink(url: string, trusted = false) {
       const w = workspaces.find((x) => x.name === u.searchParams.get("name"));
       return w ? void runWorkspace(w) : tell("Arbeitsbereich nicht gefunden", "Die Verknüpfung zeigt auf einen Arbeitsbereich, den es nicht mehr gibt.");
     }
+    // Nur aus der Befehlszeile: ein Link von einer Webseite soll keine lokale Datei einlesen
+    if (u.host === "import") return void (trusted && importFromFile(u.searchParams.get("file") ?? "").catch((e) => tell("Nicht importiert", String(e))));
     const view = (u.searchParams.get("view") ?? "") as Connection["defaultView"];
     const fullscreen = u.searchParams.get("fullscreen") === "1";
     if (u.host === "connect") return void connectLink(u.searchParams, view, fullscreen, trusted);

@@ -73,7 +73,8 @@ async function save(chosen: Found[]) {
   );
 }
 
-async function fromFile(file: string) {
+/** Auch für `sesam-remote --import DATEI` (src/main.ts): Vorschau, übernommen wird nur, was der Benutzer wählt. */
+export async function fromFile(file: string) {
   const found = await invoke<Found[]>("import_file", { file });
   const chosen = await pick("Verbindungen übernehmen", found, await api.list());
   if (chosen?.length) await save(chosen);

@@ -100,6 +100,10 @@ fn cli_startup() -> Option<i32> {
         Ok(cli::Cmd::List { json }) => out(0, &cli::list_text(&lib(), json)),
         // stdin/stdout gehören dem MCP-Client; keine Konsole anhängen
         Ok(cli::Cmd::Mcp) => Some(mcp::run()),
+        Ok(cli::Cmd::Export { file, group }) => match cli::export(&file, &group) {
+            Ok(t) => out(0, &t),
+            Err(e) => out(e.code, &e.text),
+        },
         Ok(cli::Cmd::Link(l)) => {
             *CLI_START.lock().unwrap() = Some(l);
             None

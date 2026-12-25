@@ -14,6 +14,8 @@ pub enum Cmd {
     Version,
     List { json: bool },
     Mcp,
+    /// Verbindungen ohne Geheimnisse in eine Datei (managed.rs), ohne Fenster; `group` leer = alle.
+    Export { file: String, group: String },
     /// In der Oberfläche öffnen.
     Link(String),
 }
@@ -57,6 +59,9 @@ OPTIONEN
   --new                          Fenster «Neue Verbindung»
   --quick                        Fenster «Schnelle Verbindung»
   --list [--json]                gespeicherte Verbindungen auflisten (ohne Zugangsdaten)
+  --import DATEI                 Verbindungen aus einer Datei übernehmen (Sesam-Export, .rdp,
+                                 SSH-Konfiguration); Sesam zeigt vorher die Auswahl
+  --export DATEI [--group NAME]  Verbindungen ohne Passwörter in eine Datei, z. B. für Intune
   --mcp                          MCP-Server für KI-Assistenten (stdio), siehe Hilfe › Konsole und KI-Assistenten
   --help, --version
 
@@ -178,9 +183,9 @@ pub fn parse(args: &[String], lib: &Lib) -> Result<Cmd, Error> {
                 "--new" => "new",
                 _ => "quick",
             }),
-            "--view" | "--user" | "--port" | "--protocol" | "--credential" | "--workspace" => {
+            "--view" | "--user" | "--port" | "--protocol" | "--credential" | "--workspace" | "--import" | "--export" | "--group" => {
                 let key = &name[2..];
-                let key: &'static str = ["view", "user", "port", "protocol", "credential", "workspace"].into_iter().find(|k| *k == key).unwrap();
+                let key: &'static str = ["view", "user", "port", "protocol", "credential", "workspace", "import", "export", "group"].into_iter().find(|k| *k == key).unwrap();
                 let v = inline.or_else(|| it.next().cloned()).ok_or_else(|| usage(format!("{name} braucht einen Wert")))?;
                 opt.insert(key, v);
             }
@@ -190,6 +195,17 @@ pub fn parse(args: &[String], lib: &Lib) -> Result<Cmd, Error> {
         }
     }
     let has = |f: &str| flags.contains(&f);
+    if let Some(file) = opt.get("export") {
+        return Ok(Cmd::Export { file: file.clone(), group: opt.get("group").cloned().unwrap_or_default() });
+    }
+    if let Some(file) = opt.get("import") {
+        // Die laufende App hat ein anderes Arbeitsverzeichnis: Pfad hier vollständig machen
+        let p = std::path::absolute(file).map_err(|e| usage(format!("{file}: {e}")))?;
+        if !p.is_file() {
+            return Err(not_found(format!("Datei «{file}» gibt es nicht")));
+        }
+        return Ok(Cmd::Link(link("import", &[("file", &p.to_string_lossy())])));
+    }
     if has("list") {
         return Ok(Cmd::List { json: has("json") });
     }
@@ -262,6 +278,18 @@ pub fn services(c: &Connection) -> Vec<String> {
 /// Verbindung ohne Geheimnisse und ohne interne Felder.
 pub fn summary(c: &Connection) -> serde_json::Value {
     serde_json::json!({ "id": c.id, "name": c.name, "group": c.group, "address": c.address, "user": c.user, "os": c.os, "services": services(c), "defaultView": c.default_view })
+}
+
+/// `--export`: wie «Exportieren …» in der App (commands/library.rs connections_export).
+pub fn export(file: &str, group: &str) -> Result<String, Error> {
+    let library = &library_file().ok_or_else(|| usage("Kein Datenordner für die Bibliothek gefunden"))?;
+    let items: Vec<Connection> = crate::library::load(library).map_err(usage)?.into_iter().filter(|c| group.is_empty() || c.group.eq_ignore_ascii_case(group.trim())).collect();
+    if items.is_empty() {
+        return Err(not_found(if group.is_empty() { "Die Bibliothek ist leer.".to_string() } else { format!("Keine Verbindungen in der Gruppe «{group}»") }));
+    }
+    let groups = crate::library::merged_groups(crate::library::load_groups(&library.with_file_name("groups.json")).unwrap_or_default(), &items);
+    std::fs::write(file, crate::managed::export(&items, &groups).map_err(usage)?).map_err(|e| usage(format!("{file}: {e}")))?;
+    Ok(format!("{} Verbindung(en) nach {file} exportiert, ohne Passwörter und Zugangsdaten.\n", items.len()))
 }
 
 pub fn list_text(lib: &Lib, json: bool) -> String {
@@ -343,5 +371,10 @@ mod tests {
         assert_eq!(p(&["--bogus"]).unwrap_err().code, EXIT_USAGE);
         assert_eq!(p(&["a", "b"]).unwrap_err().code, EXIT_USAGE);
         assert_eq!(p(&["--view"]).unwrap_err().code, EXIT_USAGE);
+        assert_eq!(p(&["--export", "a.json", "--group", "Büro"]), Ok(Cmd::Export { file: "a.json".into(), group: "Büro".into() }));
+        assert_eq!(p(&["--import", "/gibt/es/nicht.json"]).unwrap_err().code, EXIT_NOT_FOUND);
+        let f = std::env::temp_dir().join("sesam cli import.json");
+        std::fs::write(&f, "[]").unwrap();
+        assert_eq!(p(&["--import", f.to_str().unwrap()]), l(&format!("sesam://import?file={}", url::form_urlencoded::byte_serialize(f.to_string_lossy().as_bytes()).collect::<String>())));
     }
 }
