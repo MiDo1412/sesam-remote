@@ -27,9 +27,23 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Textbausteine für alle Verbindungen:** mit Namen, für eine Gruppe oder ein System, mit Platzhaltern wie `{{Dienst}}`; die IT kann sie vorgeben.
 - **Shell-Aufzeichnung:** SSH-Shells mit Zeit im Format asciicast aufzeichnen und in Sesam abspielen (bis 8×, Pausen gekürzt).
 - **Sesam sperren:** nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.
+- **Sitzungen in der Übersicht trennen:** Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.
+
+### Verbessert
+
+- **Einstellungen neu geordnet:** Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.
+- **Erscheinungsbild und Terminal-Designs mit Vorschau:** Automatisch, Hell und Dunkel als Vorschaubilder; jedes Terminal-Profil zeigt sein Design.
+- **Zugangsdaten übersichtlicher:** Suche, Neu und Sicherung in einer Leiste; Abgleich, Tresor und Keeper als Zeilen mit Status.
+
+### Behoben
+
+- **Umgeleitete Konsolenausgabe unter Windows:** `sesam --version > datei`, Pipes und `2>&1` erhalten die Ausgabe wieder.
+- **Abgeschnittene Listen in den Einstellungen:** Zeilen werden nicht mehr gestaucht.
 
 ### Betrieb
 
+- **Eine Versionsnummer überall:** Mac, Windows, Linux, iPhone und iPad tragen dieselbe Nummer, auch im App Store (Version und Build). Das Release-Skript bricht bei einer Abweichung ab.
+- **Alle Einstellungen vorgebbar:** dazu `terminal.profileThemes`, `terminal.themes` (Windows-Terminal-Schemata) und `terminal.memoryExclude`.
 - Neue Schlüssel für `settings.json` und die Sesam-Verwaltung: `terminal.notify`, `terminal.highlight`, `terminal.highlightRules`, `terminal.snippets`, `terminal.record`, `terminal.recordDays`, `security.lockMinutes`; neues Verbindungsfeld `startupCommand` (docs/einstellungen.md, docs/verteilen.md).
 
 ## 26.12.2 — 2026-12-25
