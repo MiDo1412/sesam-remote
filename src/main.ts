@@ -35,6 +35,7 @@ import { emitTo, listen } from "@tauri-apps/api/event";
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { enhanceSelect } from "./menu";
 import { initPolicy } from "./policy";
+import { loadCustomThemes } from "./termthemes";
 
 // Native Auswahllisten durch eigene Menüs ersetzen (einmal beim Start).
 function thumbEl(c: Connection, kind: string) {
@@ -1713,7 +1714,7 @@ if (isMobile) {
 }
 applyAppearance();
 // Einstellungen der IT (policy.ts): beim Start vor allem anderen, spätere Änderungen ohne Neuladen.
-void initPolicy(() => (applyAppearance(), dispatchEvent(new CustomEvent("sesam:terminal-settings"))));
+void initPolicy(() => (loadCustomThemes(), applyAppearance(), dispatchEvent(new CustomEvent("sesam:terminal-settings"))));
 $("open-settings").onclick = () => openSettings();
 // Befehle aus dem App-Menü und Tastenkürzel
 const quick = initQuick((c) => edit({ ...c, id: crypto.randomUUID(), name: c.address }, true));

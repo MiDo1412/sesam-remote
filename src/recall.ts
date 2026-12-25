@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Connection } from "./api";
 import { lang, locale } from "./i18n";
 import { saveTermSettings, termSettings } from "./termthemes";
+import { isFixed } from "./policy";
 import { ask, tell } from "./ui";
 
 export const remembers = (c: Connection) => !!termSettings().memory && !(termSettings().memoryExclude ?? []).includes(c.id);
@@ -31,12 +32,15 @@ export function recorder(c: Connection) {
   };
 }
 
+/** Antwort false: die IT gibt die Liste vor. */
 export function toggleExclude(c: Connection) {
+  if (isFixed("terminal.memoryExclude")) return false;
   const s = termSettings();
   const ex = new Set(s.memoryExclude ?? []);
   if (ex.has(c.id)) ex.delete(c.id);
   else ex.add(c.id);
   saveTermSettings({ ...s, memoryExclude: [...ex] });
+  return true;
 }
 
 /** Letzter Codeblock der Antwort = vorgeschlagener Befehl (eine Zeile). */

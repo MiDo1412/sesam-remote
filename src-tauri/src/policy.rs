@@ -17,6 +17,10 @@ pub enum Kind {
     Url,
     /// Liste von Objekten (z. B. Terminal-Profile), unverändert weitergereicht.
     List,
+    /// Liste von Zeichenfolgen (z. B. Verbindungs-IDs).
+    Ids,
+    /// Objekt mit Zeichenfolgen als Werten (z. B. Profil-ID → Design).
+    Map,
 }
 
 /// Schlüssel, Art und wo die Oberfläche sie speichert (`sesam.app#appearance` = Feld im JSON unter `sesam.app`,
@@ -38,6 +42,9 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("terminal.memoryDays", Kind::Choice(&["7", "30", "90", "365"]), "sesam.terminal#memoryDays"),
     ("terminal.profiles", Kind::List, "sesam.terminalProfiles"),
     ("terminal.defaultProfile", Kind::Text, "sesam.terminalDefault"),
+    ("terminal.profileThemes", Kind::Map, "sesam.terminalThemes"),
+    ("terminal.themes", Kind::List, "sesam.itThemes"),
+    ("terminal.memoryExclude", Kind::Ids, "sesam.terminal#memoryExclude"),
     ("ai.model", Kind::Text, "sesam.terminal#aiModel"),
     ("ai.url", Kind::Url, "sesam.terminal#aiUrl"),
     ("updates.auto", Kind::Bool, "app:updates"),
@@ -74,6 +81,8 @@ fn check(key: &str, v: &Value) -> Result<Value, String> {
         Kind::Text => v.as_str().filter(|s| s.len() <= 500).map(|_| v.clone()).ok_or_else(bad),
         Kind::Url => v.as_str().filter(|s| s.is_empty() || s.starts_with("http://") || s.starts_with("https://")).map(|_| v.clone()).ok_or_else(bad),
         Kind::List => v.as_array().filter(|a| a.iter().all(Value::is_object)).map(|_| v.clone()).ok_or_else(bad),
+        Kind::Ids => v.as_array().filter(|a| a.iter().all(Value::is_string)).map(|_| v.clone()).ok_or_else(bad),
+        Kind::Map => v.as_object().filter(|o| o.values().all(Value::is_string)).map(|_| v.clone()).ok_or_else(bad),
     }
 }
 
@@ -176,6 +185,10 @@ mod tests {
         assert_eq!(parse(r#"{"format":"sesam-connections-1","connections":[]}"#, false).unwrap(), None);
         assert!(check("ai.url", &Value::from("ftp://x")).is_err());
         assert!(check("terminal.profiles", &serde_json::json!([{"id": "x"}])).is_ok());
+        assert!(check("terminal.memoryExclude", &serde_json::json!(["a", "b"])).is_ok());
+        assert!(check("terminal.memoryExclude", &serde_json::json!([1])).is_err());
+        assert!(check("terminal.profileThemes", &serde_json::json!({"pwsh": "powershell"})).is_ok());
+        assert!(check("terminal.profileThemes", &serde_json::json!({"pwsh": 1})).is_err());
     }
 
     /// Jeder Speicherort ist eindeutig (sonst überschreiben sich zwei Einstellungen).

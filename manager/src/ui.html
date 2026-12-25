@@ -356,7 +356,10 @@ const SETTINGS = [
     { key: "terminal.memory", label: "Shell-Ausgaben merken (verschlüsselt auf dem Gerät)", type: "bool" },
     { key: "terminal.memoryDays", label: "Gedächtnis aufbewahren", options: [["7", "7 Tage"], ["30", "30 Tage"], ["90", "90 Tage"], ["365", "1 Jahr"]] },
     { key: "terminal.defaultProfile", label: "Standard-Terminal", type: "text", placeholder: "Profil-ID, z. B. powershell" },
-    { key: "terminal.profiles", label: "Eigene Terminal-Profile", type: "json", hint: "Liste wie in Sesam (Einstellungen › Terminal)" },
+    { key: "terminal.profiles", label: "Eigene Terminal-Profile", type: "json", hint: "Liste wie in Sesam (Einstellungen › Terminal)", example: '[{"id":"pwsh","name":"PowerShell 7","command":"pwsh.exe"}]' },
+    { key: "terminal.profileThemes", label: "Design je Terminal-Profil", type: "json", shape: "map", hint: "Profil-ID → Design-ID", example: '{"pwsh":"powershell","wsl-Ubuntu":"ubuntu"}' },
+    { key: "terminal.themes", label: "Designs der Firma", type: "json", hint: "Windows-Terminal-Schemata, z. B. aus Sesam › Farbschema › Exportieren. In Sesam heisst das Design dann it:Name", example: '[{"name":"Firma","background":"#0b1f33","foreground":"#e6edf3","cursorColor":"#4cd08f"}]', check: (x) => x.every((o) => typeof o.name === "string" && /^#[0-9a-f]{6}$/i.test(o.background) && /^#[0-9a-f]{6}$/i.test(o.foreground)) || "Jedes Schema braucht name, background und foreground (#rrggbb)" },
+    { key: "terminal.memoryExclude", label: "Nie ins Gedächtnis", type: "json", shape: "ids", hint: "IDs der Verbindungen, deren Ausgaben Sesam nie merkt", example: '["prod-db","firewall"]' },
   ] },
   { group: "Fehler erklären", items: [
     { key: "ai.model", label: "Modell", type: "text", placeholder: "leer = Standard" },
@@ -373,6 +376,7 @@ function showValue(k, v) {
   const s = SETTING[k];
   if (typeof v === "boolean") return v ? "Ein" : "Aus";
   if (Array.isArray(v)) return plural(v.length, "Eintrag", "Einträge");
+  if (v && typeof v === "object") return plural(Object.keys(v).length, "Eintrag", "Einträge");
   return s?.options?.find(([o]) => o === String(v))?.[1] ?? String(v);
 }
 
@@ -819,7 +823,7 @@ function tabSettings(el) {
     if (s.options) return `<select data-key="${s.key}">${s.options.map(([o, l]) => `<option value="${o}" ${String(v ?? s.options[0][0]) === o ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     if (s.type === "bool") return `<select data-key="${s.key}" data-bool="1"><option value="true" ${v !== false ? "selected" : ""}>Ein</option><option value="false" ${v === false ? "selected" : ""}>Aus</option></select>`;
     if (s.type === "number") return `<input type="number" data-key="${s.key}" min="${s.min}" max="${s.max}" value="${esc(v ?? 13)}" />`;
-    if (s.type === "json") return `<button type="button" class="btn" data-json="${s.key}" style="width:100%">${icon("code")}${Array.isArray(v) ? plural(v.length, "Profil", "Profile") : "Bearbeiten …"}</button>`;
+    if (s.type === "json") return `<button type="button" class="btn" data-json="${s.key}" style="width:100%">${icon("code")}${v && typeof v === "object" ? showValue(s.key, v) : "Bearbeiten …"}</button>`;
     return `<input data-key="${s.key}" value="${esc(v ?? "")}" placeholder="${esc(s.placeholder || "")}" ${s.list ? `list="dl-${s.key}"` : ""} />${s.list ? `<datalist id="dl-${s.key}">${s.list.map((x) => `<option value="${x}">`).join("")}</datalist>` : ""}`;
   };
   el.innerHTML = `<p class="muted" style="margin:0 0 14px">Jede Einstellung aus Sesam lässt sich hier vorgeben. <b>Vorgabe</b>: gilt, bis die Person etwas anderes wählt. <b>Fest</b>: in Sesam gesperrt. Sesam prüft jeden Wert und meldet Ungültiges unter «Geräte».</p>
@@ -867,8 +871,8 @@ function tabSettings(el) {
 
 function editSettingJson(key, value, done) {
   const dlg = document.createElement("dialog");
-  dlg.innerHTML = `<div class="sheet-head"><h2>${esc(SETTING[key].label)}</h2></div><div class="sheet-body"><p class="muted small" style="margin:0">${esc(SETTING[key].hint || "")}. Beispiel: <code>[{"id":"pwsh","name":"PowerShell 7","command":"pwsh.exe"}]</code></p>
-    <textarea spellcheck="false">${esc(JSON.stringify(value ?? [], null, 2))}</textarea><p class="error"></p></div>
+  dlg.innerHTML = `<div class="sheet-head"><h2>${esc(SETTING[key].label)}</h2></div><div class="sheet-body"><p class="muted small" style="margin:0">${esc(SETTING[key].hint || "")}. Beispiel: <code>${esc(SETTING[key].example)}</code></p>
+    <textarea spellcheck="false">${esc(JSON.stringify(value ?? (SETTING[key].shape === "map" ? {} : []), null, 2))}</textarea><p class="error"></p></div>
     <div class="sheet-foot"><button class="btn" value="cancel">Abbrechen</button><button class="btn primary" value="ok">Übernehmen</button></div>`;
   document.body.append(dlg);
   dlg.addEventListener("close", () => dlg.remove());
@@ -878,7 +882,12 @@ function editSettingJson(key, value, done) {
     if (v !== "ok") return;
     try {
       const x = JSON.parse($("textarea", dlg).value);
-      if (!Array.isArray(x) || !x.every((o) => o && typeof o === "object")) throw new Error("Eine Liste von Objekten nötig");
+      const shape = SETTING[key].shape;
+      if (shape === "map") { if (!x || typeof x !== "object" || Array.isArray(x) || !Object.values(x).every((v) => typeof v === "string")) throw new Error("Ein Objekt mit Text als Werten nötig"); }
+      else if (shape === "ids") { if (!Array.isArray(x) || !x.every((v) => typeof v === "string")) throw new Error("Eine Liste von Texten nötig"); }
+      else if (!Array.isArray(x) || !x.every((o) => o && typeof o === "object")) throw new Error("Eine Liste von Objekten nötig");
+      const bad = SETTING[key].check?.(x);
+      if (typeof bad === "string") throw new Error(bad);
       done(x);
       dlg.close();
     } catch (err) { $(".error", dlg).textContent = err.message; }

@@ -403,8 +403,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     ...(local ? [] : [doorsBtn]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
-      toggleExclude(c);
-      status.textContent = remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
+      status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
     }, { secondary: true }),
     schemeBtn,
     ...(isTouch() ? [kb.button] : []),

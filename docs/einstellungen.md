@@ -64,6 +64,9 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `terminal.memoryDays` | `7`, `30`, `90`, `365` | Shell › Aufbewahren |
 | `terminal.profiles` | Liste von Profilen wie in Sesam | Terminal |
 | `terminal.defaultProfile` | ID eines Profils | Terminal |
+| `terminal.profileThemes` | Profil-ID → Design-ID, z. B. `{"pwsh": "powershell"}` | Terminal › Design je Profil |
+| `terminal.themes` | Liste von Windows-Terminal-Schemata (wie Sesam sie unter Farbschema › Exportieren ausgibt); in Sesam heissen sie `it:<name>` und kommen zu den Designs dazu | Shell › Farbschema |
+| `terminal.memoryExclude` | Liste von Verbindungs-IDs, deren Ausgaben Sesam nie merkt | Shell › Gedächtnis für diese Verbindung |
 | `ai.model` | Modellname, leer = Standard | Shell › Fehler erklären |
 | `ai.url` | leer oder `http(s)://…` | Shell › Fehler erklären › Eigenes |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
@@ -71,5 +74,7 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei
 und der Abgleich zwischen Geräten (beides braucht ein Passwort der Person).
 
-Neue Einstellungen kommen in `src-tauri/src/policy.rs` (`KEYS`), `src/policy.ts` (`CONTROLS`) und die Liste in
-`manager/src/ui.html` (`SETTINGS`).
+Jede neue Einstellung kommt in `src-tauri/src/policy.rs` (`KEYS`), `src/policy.ts` (`CONTROLS`), die Liste in
+`manager/src/ui.html` (`SETTINGS`) und die Tabelle oben. `scripts/settings.test.mjs` prüft das in CI: Speichert
+Sesam etwas Neues in `localStorage` oder in `sesam.app`/`sesam.terminal`, ohne dass es vorgebbar ist, schlägt der
+Test fehl. Reine Bedienzustände (Fenstergrösse, Verlauf) stehen dort in `UI_STATE`.

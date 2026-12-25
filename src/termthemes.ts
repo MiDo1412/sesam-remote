@@ -144,9 +144,19 @@ const customs = (): Custom => {
   }
 };
 /** Eigene Designs in die Liste aufnehmen (beim Start und nach Änderungen). */
+/** Designs der IT (Einstellung `terminal.themes`): Windows-Terminal-Schemata, ID `it:<Name>`. */
+const IT_KEY = "sesam.itThemes";
 export function loadCustomThemes() {
-  for (const k of Object.keys(TERM_THEMES)) if (k.startsWith("custom:")) delete TERM_THEMES[k];
+  for (const k of Object.keys(TERM_THEMES)) if (k.startsWith("custom:") || k.startsWith("it:")) delete TERM_THEMES[k];
   Object.assign(TERM_THEMES, customs());
+  try {
+    for (const s of JSON.parse(localStorage.getItem(IT_KEY) ?? "[]")) {
+      try {
+        const { name, theme } = schemeTheme(s);
+        TERM_THEMES[`it:${name}`] = { label: name, theme };
+      } catch {} // ungültiges Schema: übergehen
+    }
+  } catch {}
 }
 export function saveCustomTheme(id: string, label: string, theme: ITheme) {
   const all = customs();
@@ -163,7 +173,7 @@ export function deleteCustomTheme(id: string) {
   dispatchEvent(new CustomEvent("sesam:terminal-settings"));
 }
 loadCustomThemes();
-addEventListener("storage", (e) => e.key === CUSTOM_KEY && (loadCustomThemes(), dispatchEvent(new CustomEvent("sesam:terminal-settings"))));
+addEventListener("storage", (e) => (e.key === CUSTOM_KEY || e.key === IT_KEY) && (loadCustomThemes(), dispatchEvent(new CustomEvent("sesam:terminal-settings"))));
 
 const ANSI_NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightMagenta", "brightCyan", "brightWhite"] as const;
 const hex = (n: number) => Math.round(Math.max(0, Math.min(1, n)) * 255).toString(16).padStart(2, "0");
@@ -189,7 +199,9 @@ export function parseItermcolors(xml: string): ITheme {
 /** Windows-Terminal-Schema (JSON aus «schemes»; Namen wie purple, cursorColor). */
 export function parseWindowsTerminal(json: string): { name: string; theme: ITheme } {
   const o = JSON.parse(json);
-  const s = Array.isArray(o.schemes) ? o.schemes[0] : o;
+  return schemeTheme(Array.isArray(o.schemes) ? o.schemes[0] : o);
+}
+function schemeTheme(s: Record<string, unknown>): { name: string; theme: ITheme } {
   const map: Record<string, string> = { purple: "magenta", brightPurple: "brightMagenta", cursorColor: "cursor", selectionBackground: "selectionBackground", background: "background", foreground: "foreground" };
   const t: Record<string, string> = {};
   for (const [k, v] of Object.entries(s)) if (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) t[map[k] ?? k] = v;

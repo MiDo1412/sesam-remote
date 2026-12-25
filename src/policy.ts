@@ -103,13 +103,16 @@ const CONTROLS: Record<string, string> = {
   "terminal.memoryDays": "#settings-memory-days",
   "terminal.profiles": "#settings-profiles",
   "terminal.defaultProfile": "#settings-profiles",
+  "terminal.profileThemes": "#settings-profiles",
+  "terminal.themes": "", // kommen zu den Designs dazu, nichts zu sperren
+  "terminal.memoryExclude": "", // Schalter je Verbindung in der Shell (recall.ts)
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };
 
 /** Feste Werte in den Einstellungen sperren und den Hinweis zeigen. */
 export function lockSettings(root: HTMLElement) {
-  for (const k of Object.keys(CONTROLS))
+  for (const k of Object.keys(CONTROLS).filter((k) => CONTROLS[k]))
     for (const el of root.querySelectorAll<HTMLElement>(CONTROLS[k])) {
       const fixed = isFixed(k);
       if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.disabled = fixed;
