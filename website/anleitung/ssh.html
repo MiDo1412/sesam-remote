@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH und SFTP – Anleitung für Sesam Remote</title>
+<meta name="description" content="SSH bietet die Shell, SFTP den Dateitransfer (Ansicht «Dateien») und die Übergabe von Dateien und Bildern über die gemeinsame Zwischenablage.">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/ssh.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="SSH und SFTP – Anleitung für Sesam Remote">
+<meta property="og:description" content="SSH bietet die Shell, SFTP den Dateitransfer (Ansicht «Dateien») und die Übergabe von Dateien und Bildern über die gemeinsame Zwischenablage.">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/ssh.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/ssh.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"SSH und SFTP","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/ssh.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"SSH und SFTP","item":"https://sesam-remote.app/anleitung/ssh.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › SSH und SFTP</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html" aria-current="page">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="ssh-und-sftp">SSH und SFTP</h1>
+<p>SSH bietet die Shell, SFTP den Dateitransfer (Ansicht «Dateien») und die Übergabe von Dateien und
+Bildern über die gemeinsame Zwischenablage.</p>
+<h2 id="linux">Linux</h2>
+<div class="code"><pre><code>sudo apt install openssh-server</code></pre><button class="copy" type="button">Kopieren</button></div>
+<div class="code"><pre><code>sudo systemctl enable --now ssh</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Port 22 in der Firewall öffnen (bei aktivem ufw):</p>
+<div class="code"><pre><code>sudo ufw allow 22/tcp</code></pre><button class="copy" type="button">Kopieren</button></div>
+<h2 id="macos">macOS</h2>
+<p><strong>Systemeinstellungen › Allgemein › Teilen › Entfernte Anmeldung</strong> einschalten.</p>
+<h2 id="mit-schluessel-statt-passwort-anmelden">Mit Schlüssel statt Passwort anmelden</h2>
+<p>Sesam nimmt <strong>ed25519-, ECDSA- und RSA-Schlüssel</strong> im OpenSSH-Format, als PEM-Datei (<code>BEGIN RSA PRIVATE KEY</code>,
+<code>BEGIN PRIVATE KEY</code>, <code>BEGIN EC PRIVATE KEY</code>, wie sie Azure, AWS oder OpenSSL ausgeben) oder als PuTTY-Datei
+(<code>.ppk</code>, Version 2 und 3). Ist der Schlüssel mit einer Passphrase geschützt, gilt das Passwort der Verbindung
+als Passphrase. Einen neuen Schlüssel auf diesem Computer erzeugen:</p>
+<div class="code"><pre><code>ssh-keygen -t ed25519</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Den öffentlichen Schlüssel auf den Server bringen:</p>
+<div class="code"><pre><code>ssh-copy-id &#60;benutzer&#62;@&#60;server&#62;</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Unter Windows ohne <code>ssh-copy-id</code> den Inhalt von <code>%USERPROFILE%\.ssh\id_ed25519.pub</code> auf dem
+Server ans Ende von <code>~/.ssh/authorized_keys</code> anfügen.</p>
+<p><strong>In Sesam:</strong> im Sheet bei «SSH-Schlüssel» «Schlüssel einfügen oder Datei wählen …» wählen und mit
+«Datei wählen …» die Schlüsseldatei öffnen (<code>id_ed25519</code> ohne <code>.pub</code>, <code>.pem</code> oder <code>.ppk</code>; auf iPad und iPhone
+über «Dateien») oder ihren Inhalt einfügen. Der Schlüssel liegt danach verschlüsselt im Tresor, die Datei
+braucht Sesam nicht mehr.</p>
+<h2 id="beim-ersten-verbinden">Beim ersten Verbinden</h2>
+<p>Sesam zeigt den Fingerabdruck des Servers. Vergleichen mit:</p>
+<div class="code"><pre><code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code></pre><button class="copy" type="button">Kopieren</button></div>
+<h2 id="erweitert">Erweitert</h2>
+<p>Im Sheet unter «Erweitert»:</p>
+<ul>
+<li><strong>Dateiübertragung:</strong> Automatisch nimmt SFTP und weicht auf SCP aus, wenn der Server kein SFTP hat.
+Mit SCP geht Hoch- und Herunterladen und «Neuer Ordner», aber kein Umbenennen und Löschen.</li>
+<li><strong>Sprungserver:</strong> eine andere Verbindung aus der Bibliothek, über die Sesam weiterverbindet
+(wie <code>ssh -J</code>). Den Sprungserver vorher einmal direkt öffnen und seinen Fingerabdruck bestätigen.</li>
+<li><strong>SSH-Agent:</strong> nimmt die Schlüssel aus Pageant oder dem OpenSSH-Agenten von Windows.
+«Agent weiterreichen» nur bei Servern, denen du vertraust.</li>
+<li><strong>Portweiterleitungen:</strong> je Zeile eine Regel, aktiv solange eine Shell offen ist.
+<code>L8080 localhost:80</code> macht Port 80 des Servers hier unter <code>localhost:8080</code> erreichbar,
+<code>R9000 localhost:3000</code> macht Port 3000 dieses Computers auf dem Server unter Port 9000 erreichbar,
+<code>D1080</code> ist ein SOCKS5-Proxy auf <code>localhost:1080</code>.</li>
+<li><strong>Keepalive, Kompression, veraltete Algorithmen:</strong> für instabile Leitungen und alte Server.</li>
+</ul>
+<h2 id="shell-auf-dem-server-halten-tmux">Shell auf dem Server halten (tmux)</h2>
+<p>Unter <em>Bearbeiten › Dienste › Shell auf dem Server halten</em> läuft die Shell in einer tmux-Sitzung auf dem Server. Bricht die Verbindung ab (Ruhezustand, WLAN-Wechsel, VPN), läuft dort alles weiter; Sesam verbindet neu und hängt dieselbe Sitzung wieder an. Jeder Shell-Tab einer Verbindung hat seine eigene Sitzung (<code>sesam-…-0</code>, <code>-1</code> …).</p>
+<p>Sesam stellt tmux so ein, dass es sich wie ein normales Terminal anfühlt: keine Statuszeile, keine tmux-Tastenkürzel, das Mausrad blättert im Verlauf. Markierst du Text mit der Maus, landet er beim Loslassen in der Zwischenablage dieses Rechners (tmux schickt ihn per OSC 52). Ganz normal wie ohne tmux markierst du mit gedrückter Wahltaste (⌥, Mac) bzw. Umschalttaste (Windows). Bei sehr altem tmux (vor 2.2) bleiben einzelne dieser Einstellungen aus.</p>
+<p>Fehlt tmux auf dem Server, startet eine normale Shell mit einem Hinweis; Sesam installiert nichts. Unter <em>… › Gehaltene Sitzungen</em> siehst du die Sesam-Sitzungen auf diesem Server, auch verwaiste, und kannst sie beenden.</p>
+<p>Nach dem ersten Abbruch einer Shell fragt Sesam einmal, ob es sie künftig halten soll.</p>
+<h2 id="tueroeffner-dienste-auf-dem-server-im-browser">Türöffner: Dienste auf dem Server im Browser</h2>
+<p>Startest du auf dem Server etwas, das nur dort lauscht (ein Entwicklungsserver, Grafana, die Weboberfläche eines Geräts), zeigt die Shell meist eine Adresse wie <code>http://localhost:3000</code>, <code>127.0.0.1:8080</code>, <code>0.0.0.0:8000</code> oder <code>[::1]:9000</code>. Fährst du mit der Maus darüber, unterstreicht Sesam sie; ⌘-Klick (Mac) bzw. Strg+Klick öffnet sie im Browser dieses Computers. Dafür leitet Sesam einen freien Port auf <code>127.0.0.1</code> hier über die bestehende SSH-Verbindung zu diesem Port auf dem Server weiter; im Netz ist dabei nichts zusätzlich offen.</p>
+<p>Offene Türen zeigt der Knopf mit der Weltkugel im Sitzungskopf: dort lassen sie sich erneut öffnen oder schliessen. Mit der Shell schliessen sich auch ihre Türen.</p>
+<h2 id="papierkorb-auf-dem-server-und-rueckgaengig">Papierkorb auf dem Server und Rückgängig</h2>
+<p>Was du im Dateifenster löschst oder beim Hochladen ersetzt, löscht Sesam nicht sofort: es kommt in einen versteckten Papierkorb im Home des Benutzers auf dem Server (<code>~/.sesam-papierkorb/&lt;Datum-Zeit&gt;/</code>). In der Übertragungsliste steht dazu <strong>Rückgängig</strong>; ⌘Z (Mac) bzw. Strg+Z holt das zuletzt Gelöschte zurück. Nach 7 Tagen (einstellbar unter <em>Einstellungen › Allgemein</em>) räumt Sesam beim nächsten Verbinden auf.</p>
+<p>Liegt etwas auf einem anderen Dateisystem als das Home (z. B. ein eingehängtes Laufwerk), lässt es sich nicht in den Papierkorb verschieben. Dann fragt Sesam, ob es endgültig löschen soll. Mit Administratorrechten (sudo) Gelöschtes kommt ebenfalls in den Papierkorb; Rückgängig holt es dann mit sudo zurück.</p>
+<p>Ersetzt du eine Datei, die deinem Benutzer nicht gehört (z. B. in <code>/etc</code>), kopiert Sesam die alte Fassung nach Rückfrage mit sudo in deinen Papierkorb und merkt sich Besitzer und Rechte. Rückgängig schreibt sie mit sudo an den alten Ort zurück, wieder mit dem ursprünglichen Besitzer und den ursprünglichen Rechten.</p>
+<p>Grosse Dateien und Ordner (Standard: über 500 MB, einstellbar unter <em>Einstellungen › Allgemein</em>) legt Sesam nicht still in den Papierkorb, sondern fragt, ob ohne Papierkorb gelöscht bzw. ersetzt werden soll.</p>
+<p>Bei FTP gibt es keinen Papierkorb; dort löscht Sesam nach Rückfrage endgültig.</p>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/ssh.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

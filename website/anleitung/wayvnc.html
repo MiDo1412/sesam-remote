@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wayvnc (Wayland mit wlroots) – Anleitung für Sesam Remote</title>
+<meta name="description" content="wayvnc läuft nur auf wlroots-Desktops wie Sway oder labwc. Für Ubuntu mit GNOME bitte RDP nutzen.">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/wayvnc.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="wayvnc (Wayland mit wlroots) – Anleitung für Sesam Remote">
+<meta property="og:description" content="wayvnc läuft nur auf wlroots-Desktops wie Sway oder labwc. Für Ubuntu mit GNOME bitte RDP nutzen.">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/wayvnc.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/wayvnc.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"wayvnc (Wayland mit wlroots)","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/wayvnc.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"wayvnc (wlroots)","item":"https://sesam-remote.app/anleitung/wayvnc.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › wayvnc (wlroots)</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html" aria-current="page">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="wayvnc-wayland-mit-wlroots">wayvnc (Wayland mit wlroots)</h1>
+<p>wayvnc läuft <strong>nur auf wlroots-Desktops</strong> wie Sway oder labwc. Für Ubuntu mit GNOME bitte
+<strong>RDP</strong> nutzen.</p>
+<h2 id="installieren">Installieren</h2>
+<div class="code"><pre><code>sudo apt install wayvnc</code></pre><button class="copy" type="button">Kopieren</button></div>
+<h2 id="tls-und-anmeldung-einrichten">TLS und Anmeldung einrichten</h2>
+<p>Zertifikat und Schlüssel erzeugen:</p>
+<div class="code"><pre><code>mkdir -p ~/.config/wayvnc &#38;&#38; cd ~/.config/wayvnc</code></pre><button class="copy" type="button">Kopieren</button></div>
+<div class="code"><pre><code>openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -sha384 -days 3650 -nodes -keyout tls_key.pem -out tls_cert.pem -subj /CN=localhost</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Datei <code>~/.config/wayvnc/config</code> anlegen (Benutzer und Passwort anpassen):</p>
+<div class="code"><pre><code>address=0.0.0.0
+enable_auth=true
+username=&#60;benutzer&#62;
+password=&#60;passwort&#62;
+private_key_file=tls_key.pem
+certificate_file=tls_cert.pem</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Starten (in der laufenden Wayland-Sitzung):</p>
+<div class="code"><pre><code>wayvnc</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Port 5900 in der Firewall öffnen (bei aktivem ufw):</p>
+<div class="code"><pre><code>sudo ufw allow 5900/tcp</code></pre><button class="copy" type="button">Kopieren</button></div>
+<h2 id="in-sesam">In Sesam</h2>
+<ul>
+<li>Desktop (VNC) aktiv, Port 5900.</li>
+<li>Benutzer und Passwort des Benutzers wie in der wayvnc-Konfiguration.</li>
+<li>Beim ersten Verbinden den Fingerabdruck des Zertifikats bestätigen.</li>
+</ul>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/wayvnc.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

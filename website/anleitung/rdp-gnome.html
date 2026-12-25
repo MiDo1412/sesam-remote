@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDP mit GNOME Remote Desktop (Ubuntu) – Anleitung für Sesam Remote</title>
+<meta name="description" content="Ab Ubuntu 26.04 mit GNOME 50 läuft der Desktop nur noch unter Wayland. GNOME Remote Desktop bietet dort nur RDP, kein VNC mehr. Es gibt zwei Arten: - …">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/rdp-gnome.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="RDP mit GNOME Remote Desktop (Ubuntu) – Anleitung für Sesam Remote">
+<meta property="og:description" content="Ab Ubuntu 26.04 mit GNOME 50 läuft der Desktop nur noch unter Wayland. GNOME Remote Desktop bietet dort nur RDP, kein VNC mehr. Es gibt zwei Arten: - …">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/rdp-gnome.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/rdp-gnome.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"RDP mit GNOME Remote Desktop (Ubuntu)","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/rdp-gnome.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"RDP mit GNOME (Ubuntu)","item":"https://sesam-remote.app/anleitung/rdp-gnome.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › RDP mit GNOME (Ubuntu)</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html" aria-current="page">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="rdp-mit-gnome-remote-desktop-ubuntu">RDP mit GNOME Remote Desktop (Ubuntu)</h1>
+<p>Ab Ubuntu 26.04 mit GNOME 50 läuft der Desktop nur noch unter Wayland. GNOME Remote Desktop bietet
+dort <strong>nur RDP</strong>, kein VNC mehr. Es gibt zwei Arten:</p>
+<ul>
+<li><strong>Remote Login:</strong> Sesam verbindet sich mit dem Anmeldebildschirm. <strong>Jeder Benutzer des Rechners</strong>
+meldet sich dort mit seinem eigenen Konto an, wie am Rechner selbst. Danach übergibt GNOME die
+Sitzung; Sesam folgt dieser Übergabe automatisch.</li>
+<li><strong>Bildschirmfreigabe:</strong> Sesam zeigt eine bereits laufende, angemeldete Sitzung.</li>
+</ul>
+<h2 id="am-einfachsten-setup-script">Am einfachsten: Setup-Script</h2>
+<p>Das Setup-Script von Sesam richtet Anmeldebildschirm (Port 3389), Bildschirmfreigabe pro Benutzer,
+Zertifikate, Firewall und auf Wunsch einen virtuellen Monitor ein. Es fragt jeden Schritt nach und
+zeigt am Ende Ports und Zertifikats-Fingerabdrücke zum Vergleichen.</p>
+<h2 id="remote-login-fuer-alle-benutzer-einrichten">Remote Login für alle Benutzer einrichten</h2>
+<p>Die Zugangsdaten des Systemdienstes sind <strong>nur für die Verbindung</strong> da. Die eigentliche Anmeldung
+macht danach jede Person am Anmeldebildschirm mit ihrem eigenen Konto.</p>
+<p>Remote Login einschalten:</p>
+<div class="code"><pre><code>sudo grdctl --system rdp enable</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Zugangsdaten für die Verbindung setzen. grdctl fragt Benutzername und Passwort selbst ab; nicht als
+Argumente angeben, sonst landet das Passwort im Systemprotokoll:</p>
+<div class="code"><pre><code>sudo grdctl --system rdp set-credentials</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>TLS-Zertifikat und Schlüssel setzen:</p>
+<div class="code"><pre><code>sudo grdctl --system rdp set-tls-cert /pfad/zum/zertifikat.pem</code></pre><button class="copy" type="button">Kopieren</button></div>
+<div class="code"><pre><code>sudo grdctl --system rdp set-tls-key /pfad/zum/schluessel.pem</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Dienst starten und beim Systemstart aktivieren:</p>
+<div class="code"><pre><code>sudo systemctl enable --now gnome-remote-desktop.service</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Port 3389 in der Firewall öffnen (bei aktivem ufw):</p>
+<div class="code"><pre><code>sudo ufw allow 3389/tcp</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p>Stand prüfen:</p>
+<div class="code"><pre><code>sudo grdctl --system status</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p><strong>In Sesam:</strong> RDP aktiv, Port 3389. Als Benutzer und RDP-Passwort die Zugangsdaten aus
+<code>set-credentials</code> eintragen. Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats
+zum Bestätigen. Danach erscheint der GNOME-Anmeldebildschirm; dort mit dem eigenen Konto anmelden.</p>
+<h2 id="bildschirmfreigabe-der-laufenden-sitzung">Bildschirmfreigabe der laufenden Sitzung</h2>
+<p>In der Sitzung, die freigegeben werden soll:
+<strong>Einstellungen › System › Remotedesktop › Desktopfreigabe</strong> einschalten und Benutzername und
+Passwort für die Freigabe festlegen.</p>
+<p>Oder im Terminal derselben Sitzung:</p>
+<div class="code"><pre><code>grdctl rdp enable</code></pre><button class="copy" type="button">Kopieren</button></div>
+<div class="code"><pre><code>grdctl rdp set-credentials</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p><strong>In Sesam:</strong> RDP aktiv, Port wie in den Einstellungen angezeigt, Benutzer und RDP-Passwort aus der
+Freigabe. Läuft Remote Login gleichzeitig, nutzt die Freigabe einen anderen Port als 3389.</p>
+<h3 id="automatische-anmeldung-und-schluesselbund">Automatische Anmeldung und Schlüsselbund</h3>
+<p>GNOME speichert die Zugangsdaten der Desktopfreigabe im <strong>Schlüsselbund</strong> des Benutzers. Meldet sich der
+Benutzer automatisch an (ohne Passwort), bleibt dieser Schlüsselbund nach jedem Neustart gesperrt. GNOME kann
+die Zugangsdaten dann nicht lesen und lehnt jede Verbindung sofort ab, obwohl sie gespeichert sind.</p>
+<p>Abhilfe, einmal als dieser Benutzer:</p>
+<ol>
+<li><strong>Passwörter und Schlüssel</strong> öffnen.</li>
+<li>Links <strong>Anmeldung</strong> mit der rechten Maustaste anklicken › <strong>Passwort ändern</strong>.</li>
+<li>Das bisherige Passwort eingeben (meist das Konto-Passwort), das neue leer lassen und die Frage nach
+unverschlüsselter Speicherung bestätigen.</li>
+<li>Neu starten oder ab- und wieder anmelden.</li>
+</ol>
+<p>Das Setup-Script erledigt das in Schritt 4 auf Wunsch. Zu bedenken: Andere Passwörter in diesem Schlüsselbund
+liegen danach unverschlüsselt auf der Platte.</p>
+<h2 id="rechner-ohne-monitor">Rechner ohne Monitor</h2>
+<p>Ohne angeschlossenen Monitor gibt es keinen Bildschirm, den GNOME freigeben kann. Abhilfe ist ein
+erzwungener Monitor per Kernel-Parameter (Anschluss und EDID-Datei an den Rechner anpassen):</p>
+<div class="code"><pre><code>drm.edid_firmware=HDMI-A-1:edid/monitor.bin video=HDMI-A-1:e</code></pre><button class="copy" type="button">Kopieren</button></div>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/rdp-gnome.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

@@ -1,13 +1,16 @@
 # Sesam Remote
 
-> Sesam Remote ist eine Open-Source-Fernzugriffs-App (MPL-2.0) für macOS, Windows, iOS und iPadOS, auf Deutsch und Englisch. Sie verbindet sich direkt, ohne Konto und ohne Cloud, per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners stehen in einem Eintrag einer Bibliothek.
+> Sesam Remote ist eine Open-Source-Fernzugriffs-App (MPL-2.0) für macOS, Windows, Linux, iOS und iPadOS, auf Deutsch und Englisch. Sie verbindet sich direkt, ohne Konto und ohne Cloud, per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners stehen in einem Eintrag einer Bibliothek.
 
 Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote», kurz «Sesam». Kategorie: Dienstprogramme / Remote Desktop.
 
+Aktuelle Version: 26.12.1 vom 2026-12-11.
+
 ## Bezug
 
-- Mac: signierter und von Apple notarisierter Download von https://sesam-remote.app/ . Bewusst nicht im Mac App Store, weil dessen Sandbox lokales Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster verbietet.
-- Windows 10 und 11: Download von https://sesam-remote.app/ .
+- Mac: signierter und von Apple notarisierter Download für Apple Silicon von https://sesam-remote.app/ . Bewusst nicht im Mac App Store, weil dessen Sandbox lokales Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster verbietet.
+- Windows 10 und 11: MSI-Installer oder portable Version von https://sesam-remote.app/ .
+- Linux (x86_64): .deb-Paket für Ubuntu und Debian, AppImage oder ZIP von https://sesam-remote.app/ .
 - iPhone und iPad (iOS/iPadOS 16 oder neuer): im App Store, weltweit ausser Frankreich und China (https://apps.apple.com/ch/app/sesam-remote/id6834800137).
 
 ## Zugänge pro Rechner («Ein Gerät, drei Türen»)
@@ -49,3 +52,6 @@ Mozilla Public License 2.0. Schriften: Inter und JetBrains Mono (SIL OFL). Symbo
 - [Startseite](https://sesam-remote.app/): Funktionen, Plattformen, Fragen
 - [Support](https://sesam-remote.app/support.html): Kontakt (support@sesam-remote.app), Einrichtung von Windows, Mac, Ubuntu, Linux und Raspberry Pi, häufige Probleme
 - [Datenschutz](https://sesam-remote.app/datenschutz.html): Die App sammelt keine Daten; lokale Speicherung, Berechtigungen, Löschen
+- [Anleitung](https://sesam-remote.app/anleitung/): Zielrechner einrichten (Windows, Ubuntu mit GNOME, xrdp, macOS, wayvnc), Zugangsdaten, SSH, FTP, Komfortfunktionen; jede Seite auch als Markdown (.md)
+- [Versionshinweise](https://sesam-remote.app/versionen.html): alle Versionen mit Datum, neueste zuerst; Feed: https://sesam-remote.app/versionen.xml
+- [Alles in einer Datei](https://sesam-remote.app/llms-full.txt): diese Übersicht, die ganze Anleitung und die letzten Versionshinweise

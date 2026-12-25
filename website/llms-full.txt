@@ -1,0 +1,794 @@
+# Sesam Remote
+
+> Sesam Remote ist eine Open-Source-Fernzugriffs-App (MPL-2.0) für macOS, Windows, Linux, iOS und iPadOS, auf Deutsch und Englisch. Sie verbindet sich direkt, ohne Konto und ohne Cloud, per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners stehen in einem Eintrag einer Bibliothek.
+
+Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote», kurz «Sesam». Kategorie: Dienstprogramme / Remote Desktop.
+
+Aktuelle Version: 26.12.1 vom 2026-12-11.
+
+## Bezug
+
+- Mac: signierter und von Apple notarisierter Download für Apple Silicon von https://sesam-remote.app/ . Bewusst nicht im Mac App Store, weil dessen Sandbox lokales Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster verbietet.
+- Windows 10 und 11: MSI-Installer oder portable Version von https://sesam-remote.app/ .
+- Linux (x86_64): .deb-Paket für Ubuntu und Debian, AppImage oder ZIP von https://sesam-remote.app/ .
+- iPhone und iPad (iOS/iPadOS 16 oder neuer): im App Store, weltweit ausser Frankreich und China (https://apps.apple.com/ch/app/sesam-remote/id6834800137).
+
+## Zugänge pro Rechner («Ein Gerät, drei Türen»)
+
+- Desktop: RDP (Windows, GNOME Remote Desktop inkl. Wayland und Anmeldebildschirm mit Server-Redirection, xrdp) mit RD-Gateway, Kerberos/KDC-Proxy, Ton, Ordnerfreigabe, mehreren Monitoren, automatischem Wiederverbinden. VNC (macOS-Bildschirmfreigabe mit Apple-Anmeldung, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning. Auflösung folgt dem Fenster; Vollbild; Hoch- und Querformat.
+- Shell: SSH mit Passwort, Schlüssel (ed25519) oder SSH-Agent, Hostschlüssel-Prüfung, Sprungserver, Portweiterleitung (lokal, entfernt, SOCKS), dauerhafte Sitzungen mit tmux, Textbausteine, «An alle Shells senden», lokales Terminal mit Profilen, FIDO2-Sicherheitsschlüssel (ed25519-sk, ecdsa-sk), Shell-Gedächtnis (Ausgaben verschlüsselt merken und durchsuchen, pro Verbindung abschaltbar).
+- Dateien: zweispaltig mit Ziehen und Ablegen über SFTP, SCP, FTP und FTPS; Ordnervergleich mit SHA-256; Rechte und Besitzer ändern (auch mit sudo); Papierkorb und Wiederherstellen.
+
+## Weitere Funktionen
+
+- Gemeinsame Zwischenablage: Text in beide Richtungen, Bilder und Dateien über SFTP; Verlauf der letzten 25 Einträge nur im Arbeitsspeicher.
+- Online-Status mit Latenz, Wake-on-LAN («Aufwecken und verbinden»).
+- Erste Hilfe: prüft Namensauflösung, Erreichbarkeit, Port, Dienst, Anmeldung und Zertifikat Schritt für Schritt.
+- Desktop freischalten: schaltet über SSH die Bildschirmfreigabe auf macOS, Raspberry Pi OS und Ubuntu (GNOME) ein, zeigt vorher jeden Befehl.
+- RDP und VNC wahlweise durch einen SSH-Tunnel.
+- Befehlspalette (⌘⇧P bzw. Strg+Umschalt+P), schnelle Verbindung ohne Speichern.
+- Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern, aus Seitenleiste, Dock-Menü, Sprungliste oder sesam://workspace-Link öffnen.
+- Zustand ohne Agent: Last, Platte, Speicher, Updates, Neustart nötig und ausgefallene Dienste über SSH; Befehl auf mehreren Servern mit nach Ausgabe gruppierten Ergebnissen.
+- RDP: Anmeldung mit Microsoft Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys und Windows Hello an den Remotecomputer weiterreichen.
+
+## Sicherheit und Datenschutz
+
+- Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung); die Verbindungsliste enthält keine Geheimnisse.
+- Zugangsdaten sind mehreren Verbindungen zuweisbar; SSH-Schlüssel kann Sesam erzeugen und installieren.
+- Kein Konto, kein Vermittlungsserver, keine Telemetrie. Sicherung als mit Passwort verschlüsselte .sesam-Datei.
+
+## Einschränkungen auf iPhone und iPad (durch iOS und iPadOS)
+
+- Verbindungen enden kurz nachdem die App in den Hintergrund geht.
+- ⌘Tab, ⌘Leertaste, Globus-Taste bleiben beim System.
+- Dateien nur über die Dateien-App; Zwischenablage nur im Vordergrund; kein lokales Terminal.
+
+## Lizenz
+
+Mozilla Public License 2.0. Schriften: Inter und JetBrains Mono (SIL OFL). Symbole: Fluent System Icons (MIT) unter Windows, SF Symbols auf Apple-Geräten.
+
+## Seiten
+
+- [Startseite](https://sesam-remote.app/): Funktionen, Plattformen, Fragen
+- [Support](https://sesam-remote.app/support.html): Kontakt (support@sesam-remote.app), Einrichtung von Windows, Mac, Ubuntu, Linux und Raspberry Pi, häufige Probleme
+- [Datenschutz](https://sesam-remote.app/datenschutz.html): Die App sammelt keine Daten; lokale Speicherung, Berechtigungen, Löschen
+- [Anleitung](https://sesam-remote.app/anleitung/): Zielrechner einrichten (Windows, Ubuntu mit GNOME, xrdp, macOS, wayvnc), Zugangsdaten, SSH, FTP, Komfortfunktionen; jede Seite auch als Markdown (.md)
+- [Versionshinweise](https://sesam-remote.app/versionen.html): alle Versionen mit Datum, neueste zuerst; Feed: https://sesam-remote.app/versionen.xml
+- [Alles in einer Datei](https://sesam-remote.app/llms-full.txt): diese Übersicht, die ganze Anleitung und die letzten Versionshinweise
+
+# Anleitung (Stand 26.12.1)
+
+---
+Quelle: https://sesam-remote.app/anleitung/zugangsdaten.html
+
+# Welche Zugangsdaten brauche ich?
+
+Sesam fragt nur nach dem, was der Server wirklich verlangt. Felder, die du nicht brauchst, bleiben leer.
+
+| Feld | Wofür | Wann ausfüllen |
+|---|---|---|
+| **Benutzer** und **Passwort** | Anmeldung am Konto: SSH, SFTP, macOS-Bildschirmfreigabe, VNC mit Benutzername (wayvnc), RDP (solange «Eigene Zugangsdaten für RDP» aus ist) | Fast immer |
+| **Eigene Zugangsdaten für RDP** (Schalter beim Dienst RDP) | Nur wenn RDP einen *anderen* Benutzer oder ein anderes Passwort hat als das Konto, z. B. die frei gewählten Zugangsdaten der GNOME-Freigabe | Nur bei GNOME-Freigabe oder Remote-Anmeldung |
+| **Eigenes VNC-Passwort** (Schalter beim Dienst VNC) | Das eigene Passwort eines klassischen VNC-Servers (ohne Benutzername) | Nur bei klassischem VNC |
+| **SSH-Schlüssel** | Anmeldung per Schlüssel statt Passwort | Optional, nur SSH/SFTP |
+
+Solange die Schalter aus sind, gilt die Anmeldung oben für alle Dienste.
+
+## GNOME (Ubuntu) im Überblick
+
+- **Remote-Anmeldung** (Port 3389): Schalter «Eigene Zugangsdaten für RDP» ein; Benutzer und Passwort sind die Zugangsdaten, die in
+  *Einstellungen › System › Remote-Desktop › Remote-Anmeldung* stehen. Danach meldest du dich im
+  Anmeldebildschirm mit dem normalen Konto-Passwort an; Sesam übernimmt die Umleitung selbst.
+- **Bildschirmfreigabe** (Port 3390 oder wie angezeigt): ebenso, mit Benutzer und Passwort aus
+  *Einstellungen › System › Remote-Desktop › Desktopfreigabe* des angemeldeten Benutzers.
+
+## Gespeicherte Zugangsdaten
+
+Nutzen mehrere Verbindungen dasselbe Konto, lege es einmal unter *Einstellungen › Zugangsdaten* an
+und wähle es im Verbindungs-Formular unter **Zugangsdaten** aus. Ändert sich das Passwort, passt du
+es nur an einer Stelle an. Eigene Zugangsdaten einer Verbindung übernimmst du mit
+**Als gespeicherte Zugangsdaten sichern …**.
+
+Gespeicherte Zugangsdaten gelten für Benutzer, Passwort und SSH-Schlüssel. Eigene Zugangsdaten für RDP und
+das VNC-Passwort bleiben bei der Verbindung.
+
+Alle Passwörter und Schlüssel liegen im Schlüsselbund des Betriebssystems (Windows-Anmeldeinformationen,
+macOS-Schlüsselbund), nie in Klartext-Dateien und nie im Protokoll.
+
+---
+Quelle: https://sesam-remote.app/anleitung/rdp-gnome.html
+
+# RDP mit GNOME Remote Desktop (Ubuntu)
+
+Ab Ubuntu 26.04 mit GNOME 50 läuft der Desktop nur noch unter Wayland. GNOME Remote Desktop bietet
+dort **nur RDP**, kein VNC mehr. Es gibt zwei Arten:
+
+- **Remote Login:** Sesam verbindet sich mit dem Anmeldebildschirm. **Jeder Benutzer des Rechners**
+  meldet sich dort mit seinem eigenen Konto an, wie am Rechner selbst. Danach übergibt GNOME die
+  Sitzung; Sesam folgt dieser Übergabe automatisch.
+- **Bildschirmfreigabe:** Sesam zeigt eine bereits laufende, angemeldete Sitzung.
+
+## Am einfachsten: Setup-Script
+
+Das Setup-Script von Sesam richtet Anmeldebildschirm (Port 3389), Bildschirmfreigabe pro Benutzer,
+Zertifikate, Firewall und auf Wunsch einen virtuellen Monitor ein. Es fragt jeden Schritt nach und
+zeigt am Ende Ports und Zertifikats-Fingerabdrücke zum Vergleichen.
+
+## Remote Login für alle Benutzer einrichten
+
+Die Zugangsdaten des Systemdienstes sind **nur für die Verbindung** da. Die eigentliche Anmeldung
+macht danach jede Person am Anmeldebildschirm mit ihrem eigenen Konto.
+
+Remote Login einschalten:
+
+```
+sudo grdctl --system rdp enable
+```
+
+Zugangsdaten für die Verbindung setzen. grdctl fragt Benutzername und Passwort selbst ab; nicht als
+Argumente angeben, sonst landet das Passwort im Systemprotokoll:
+
+```
+sudo grdctl --system rdp set-credentials
+```
+
+TLS-Zertifikat und Schlüssel setzen:
+
+```
+sudo grdctl --system rdp set-tls-cert /pfad/zum/zertifikat.pem
+```
+
+```
+sudo grdctl --system rdp set-tls-key /pfad/zum/schluessel.pem
+```
+
+Dienst starten und beim Systemstart aktivieren:
+
+```
+sudo systemctl enable --now gnome-remote-desktop.service
+```
+
+Port 3389 in der Firewall öffnen (bei aktivem ufw):
+
+```
+sudo ufw allow 3389/tcp
+```
+
+Stand prüfen:
+
+```
+sudo grdctl --system status
+```
+
+**In Sesam:** RDP aktiv, Port 3389. Als Benutzer und RDP-Passwort die Zugangsdaten aus
+`set-credentials` eintragen. Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats
+zum Bestätigen. Danach erscheint der GNOME-Anmeldebildschirm; dort mit dem eigenen Konto anmelden.
+
+## Bildschirmfreigabe der laufenden Sitzung
+
+In der Sitzung, die freigegeben werden soll:
+**Einstellungen › System › Remotedesktop › Desktopfreigabe** einschalten und Benutzername und
+Passwort für die Freigabe festlegen.
+
+Oder im Terminal derselben Sitzung:
+
+```
+grdctl rdp enable
+```
+
+```
+grdctl rdp set-credentials
+```
+
+**In Sesam:** RDP aktiv, Port wie in den Einstellungen angezeigt, Benutzer und RDP-Passwort aus der
+Freigabe. Läuft Remote Login gleichzeitig, nutzt die Freigabe einen anderen Port als 3389.
+
+### Automatische Anmeldung und Schlüsselbund
+
+GNOME speichert die Zugangsdaten der Desktopfreigabe im **Schlüsselbund** des Benutzers. Meldet sich der
+Benutzer automatisch an (ohne Passwort), bleibt dieser Schlüsselbund nach jedem Neustart gesperrt. GNOME kann
+die Zugangsdaten dann nicht lesen und lehnt jede Verbindung sofort ab, obwohl sie gespeichert sind.
+
+Abhilfe, einmal als dieser Benutzer:
+
+1. **Passwörter und Schlüssel** öffnen.
+2. Links **Anmeldung** mit der rechten Maustaste anklicken › **Passwort ändern**.
+3. Das bisherige Passwort eingeben (meist das Konto-Passwort), das neue leer lassen und die Frage nach
+   unverschlüsselter Speicherung bestätigen.
+4. Neu starten oder ab- und wieder anmelden.
+
+Das Setup-Script erledigt das in Schritt 4 auf Wunsch. Zu bedenken: Andere Passwörter in diesem Schlüsselbund
+liegen danach unverschlüsselt auf der Platte.
+
+## Rechner ohne Monitor
+
+Ohne angeschlossenen Monitor gibt es keinen Bildschirm, den GNOME freigeben kann. Abhilfe ist ein
+erzwungener Monitor per Kernel-Parameter (Anschluss und EDID-Datei an den Rechner anpassen):
+
+```
+drm.edid_firmware=HDMI-A-1:edid/monitor.bin video=HDMI-A-1:e
+```
+
+---
+Quelle: https://sesam-remote.app/anleitung/rdp-windows.html
+
+# RDP mit Windows
+
+Als Ziel für Remotedesktop eignen sich nur **Windows Pro und Enterprise**; Windows Home bietet
+keinen Remotedesktop-Zugang.
+
+## Einrichten
+
+**Einstellungen › System › Remotedesktop** einschalten. Windows öffnet dabei die Firewall für
+Port 3389.
+
+Standardmässig dürfen sich Administratoren anmelden. Weitere Konten unter **Remotedesktopbenutzer**
+hinzufügen.
+
+## In Sesam
+
+- RDP aktiv, Port 3389.
+- Benutzer: das Windows-Konto. Bei einem Microsoft-Konto die E-Mail-Adresse.
+- Domäne: nur in einer Firmendomäne, sonst leer lassen.
+- Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats zum Bestätigen.
+
+## Nur PIN oder kennwortloses Microsoft-Konto
+
+Windows nimmt bei Remotedesktop **kein Windows Hello**: keine PIN, kein Gesicht, kein Fingerabdruck. Es
+braucht ein Kennwort. Meldest du dich am PC nur mit PIN an, hast du zwei Wege:
+
+**Microsoft-Konto mit Kennwort (dein gewohnter Desktop).** Hat dein Konto noch ein Kennwort, gib in Sesam
+die E-Mail-Adresse und dieses Kennwort ein. Hast du auf account.microsoft.com die **kennwortlose
+Anmeldung** eingeschaltet, gibt es kein Kennwort mehr; dann dort unter **Sicherheit › Erweiterte
+Sicherheitsoptionen** die kennwortlose Anmeldung wieder ausschalten und ein Kennwort setzen. Danach
+einmal am PC mit diesem Kennwort anmelden (Anmeldeoptionen › Schlüssel), damit Windows es kennt.
+
+**Eigenes lokales Konto nur für den Fernzugriff (Microsoft-Konto bleibt kennwortlos).** In einer
+PowerShell als Administrator:
+
+```powershell
+$pw = Read-Host -AsSecureString "Kennwort für den Fernzugriff"
+New-LocalUser -Name "fernzugriff" -Password $pw -PasswordNeverExpires
+Add-LocalGroupMember -SID "S-1-5-32-555" -Member "fernzugriff"
+```
+
+In Sesam dann Benutzer `fernzugriff` und dieses Kennwort. Das ist ein eigener Desktop, nicht dein
+angemeldeter; dafür bleibt dein Microsoft-Konto ohne Kennwort. `S-1-5-32-555` ist die Gruppe
+Remotedesktopbenutzer in jeder Windows-Sprache.
+
+---
+Quelle: https://sesam-remote.app/anleitung/rdp-xrdp.html
+
+# RDP mit xrdp (Linux)
+
+xrdp ist der verbreitete RDP-Server für Linux ohne GNOME Remote Desktop, zum Beispiel für Debian,
+Fedora, Linux Mint, Raspberry Pi OS oder Desktops wie Xfce und KDE.
+
+## Einrichten
+
+Auf dem Zielrechner (Beispiel Debian/Ubuntu-Familie):
+
+```
+sudo apt install xrdp
+sudo systemctl enable --now xrdp
+```
+
+Bei Fedora: `sudo dnf install xrdp` und danach dasselbe `systemctl`-Kommando. Ist eine Firewall aktiv,
+Port 3389 freigeben.
+
+## In Sesam
+
+- **Was möchtest du öffnen?** «Windows-PC oder anderer RDP-Server»
+- **Port:** 3389
+- **Anmeldung:** Benutzer und Passwort des Linux-Kontos. Ein eigenes RDP-Passwort gibt es bei xrdp nicht.
+
+## Wenn es nicht klappt
+
+- **Schwarzer Bildschirm nach der Anmeldung:** Meist ist der Benutzer gleichzeitig direkt am Rechner
+  angemeldet. xrdp startet eine eigene Sitzung; am Rechner abmelden und neu verbinden.
+- **Zertifikat unbekannt:** xrdp nutzt ein selbst erzeugtes Zertifikat. Den Fingerabdruck einmal prüfen
+  und vertrauen; Sesam merkt ihn sich.
+
+---
+Quelle: https://sesam-remote.app/anleitung/vnc.html
+
+# VNC allgemein
+
+VNC überträgt den Bildschirm eines Rechners. Welcher VNC-Server passt, hängt vom Desktop ab:
+
+| Zielsystem | VNC-Server |
+|---|---|
+| Ubuntu mit GNOME (Wayland) | kein VNC mehr, bitte **RDP** nutzen |
+| Wayland mit wlroots (Sway, labwc) | **wayvnc** |
+| Linux mit X11 | **x11vnc** |
+| macOS | **Bildschirmfreigabe** (eingebaut) |
+
+## Sicherheit
+
+Klassisches VNC verschlüsselt die Übertragung nicht. Ausserhalb des eigenen Netzes nur mit
+**TLS (VeNCrypt)** verbinden, z. B. wayvnc mit Zertifikat. Sesam lehnt unverschlüsselte
+Anmeldung mit Klartext-Passwort ab.
+
+## In Sesam
+
+- Desktop (VNC) aktiv, Port meist 5900.
+- **VNC-Passwort:** nur nötig, wenn der Server ein eigenes VNC-Passwort hat.
+- Bei TLS zeigt Sesam beim ersten Verbinden den Fingerabdruck des Zertifikats zum Bestätigen.
+- Port 5900 in der Firewall des Zielrechners öffnen, falls eine aktiv ist.
+
+---
+Quelle: https://sesam-remote.app/anleitung/wayvnc.html
+
+# wayvnc (Wayland mit wlroots)
+
+wayvnc läuft **nur auf wlroots-Desktops** wie Sway oder labwc. Für Ubuntu mit GNOME bitte
+**RDP** nutzen.
+
+## Installieren
+
+```
+sudo apt install wayvnc
+```
+
+## TLS und Anmeldung einrichten
+
+Zertifikat und Schlüssel erzeugen:
+
+```
+mkdir -p ~/.config/wayvnc && cd ~/.config/wayvnc
+```
+
+```
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -sha384 -days 3650 -nodes -keyout tls_key.pem -out tls_cert.pem -subj /CN=localhost
+```
+
+Datei `~/.config/wayvnc/config` anlegen (Benutzer und Passwort anpassen):
+
+```
+address=0.0.0.0
+enable_auth=true
+username=<benutzer>
+password=<passwort>
+private_key_file=tls_key.pem
+certificate_file=tls_cert.pem
+```
+
+Starten (in der laufenden Wayland-Sitzung):
+
+```
+wayvnc
+```
+
+Port 5900 in der Firewall öffnen (bei aktivem ufw):
+
+```
+sudo ufw allow 5900/tcp
+```
+
+## In Sesam
+
+- Desktop (VNC) aktiv, Port 5900.
+- Benutzer und Passwort des Benutzers wie in der wayvnc-Konfiguration.
+- Beim ersten Verbinden den Fingerabdruck des Zertifikats bestätigen.
+
+---
+Quelle: https://sesam-remote.app/anleitung/macos.html
+
+# macOS-Bildschirmfreigabe
+
+Die Bildschirmfreigabe von macOS ist VNC mit Apple-Anmeldung. Man meldet sich mit einem
+**macOS-Benutzerkonto** an.
+
+## Einrichten
+
+**Systemeinstellungen › Allgemein › Teilen › Bildschirmfreigabe** einschalten.
+
+Über das Info-Symbol (ⓘ) daneben festlegen, wer zugreifen darf: alle Benutzer oder nur
+bestimmte.
+
+## In Sesam
+
+- Desktop (VNC) aktiv, Port 5900.
+- Benutzer: der Kurzname des macOS-Kontos.
+- Passwort des Benutzers: das Passwort dieses Kontos.
+- Das Feld **VNC-Passwort** bleibt leer.
+
+---
+Quelle: https://sesam-remote.app/anleitung/ssh.html
+
+# SSH und SFTP
+
+SSH bietet die Shell, SFTP den Dateitransfer (Ansicht «Dateien») und die Übergabe von Dateien und
+Bildern über die gemeinsame Zwischenablage.
+
+## Linux
+
+```
+sudo apt install openssh-server
+```
+
+```
+sudo systemctl enable --now ssh
+```
+
+Port 22 in der Firewall öffnen (bei aktivem ufw):
+
+```
+sudo ufw allow 22/tcp
+```
+
+## macOS
+
+**Systemeinstellungen › Allgemein › Teilen › Entfernte Anmeldung** einschalten.
+
+## Mit Schlüssel statt Passwort anmelden
+
+Sesam nimmt **ed25519-, ECDSA- und RSA-Schlüssel** im OpenSSH-Format, als PEM-Datei (`BEGIN RSA PRIVATE KEY`,
+`BEGIN PRIVATE KEY`, `BEGIN EC PRIVATE KEY`, wie sie Azure, AWS oder OpenSSL ausgeben) oder als PuTTY-Datei
+(`.ppk`, Version 2 und 3). Ist der Schlüssel mit einer Passphrase geschützt, gilt das Passwort der Verbindung
+als Passphrase. Einen neuen Schlüssel auf diesem Computer erzeugen:
+
+```
+ssh-keygen -t ed25519
+```
+
+Den öffentlichen Schlüssel auf den Server bringen:
+
+```
+ssh-copy-id <benutzer>@<server>
+```
+
+Unter Windows ohne `ssh-copy-id` den Inhalt von `%USERPROFILE%\.ssh\id_ed25519.pub` auf dem
+Server ans Ende von `~/.ssh/authorized_keys` anfügen.
+
+**In Sesam:** im Sheet bei «SSH-Schlüssel» «Schlüssel einfügen oder Datei wählen …» wählen und mit
+«Datei wählen …» die Schlüsseldatei öffnen (`id_ed25519` ohne `.pub`, `.pem` oder `.ppk`; auf iPad und iPhone
+über «Dateien») oder ihren Inhalt einfügen. Der Schlüssel liegt danach verschlüsselt im Tresor, die Datei
+braucht Sesam nicht mehr.
+
+## Beim ersten Verbinden
+
+Sesam zeigt den Fingerabdruck des Servers. Vergleichen mit:
+
+```
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+## Erweitert
+
+Im Sheet unter «Erweitert»:
+
+- **Dateiübertragung:** Automatisch nimmt SFTP und weicht auf SCP aus, wenn der Server kein SFTP hat.
+  Mit SCP geht Hoch- und Herunterladen und «Neuer Ordner», aber kein Umbenennen und Löschen.
+- **Sprungserver:** eine andere Verbindung aus der Bibliothek, über die Sesam weiterverbindet
+  (wie `ssh -J`). Den Sprungserver vorher einmal direkt öffnen und seinen Fingerabdruck bestätigen.
+- **SSH-Agent:** nimmt die Schlüssel aus Pageant oder dem OpenSSH-Agenten von Windows.
+  «Agent weiterreichen» nur bei Servern, denen du vertraust.
+- **Portweiterleitungen:** je Zeile eine Regel, aktiv solange eine Shell offen ist.
+  `L8080 localhost:80` macht Port 80 des Servers hier unter `localhost:8080` erreichbar,
+  `R9000 localhost:3000` macht Port 3000 dieses Computers auf dem Server unter Port 9000 erreichbar,
+  `D1080` ist ein SOCKS5-Proxy auf `localhost:1080`.
+- **Keepalive, Kompression, veraltete Algorithmen:** für instabile Leitungen und alte Server.
+
+## Shell auf dem Server halten (tmux)
+
+Unter *Bearbeiten › Dienste › Shell auf dem Server halten* läuft die Shell in einer tmux-Sitzung auf dem Server. Bricht die Verbindung ab (Ruhezustand, WLAN-Wechsel, VPN), läuft dort alles weiter; Sesam verbindet neu und hängt dieselbe Sitzung wieder an. Jeder Shell-Tab einer Verbindung hat seine eigene Sitzung (`sesam-…-0`, `-1` …).
+
+Sesam stellt tmux so ein, dass es sich wie ein normales Terminal anfühlt: keine Statuszeile, keine tmux-Tastenkürzel, das Mausrad blättert im Verlauf. Markierst du Text mit der Maus, landet er beim Loslassen in der Zwischenablage dieses Rechners (tmux schickt ihn per OSC 52). Ganz normal wie ohne tmux markierst du mit gedrückter Wahltaste (⌥, Mac) bzw. Umschalttaste (Windows). Bei sehr altem tmux (vor 2.2) bleiben einzelne dieser Einstellungen aus.
+
+Fehlt tmux auf dem Server, startet eine normale Shell mit einem Hinweis; Sesam installiert nichts. Unter *… › Gehaltene Sitzungen* siehst du die Sesam-Sitzungen auf diesem Server, auch verwaiste, und kannst sie beenden.
+
+Nach dem ersten Abbruch einer Shell fragt Sesam einmal, ob es sie künftig halten soll.
+
+## Türöffner: Dienste auf dem Server im Browser
+
+Startest du auf dem Server etwas, das nur dort lauscht (ein Entwicklungsserver, Grafana, die Weboberfläche eines Geräts), zeigt die Shell meist eine Adresse wie `http://localhost:3000`, `127.0.0.1:8080`, `0.0.0.0:8000` oder `[::1]:9000`. Fährst du mit der Maus darüber, unterstreicht Sesam sie; ⌘-Klick (Mac) bzw. Strg+Klick öffnet sie im Browser dieses Computers. Dafür leitet Sesam einen freien Port auf `127.0.0.1` hier über die bestehende SSH-Verbindung zu diesem Port auf dem Server weiter; im Netz ist dabei nichts zusätzlich offen.
+
+Offene Türen zeigt der Knopf mit der Weltkugel im Sitzungskopf: dort lassen sie sich erneut öffnen oder schliessen. Mit der Shell schliessen sich auch ihre Türen.
+
+## Papierkorb auf dem Server und Rückgängig
+
+Was du im Dateifenster löschst oder beim Hochladen ersetzt, löscht Sesam nicht sofort: es kommt in einen versteckten Papierkorb im Home des Benutzers auf dem Server (`~/.sesam-papierkorb/<Datum-Zeit>/`). In der Übertragungsliste steht dazu **Rückgängig**; ⌘Z (Mac) bzw. Strg+Z holt das zuletzt Gelöschte zurück. Nach 7 Tagen (einstellbar unter *Einstellungen › Allgemein*) räumt Sesam beim nächsten Verbinden auf.
+
+Liegt etwas auf einem anderen Dateisystem als das Home (z. B. ein eingehängtes Laufwerk), lässt es sich nicht in den Papierkorb verschieben. Dann fragt Sesam, ob es endgültig löschen soll. Mit Administratorrechten (sudo) Gelöschtes kommt ebenfalls in den Papierkorb; Rückgängig holt es dann mit sudo zurück.
+
+Ersetzt du eine Datei, die deinem Benutzer nicht gehört (z. B. in `/etc`), kopiert Sesam die alte Fassung nach Rückfrage mit sudo in deinen Papierkorb und merkt sich Besitzer und Rechte. Rückgängig schreibt sie mit sudo an den alten Ort zurück, wieder mit dem ursprünglichen Besitzer und den ursprünglichen Rechten.
+
+Grosse Dateien und Ordner (Standard: über 500 MB, einstellbar unter *Einstellungen › Allgemein*) legt Sesam nicht still in den Papierkorb, sondern fragt, ob ohne Papierkorb gelöscht bzw. ersetzt werden soll.
+
+Bei FTP gibt es keinen Papierkorb; dort löscht Sesam nach Rückfrage endgültig.
+
+---
+Quelle: https://sesam-remote.app/anleitung/ftp.html
+
+# FTP und FTPS
+
+Für Webserver und Hosting-Angebote ohne SSH: im Sheet unter «Dienste» **Dateien über FTP**
+einschalten. Benutzername und Passwort sind die der Verbindung (oder gespeicherte Zugangsdaten).
+Hat die Verbindung auch SSH, wählst du bei «Dateien öffnen über», was die Ansicht «Dateien» nimmt.
+
+## FTPS oder FTP?
+
+- **FTPS (explizit, TLS)** ist die richtige Wahl für fast alle Anbieter: Sesam verbindet auf Port 21
+  und schaltet mit `AUTH TLS` auf Verschlüsselung um, bevor Passwort und Dateien fliessen.
+- **FTPS (implizit)** ist die ältere Form: verschlüsselt ab dem ersten Byte, meist auf Port 990.
+  Nur wählen, wenn der Anbieter das so angibt.
+- **Unverschlüsselt** schickt Passwort und Dateien im Klartext. Wer im selben WLAN oder unterwegs
+  mithört, kann beides lesen. Nur nehmen, wenn der Server wirklich kein FTPS kann, und das
+  Passwort danach nirgends sonst verwenden.
+
+Meldet Sesam «Der Server bietet kein FTPS an», kann der Server kein `AUTH TLS`. Frag zuerst
+beim Anbieter nach FTPS oder SFTP, bevor du auf unverschlüsselt wechselst.
+
+## Zertifikat
+
+Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats, wie bei RDP. Vergleiche ihn mit
+den Angaben des Anbieters. Sesam merkt sich das Zertifikat (Einstellungen › Sicherheit › Gemerkte Zertifikate).
+Erneuert der Anbieter es (bei Let's Encrypt alle paar Wochen), fragt Sesam noch einmal.
+
+## Passiv oder aktiv?
+
+**Passiv** (Standard) klappt fast immer: Sesam öffnet auch die Datenverbindung selbst.
+**Aktiv** heisst, der Server verbindet zurück zu diesem Computer; das scheitert meist an Router und
+Firewall und ist nur für alte Server im eigenen Netz gedacht.
+
+## Was geht
+
+Auflisten, Hoch- und Herunterladen (auch ganze Ordner), Neuer Ordner, Neue Datei, Umbenennen und
+Löschen. «Rechte ändern» schickt `SITE CHMOD`, das nicht jeder Server kann. Wie bei SFTP wird nichts
+überschrieben: ein belegter Name wird zu «Name (2).ext». Jede Übertragung nutzt eine eigene
+Verbindung; erlaubt der Anbieter nur wenige gleichzeitige Verbindungen, Übertragungen nacheinander
+starten.
+
+---
+Quelle: https://sesam-remote.app/anleitung/komfort.html
+
+# Komfortfunktionen
+
+## Ein Gerät, drei Türen
+
+Ein Eintrag der Bibliothek ist ein Gerät: Adresse und Anmeldung, dazu die Dienste **Desktop** (RDP oder VNC), **Shell** (SSH) und **Dateien** (SFTP oder FTP). Die Karte zeigt die Dienste als Knöpfe unten rechts; der grün hervorgehobene öffnet sich auch per Doppelklick (*Bearbeiten › Standardansicht*).
+
+Bei einer neuen Verbindung genügt die Adresse: Sesam fragt kurz die üblichen Ports ab (SSH 22, RDP 3389, VNC 5900, FTP 21 und eingetragene) und schaltet die Dienste ein, die antworten. Stellst du einen Schalter selbst um, bleibt deine Wahl.
+
+In einer Sitzung wechselst du oben links zu den anderen Diensten desselben Geräts. Fehlt einer, steht im Menü «…» *Desktop einrichten …* bzw. *Shell einrichten …*.
+
+Gibt es für dasselbe Gerät mehrere Einträge (zum Beispiel einen für die Shell, einen für VNC), bietet das Kontextmenü der Karte *«…» hier übernehmen* an: Der eine Eintrag bekommt die fehlenden Dienste und Zugangsdaten des anderen, dieser verschwindet. Vorher legt Sesam eine Sicherung der Bibliothek an (`library.json.vor-zusammenfuehren-…`). Haben beide denselben Dienst, etwa zwei RDP-Zugänge (Anmeldebildschirm und laufende Sitzung), bleiben es zwei Einträge.
+
+## Online-Status und Aufwecken
+
+In der Bibliothek zeigt ein grüner Punkt vor der Adresse, dass der Rechner antwortet. Fährst du mit der Maus darüber, steht die Latenz in Millisekunden. Ein grauer Punkt heisst «nicht erreichbar». Sesam prüft alle 30 Sekunden, solange die Bibliothek offen ist.
+
+War ein Rechner einmal erreichbar, merkt sich Sesam seine MAC-Adresse (nur im selben Netz möglich). Ist er später aus, erscheint im Detailbereich **Aufwecken und verbinden**: Sesam schickt ein Wake-on-LAN-Signal und verbindet, sobald er antwortet. Die MAC-Adresse lässt sich auch unter *Bearbeiten › Erweitert* eintragen. Wake-on-LAN muss im BIOS/UEFI und bei der Netzwerkkarte eingeschaltet sein.
+
+## Erste Hilfe
+
+Klappt eine Verbindung nicht, öffnet **Erste Hilfe …** (Kontextmenü der Karte oder Leiste «Verbindung getrennt») eine Prüfung Schritt für Schritt: Namensauflösung, Erreichbarkeit, ob der Port offen ist, ob dort wirklich SSH, RDP, VNC bzw. FTP antwortet, die Anmeldung (SSH und RDP) und das Zertifikat bzw. den Hostschlüssel. Jeder Schritt bekommt ein Häkchen oder ein Kreuz mit einer kurzen Erklärung. Sesam ändert dabei nichts und bestätigt keine Schlüssel.
+
+Je nach Befund steht darunter der passende Knopf: **Aufwecken** (schläft das Gerät und ist eine MAC-Adresse bekannt), **Berechtigungen …** (macOS blockiert das lokale Netz), **Über SSH-Tunnel verbinden** (Desktop-Port zu, SSH aber offen), **Zugangsdaten …** (Anmeldung abgelehnt) oder **Verbinden**.
+
+## Desktop freischalten
+
+Hat ein Gerät nur SSH eingetragen, steht auf der Karte bzw. im Kontextmenü **Desktop freischalten …**. Sesam fragt das Gerät per SSH, welches System läuft (nur lesen), und zeigt dann genau, was es mit sudo ausführen würde:
+
+- **Raspberry Pi OS:** `raspi-config nonint do_vnc 0` schaltet VNC ein (wayvnc unter Wayland, RealVNC unter X11), Port 5900.
+- **macOS:** Bildschirmfreigabe über `launchctl`, Port 5900. Je nach Version muss die Steuerung einmal am Mac selbst erlaubt werden.
+- **Ubuntu mit GNOME:** das Setup-Script von Sesam startet in einer Shell und fragt jeden Schritt nach (RDP, Port 3389).
+
+Erst «Mit sudo ausführen» bzw. «Setup-Script starten» ändert etwas; das sudo-Passwort fragt Sesam bei Bedarf ab und speichert es nicht. Danach trägt Sesam den Desktop in der Verbindung ein. Andere Systeme erkennt Sesam, schaltet dort aber nichts ein.
+
+## Sicher über SSH verbinden
+
+Unter *Bearbeiten › Desktop* schickt **Sicher über SSH verbinden** RDP oder VNC durch einen SSH-Tunnel. Der Desktop-Dienst muss dann nicht offen im Netz stehen. Klassisches VNC, das selbst nicht verschlüsselt, ist so geschützt. Die Verbindung braucht dafür SSH (*Dienste › Shell*); den Schlüssel des Servers einmal in der Shell bestätigen.
+
+## Automatisch wiederverbinden
+
+Bricht eine RDP-Verbindung ab, etwa durch WLAN-Wechsel oder Ruhezustand, verbindet Sesam selbst neu: bis zu fünf Versuche nach 2, 4, 8, 16 und 30 Sekunden. Windows setzt dabei die laufende Sitzung fort. Trennt der Server absichtlich (Abmelden, anderer Benutzer), verbindet Sesam nicht neu.
+
+## Befehlspalette
+
+**Strg+Umschalt+P** (macOS ⌘⇧P) öffnet die Befehlspalette: Namen einer Verbindung oder Aktion tippen, mit den Pfeiltasten wählen, Enter. Sie kennt alle Verbindungen (Desktop, Shell, Dateien), neue und schnelle Verbindungen, neue Terminals, die Einstellungen, die Hilfe und den Zwischenablage-Verlauf.
+
+## Textbausteine und «An alle Shells senden»
+
+In jeder Shell unter **…**:
+
+- **Textbausteine:** häufige Befehle je Verbindung speichern und mit einem Klick einfügen. Endet ein Baustein mit `\n`, wird er gleich ausgeführt. Keine Passwörter speichern, die Bausteine liegen unverschlüsselt.
+- **An alle Shells senden:** Was du tippst, geht zusätzlich an alle anderen offenen Shells, etwa um dasselbe Update auf mehreren Servern zu starten. Nochmals wählen schaltet es aus.
+
+## Verbindungsqualität
+
+Im Desktop-Tab steht oben links, wie viele Bildaktualisierungen pro Sekunde ankommen, wie viele Bilddaten das sind (entpackt) und die Latenz zum Rechner. Fährst du mit der Maus darüber, erscheinen die Werte ausführlich.
+
+## Zwischenablage-Verlauf
+
+Sesam merkt sich die letzten 25 Texte der Zwischenablage, auch Kopien vom entfernten Rechner, solange Sesam im Vordergrund ist. Sie stehen in der Befehlspalette unter «Zwischenablage: …»; Enter legt den Text wieder in die Zwischenablage. Der Verlauf liegt nur im Arbeitsspeicher und ist nach dem Beenden weg.
+
+## Dateien hinüberreichen
+
+- **Auf die Shell ziehen** (SSH): Sesam lädt die Dateien in den aktuellen Ordner der Shell und setzt die Pfade in die Zeile. Den Ordner kennt Sesam, wenn die Shell ihn meldet (OSC 7, z. B. in der fish-Shell oder mit `vte.sh` unter GNOME); sonst fragt Sesam nach dem Zielordner. Bei einer lokalen Shell kommt nur der Pfad in die Zeile.
+- **Auf das Remote-Bild ziehen** (RDP/VNC): Sesam lädt die Dateien über SSH desselben Geräts in dessen Downloads-Ordner (sonst Schreibtisch bzw. `~/Sesam-Ablage`) und zeigt den Pfad. Ohne SSH sagt Sesam, warum es nicht geht; unter RDP hilft ein freigegebener Ordner.
+- **Dateifenster:** *… › Dem Ordner der Shell folgen* zieht die rechte Seite mit, wenn eine Shell desselben Geräts den Ordner wechselt (wenn die Shell ihn meldet).
+
+---
+
+# Versionshinweise
+
+## 26.12.1 (2026-12-11)
+
+Runde 17: neues Aussehen, Arbeitsbereiche, Serverzustand, Befehle auf mehreren Servern, Shell-Gedächtnis, «Erklären» und Anmeldung mit Passkeys, Sicherheitsschlüsseln und Entra ID.
+
+### Neu
+
+- **Arbeitsbereiche:** Offene Tabs samt Teilung als Arbeitsbereich sichern und mit einem Klick wieder öffnen. Auch über das Dock-Menü, die Sprungliste und den Link `sesam://workspace?name=…`.
+- **Zustand der Server:** Sesam prüft per SSH Last, Speicher, Platte, Updates, Neustart, fehlgeschlagene Dienste und das TLS-Zertifikat. Server mit Handlungsbedarf erscheinen im Ordner «Braucht Aufmerksamkeit».
+- **Befehl auf mehreren Servern:** Einen Befehl auf allen Servern einer Gruppe ausführen. Gleiche Ausgaben werden zusammengefasst, Abweichungen hervorgehoben.
+- **Shell-Gedächtnis:** Auf Wunsch merkt sich Sesam die Shell-Ausgaben verschlüsselt auf diesem Gerät und durchsucht sie später.
+- **Erklären:** Markierte Terminal-Zeilen per Rechtsklick erklären lassen, mit dem eigenen Anthropic-Schlüssel oder einem lokalen Modell (Ollama, LM Studio).
+- **Sicherheitsschlüssel für SSH:** FIDO2-Schlüssel (sk-ecdsa, sk-ed25519) für die SSH-Anmeldung.
+- **Passkeys im Remotedesktop:** Windows Hello oder der Sicherheitsschlüssel an diesem Gerät melden auf dem Remotecomputer an (zurzeit, wenn Sesam unter Windows läuft).
+- **Anmeldung mit Entra ID:** Für PCs, die mit Entra ID verbunden sind: Anmeldung im Microsoft-Fenster mit MFA statt Passwort.
+- **Windows-Anmeldebildschirm:** RDP ohne Vorab-Anmeldung, direkt auf den Anmeldebildschirm von Windows.
+- **Schnelle Verbindung sichern:** Mit Zugangsdaten in die Bibliothek übernehmen.
+- **VNC-Bildqualität:** Pro Verbindung wählbar: Ausgewogen, Hoch, Wenig Bandbreite, Verlustfrei.
+
+### Verbessert
+
+- **Bibliothek:** Liste als Standard mit «Zuletzt verwendet», ruhige Zeilen mit runder Markierung, Knöpfe in festen Plätzen; Kontextmenüs einheitlich geordnet mit Symbolen.
+- **Verbindungsblatt:** Reiter mit «Option suchen», geänderte Einstellungen mit grünem Punkt.
+- **Einstellungen:** Seitenleiste mit Symbolen wie im Hauptfenster.
+- **Mac:** Logo rechts in der Titelleiste.
+
+### Behoben
+
+- **Markieren im Terminal:** Die Markierung verschwand beim Überfahren eines Links.
+- **Abgeschnittene Terminalzeilen:** Die letzten Zeilen fehlten bis zur nächsten Grössenänderung.
+- **Tab ziehen:** Öffnete manchmal das Umbenennen.
+- **Mauszeiger unter Windows:** Bei Skalierung zu gross und unscharf.
+- **Kontextmenü:** Ragte in kleinen Fenstern unten hinaus.
+
+## 26.11.17 (2026-11-27)
+
+
+
+### Behoben
+
+- **Dateifenster blieb leer:** In 26.11.16 öffnete sich das Dateifenster nur als leere Fläche. Es öffnet wieder normal.
+
+## 26.11.16 (2026-11-27)
+
+Zwei Korrekturen zu 26.11.14: Markieren im Terminal und Doppelklick in der Bibliothek. (26.11.15 wurde nicht veröffentlicht.)
+
+### Behoben
+
+- **Doppelklick in der Bibliothek:** Bei einer Verbindung ohne Desktop öffnete ein Doppelklick (auch Enter, Aufwecken und Links von aussen) trotzdem den Desktop. Jetzt öffnet Sesam die Standardansicht nur, wenn es sie gibt, sonst Shell oder Dateien.
+- **Markieren im Terminal (Mac, iPad, Linux):** Beim Markieren sprang die Schrift und wirkte fetter, der Cursor am Prompt sah verzerrt aus. Das Terminal zeichnet dort wieder wie vor 26.11.14; die schnellere GPU-Darstellung bleibt nur unter Windows.
+
+## 26.11.14 (2026-11-27)
+
+Einmalcodes beim SSH-Login, Import aus OpenSSH und .rdp, Abgleich zwischen Geräten, Mikrofon über RDP und Updates, die sich selbst installieren.
+
+### Neu
+
+- **SSH mit Einmalcode (2FA):** Fragt der Server beim Anmelden nach einem Code oder einer weiteren Antwort, zeigt Sesam die Frage in einem Dialog. Ein gespeichertes Passwort setzt Sesam nur bei der Passwortfrage ein, nie bei einer Codefrage.
+- **Importieren:** Verbindungen aus der OpenSSH-Konfiguration (`~/.ssh/config`) und aus `.rdp`-Dateien übernehmen, dazu Geräte im lokalen Netz finden (Bonjour). Im Menü Ablage, im Kontextmenü der Bibliothek und in der Befehlspalette. Die Netzwerksuche gibt es nicht auf iPad und iPhone.
+- **Abgleich zwischen Geräten:** Verbindungen, Gruppen und Zugangsdaten über einen Ordner deiner Wahl abgleichen (iCloud Drive, OneDrive, Nextcloud, Syncthing). Die Datei ist mit einem eigenen Passwort verschlüsselt. Ändern zwei Geräte denselben Eintrag, gewinnt die neuere Änderung. Auf Mac, Windows und Linux, noch nicht auf iPad und iPhone.
+- **Textdateien in Sesam bearbeiten:** In der Dateiansicht «In Sesam bearbeiten» öffnet Konfigurationsdateien direkt auf dem Server. Vor dem Hochladen zeigt Sesam die Änderungen Zeile für Zeile. Auch auf iPad und iPhone.
+- **Mikrofon über RDP:** Pro Verbindung einschaltbar (Vorgabe aus). Das System fragt beim ersten Mal nach dem Mikrofon.
+- **Windows Hello:** Unter Windows schützt Windows Hello «Passwort anzeigen» und das Exportieren der Sicherung, wie Touch ID auf dem Mac.
+- **Andocklayouts unter Windows 11:** Fährt die Maus über den Maximieren-Knopf, erscheint das Raster zum Andocken wie bei anderen Programmen.
+- **Sesam unterstützen:** Unter Einstellungen › Über Sesam führt ein Link zu GitHub Sponsors (nicht auf iPad und iPhone).
+
+### Verbessert
+
+- **Updates installieren sich selbst:** Sesam sucht jede Stunde nach Updates, lädt sie still herunter und installiert sie beim Beenden, jetzt auch bei der installierten Windows-Fassung (Windows fragt dabei einmal nach Administratorrechten). Ist ein Update bereit, erscheint unten ein Hinweis mit «Jetzt neu starten».
+- **Terminal:** Die Suche ist eine Leiste mit Trefferzahl und Pfeilen statt eines Dialogs. «An alle Shells senden» zeigt einen roten Rahmen und lässt lokale Terminals aus. Das Terminal zeichnet mit WebGL schneller.
+- **Zugang testen:** Der Test bei den Zugangsdaten prüft jetzt auch RDP, VNC und FTP, je nachdem wofür sie zugewiesen sind. Die Erste Hilfe prüft die VNC- und FTP-Anmeldung.
+- **Schneller:** VNC-Bilder im JPEG-Format laden auf allen Systemen, und SFTP-Ordner mit vielen Verknüpfungen öffnen schneller.
+- **Zwischenablage:** Bilder gehen jetzt auch auf dem Mac über RDP hin und zurück.
+- **Dateifenster:** Jede Seite hat eigene Knöpfe für Neuer Ordner, Neue Datei, Umbenennen und Löschen. Lokal Gelöschtes landet im Papierkorb des Systems (auf iPad und iPhone gibt es keinen, dort ist es weg).
+- **Terminal-Rollbalken und Rechtsklick:** Der weisse Streifen rechts ist weg, der Rollbalken erscheint nur mit Verlauf. Neu in Einstellungen › Shell: «Rechtsklick kopiert die Markierung».
+- **Einstellungen:** Schalter rechts statt einzelner Häkchen.
+
+### Behoben
+
+- **Designsuche im Terminal:** Tasteneingaben kamen im Suchfeld nicht an.
+- **Sicherheit und Stabilität:** Passwörter und Schlüssel werden im Arbeitsspeicher überschrieben, sobald Sesam sie nicht mehr braucht. Dazu mehrere kleinere Korrekturen aus einer Prüfung (Datenverlust, Plattformen, Übersetzungen).
+
+## 26.11.13 (2026-11-24)
+
+SSH-Schlüssel von Azure, AWS und OpenSSL funktionieren jetzt, und die Schlüsseldatei lässt sich direkt wählen.
+
+### Verbessert
+
+- **SSH-Schlüssel aus Azure, AWS und OpenSSL:** Sesam nimmt jetzt auch RSA-Schlüssel und PEM-Dateien (zum Beispiel die `.pem`-Datei, die Azure beim Anlegen einer VM ausgibt), dazu wie bisher OpenSSH und PuTTY (`.ppk`). Mit Passphrase geschützte Schlüssel gehen ebenfalls; das Passwort der Verbindung dient als Passphrase.
+- **Schlüsseldatei wählen:** Im Verbindungs-Sheet und bei den Zugangsdaten gibt es neben dem Einfügen jetzt «Datei wählen …», auf iPad und iPhone über die Dateien-App. Der Schlüssel liegt danach verschlüsselt im Tresor, die Datei braucht Sesam nicht mehr.
+- **Klarere Meldungen:** Wer einen öffentlichen Schlüssel oder ein Zertifikat einfügt, erfährt das jetzt, statt nur «kein gültiger Schlüssel» zu lesen.
+
+## 26.11.12 (2026-11-19)
+
+
+
+### Neu
+
+- **Englisch:** Die ganze Oberfläche gibt es jetzt auch auf Englisch, auf allen Geräten. Einstellungen › Allgemein › Sprache: Automatisch (wie das System), Deutsch oder English. Im App Store erscheinen Deutsch als Hauptsprache und Englisch.
+
+### Verbessert
+
+- **iPhone-Navigation:** Unten eine Tab-Leiste mit Verbindungen, Sitzungen und Einstellungen wie in iOS-Apps. Die App startet direkt mit der Liste aller Verbindungen; Gruppen sind Filter unter der Suche statt einer eigenen Seite.
+- **Terminal auf iPhone und iPad:** Wischen scrollt den Verlauf flüssig und mit Schwung; in less, vim und top blättert es wie das Mausrad.
+
+## 26.11.11 (2026-11-18)
+
+Der Tastatur-Knopf schliesst die Tastatur auch im entfernten Bildschirm.
+
+### Behoben
+
+- **Tastatur-Knopf im Desktop:** Ein zweiter Tipp auf den Tastatur-Knopf schliesst die Tastatur im entfernten Bildschirm wieder, statt sie gleich neu zu öffnen.
+
+## 26.11.10 (2026-11-18)
+
+Die Tastatur lässt sich auf dem iPhone wieder ausblenden.
+
+### Behoben
+
+- **Tastatur ausblenden auf dem iPhone:** In Formularfeldern ist die iOS-Leiste mit «Fertig» (∧ ∨ ✓) zurück; sie fehlt nur noch, solange Shell oder Desktop die Tasten abfangen. Dort bringt das Antippen des Terminals die Zusatztasten mit, ganz rechts steht fest die Taste «Tastatur ausblenden», und der Tastatur-Knopf in der Werkzeugleiste schliesst die Tastatur zuverlässig. Antippen einer leeren Stelle schliesst die Tastatur eines Formularfelds.
+
+## 26.11.9 (2026-11-18)
+
+Sesam auf dem iPhone, auch auf dem faltbaren iPhone Duo, und eine Tastatur ohne Formularleiste.
+
+### Neu
+
+- **iPhone:** Sesam läuft jetzt auch auf dem iPhone, mit eigener Oberfläche: Gruppen, Verbindungen und Details als Seiten, kürzere Werkzeugleisten, Dateien mit Umschalter zwischen iPhone und Server, Einstellungen als Liste. Hochkant und quer, hell und dunkel.
+- **iPhone Duo:** Zugeklappt die iPhone-Oberfläche, aufgeklappt die iPad-Oberfläche mit Seitenleiste und Details. Der Wechsel geschieht beim Falten sofort; offene Sitzungen, Blätter und Auswahl bleiben.
+
+### Verbessert
+
+- **Tastatur auf iPhone und iPad:** Die Formularleiste (∧ ∨ ✓) über der Tastatur ist weg, die Zusatztasten (Esc, Tab, Strg, Alt, Pfeile) sitzen direkt auf der Tastatur.
+- **Details:** Der grosse Knopf folgt der Standardansicht der Verbindung (Shell, Dateien oder Desktop).
+- **Meldungen:** «Verbindung getrennt» und andere Meldungen, die umbrechen, sind mehrzeilig abgerundete Rechtecke statt Ovale.
+
+### Behoben
+
+- **iPhone quer:** Die Kamera-Insel verdeckt keine Titel, Suche oder Blätter mehr; auf dem Duo bleibt nur die Kameraseite frei.
+- **Dateien:** Die leere Liste spannt über die sichtbaren Spalten, der Pfad endet mit «…».
+
+## 26.11.8 (2026-11-18)
+
+Terminal ohne verschluckte Buchstaben, eine verständliche geteilte Ansicht und eine signierte, notarisierte Mac-Version.
+
+### Verbessert
+
+- **Geteilte Ansicht verständlich:** Ein eigener Knopf in der Tab-Leiste teilt das Fenster (Menü: welche offene Sitzung daneben, oder neu eine Shell bzw. ein Terminal daneben) und heisst bei geteilter Ansicht «Teilung aufheben» (macOS/iPad «Geteilte Ansicht beenden»). Jeder Teil hat eine Kopfzeile mit Namen und den Knöpfen «Untereinander/Nebeneinander», «Seiten tauschen» und «Nur diesen Teil zeigen». Die Teile bleiben an ihrem Platz (ein Klick macht einen Teil nur aktiv, grün markiert), der Trenner lässt sich ziehen (Doppelklick: halbe-halbe), die Ausrichtung folgt der Fensterform, und ein Tab lässt sich direkt in die Fläche ziehen. Ein anderer Tab ersetzt den aktiven Teil, statt die Teilung still zu verlassen. Auch in der Befehlspalette.
+
+### Behoben
+
+- **Schlüsselbund fragt auf dem Mac nicht mehr nach jedem Update:** Die Mac-Version ist jetzt mit einer Developer ID signiert und von Apple notarisiert. Nach dem Wechsel auf diese Version fragt macOS noch einmal nach dem Schlüsselbund («Immer erlauben»), danach nicht mehr, auch nicht nach Updates. Gatekeeper warnt beim ersten Öffnen nicht mehr.
+- **Erster Buchstabe in der Shell verschluckt:** Was man tippte, bevor die Shell ganz verbunden war (oft das «s» von «sudo»), warf Sesam weg. Jetzt hat das Terminal die Tastatur schon beim Verbinden, und die Eingabe wird wie in einem echten Terminal gepuffert und danach gesendet (SSH und lokale Terminals, alle Plattformen). Auch Tasten direkt nach ⌘T bzw. Strg+T, noch bevor das neue Terminal offen ist, kommen jetzt an.
+- **Gehaltene Shell wie ein normales Terminal:** tmux hält die Shell nur noch im Hintergrund, auf einem eigenen tmux-Server ohne die tmux-Einstellungen des Benutzers. Ein Rechtsklick öffnete bisher das Menü von tmux («Horizontal Split», «Kill» …), und Markieren oder Scrollen schaltete den Kopiermodus von tmux ein, der danach den ersten Tastendruck schluckte. Jetzt markiert, scrollt und kopiert Sesam selbst, und die Ausgabe landet im Verlauf von Sesam. Schon laufende gehaltene Shells älterer Versionen hängt Sesam weiter an.
+- **Kontextmenü im Terminal:** Ein Rechtsklick zeigt Sesams Menü (Kopieren, Einfügen, Alles auswählen, Suchen, Verlauf leeren) statt des Menüs der Webansicht («Schreibrichtung», «Weitere Tools») oder eines Programms auf dem Server.
+- **Grösserer Verlauf:** Die Shell behält 10'000 Zeilen zum Zurückscrollen (bisher 1000), gehaltene Shells auf dem Server 50'000.
+- **Benutzer in der Bibliothek:** Mit gespeicherten Zugangsdaten zeigen Karte und Details den Benutzer dieser Zugangsdaten, auch gleich nach einer Änderung im Tresor.
+- **Doppelklick in der Bibliothek:** Beim ersten Klick erscheinen die Details und die Karten rücken. Der Doppelklick öffnet jetzt trotzdem die angeklickte Verbindung und nicht die, die danach unter dem Zeiger liegt.
+- **Geteilte Ansicht mit Remote-Bild:** Mit der Maus über das Remote-Bild im anderen Teil zu fahren, nahm der Shell nicht mehr die Tastatur weg.
+
+## 26.11.7 (2026-11-14)
+
+Das iPad zeigt seine Versionsnummer wieder richtig an, und der App Store fragt nicht mehr bei jedem Build nach der Verschlüsselung.
+
+### Behoben
+
+- **Versionsanzeige auf dem iPad:** Ein Release-Build zeigt unter «Über Sesam» wieder seine Nummer statt der nächsten als «Entwicklungsstand» (26.11.6 aus TestFlight zeigte «26.11.7 Entwicklungsstand»).
+
+## 26.11.6 (2026-11-14)
+
+Die Datenschutzerklärung ist aus der App erreichbar, und auf dem kleineren iPad im Hochformat ist nichts mehr abgeschnitten.
+
+### Neu
+
+- **Datenschutz:** «Über Sesam», das Hilfe-Fenster und die Befehlssuche öffnen die Datenschutzerklärung auf sesam-remote.app.
+
+### Behoben
+
+- **Schmale Fenster auf dem iPad:** Im Hilfe-Fenster brechen die Links unten um, statt in die Themenliste zu ragen; in den Einstellungen steht «Erscheinungsbild» unter der Beschriftung, statt abgeschnitten zu werden (iPad 11" hochkant).

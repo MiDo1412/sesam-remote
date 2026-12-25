@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://sesam-remote.app/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/zugangsdaten.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/rdp-gnome.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/rdp-windows.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/rdp-xrdp.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/vnc.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/wayvnc.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/macos.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/ssh.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/ftp.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/anleitung/komfort.html</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://sesam-remote.app/versionen.html</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://sesam-remote.app/support.html</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://sesam-remote.app/datenschutz.html</loc><lastmod>2026-12-11</lastmod></url>
 </urlset>

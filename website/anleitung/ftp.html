@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTP und FTPS – Anleitung für Sesam Remote</title>
+<meta name="description" content="Für Webserver und Hosting-Angebote ohne SSH: im Sheet unter «Dienste» Dateien über FTP einschalten. Benutzername und Passwort sind die der Verbindung …">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/ftp.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="FTP und FTPS – Anleitung für Sesam Remote">
+<meta property="og:description" content="Für Webserver und Hosting-Angebote ohne SSH: im Sheet unter «Dienste» Dateien über FTP einschalten. Benutzername und Passwort sind die der Verbindung …">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/ftp.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/ftp.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"FTP und FTPS","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/ftp.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"FTP und FTPS","item":"https://sesam-remote.app/anleitung/ftp.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › FTP und FTPS</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html" aria-current="page">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="ftp-und-ftps">FTP und FTPS</h1>
+<p>Für Webserver und Hosting-Angebote ohne SSH: im Sheet unter «Dienste» <strong>Dateien über FTP</strong>
+einschalten. Benutzername und Passwort sind die der Verbindung (oder gespeicherte Zugangsdaten).
+Hat die Verbindung auch SSH, wählst du bei «Dateien öffnen über», was die Ansicht «Dateien» nimmt.</p>
+<h2 id="ftps-oder-ftp">FTPS oder FTP?</h2>
+<ul>
+<li><strong>FTPS (explizit, TLS)</strong> ist die richtige Wahl für fast alle Anbieter: Sesam verbindet auf Port 21
+und schaltet mit <code>AUTH TLS</code> auf Verschlüsselung um, bevor Passwort und Dateien fliessen.</li>
+<li><strong>FTPS (implizit)</strong> ist die ältere Form: verschlüsselt ab dem ersten Byte, meist auf Port 990.
+Nur wählen, wenn der Anbieter das so angibt.</li>
+<li><strong>Unverschlüsselt</strong> schickt Passwort und Dateien im Klartext. Wer im selben WLAN oder unterwegs
+mithört, kann beides lesen. Nur nehmen, wenn der Server wirklich kein FTPS kann, und das
+Passwort danach nirgends sonst verwenden.</li>
+</ul>
+<p>Meldet Sesam «Der Server bietet kein FTPS an», kann der Server kein <code>AUTH TLS</code>. Frag zuerst
+beim Anbieter nach FTPS oder SFTP, bevor du auf unverschlüsselt wechselst.</p>
+<h2 id="zertifikat">Zertifikat</h2>
+<p>Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats, wie bei RDP. Vergleiche ihn mit
+den Angaben des Anbieters. Sesam merkt sich das Zertifikat (Einstellungen › Sicherheit › Gemerkte Zertifikate).
+Erneuert der Anbieter es (bei Let&#39;s Encrypt alle paar Wochen), fragt Sesam noch einmal.</p>
+<h2 id="passiv-oder-aktiv">Passiv oder aktiv?</h2>
+<p><strong>Passiv</strong> (Standard) klappt fast immer: Sesam öffnet auch die Datenverbindung selbst.
+<strong>Aktiv</strong> heisst, der Server verbindet zurück zu diesem Computer; das scheitert meist an Router und
+Firewall und ist nur für alte Server im eigenen Netz gedacht.</p>
+<h2 id="was-geht">Was geht</h2>
+<p>Auflisten, Hoch- und Herunterladen (auch ganze Ordner), Neuer Ordner, Neue Datei, Umbenennen und
+Löschen. «Rechte ändern» schickt <code>SITE CHMOD</code>, das nicht jeder Server kann. Wie bei SFTP wird nichts
+überschrieben: ein belegter Name wird zu «Name (2).ext». Jede Übertragung nutzt eine eigene
+Verbindung; erlaubt der Anbieter nur wenige gleichzeitige Verbindungen, Übertragungen nacheinander
+starten.</p>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/ftp.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

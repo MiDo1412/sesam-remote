@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VNC allgemein – Anleitung für Sesam Remote</title>
+<meta name="description" content="VNC überträgt den Bildschirm eines Rechners. Welcher VNC-Server passt, hängt vom Desktop ab: | Zielsystem | VNC-Server | |---|---|">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/vnc.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="VNC allgemein – Anleitung für Sesam Remote">
+<meta property="og:description" content="VNC überträgt den Bildschirm eines Rechners. Welcher VNC-Server passt, hängt vom Desktop ab: | Zielsystem | VNC-Server | |---|---|">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/vnc.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/vnc.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"VNC allgemein","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/vnc.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"VNC allgemein","item":"https://sesam-remote.app/anleitung/vnc.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › VNC allgemein</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html" aria-current="page">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="vnc-allgemein">VNC allgemein</h1>
+<p>VNC überträgt den Bildschirm eines Rechners. Welcher VNC-Server passt, hängt vom Desktop ab:</p>
+<table>
+<thead>
+<tr>
+<th>Zielsystem</th>
+<th>VNC-Server</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ubuntu mit GNOME (Wayland)</td>
+<td>kein VNC mehr, bitte <strong>RDP</strong> nutzen</td>
+</tr>
+<tr>
+<td>Wayland mit wlroots (Sway, labwc)</td>
+<td><strong>wayvnc</strong></td>
+</tr>
+<tr>
+<td>Linux mit X11</td>
+<td><strong>x11vnc</strong></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><strong>Bildschirmfreigabe</strong> (eingebaut)</td>
+</tr>
+</tbody></table>
+<h2 id="sicherheit">Sicherheit</h2>
+<p>Klassisches VNC verschlüsselt die Übertragung nicht. Ausserhalb des eigenen Netzes nur mit
+<strong>TLS (VeNCrypt)</strong> verbinden, z. B. wayvnc mit Zertifikat. Sesam lehnt unverschlüsselte
+Anmeldung mit Klartext-Passwort ab.</p>
+<h2 id="in-sesam">In Sesam</h2>
+<ul>
+<li>Desktop (VNC) aktiv, Port meist 5900.</li>
+<li><strong>VNC-Passwort:</strong> nur nötig, wenn der Server ein eigenes VNC-Passwort hat.</li>
+<li>Bei TLS zeigt Sesam beim ersten Verbinden den Fingerabdruck des Zertifikats zum Bestätigen.</li>
+<li>Port 5900 in der Firewall des Zielrechners öffnen, falls eine aktiv ist.</li>
+</ul>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/vnc.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

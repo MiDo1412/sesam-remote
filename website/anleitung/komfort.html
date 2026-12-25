@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Komfortfunktionen – Anleitung für Sesam Remote</title>
+<meta name="description" content="Ein Eintrag der Bibliothek ist ein Gerät: Adresse und Anmeldung, dazu die Dienste Desktop (RDP oder VNC), Shell (SSH) und Dateien (SFTP oder FTP). Die …">
+<link rel="canonical" href="https://sesam-remote.app/anleitung/komfort.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#eceef0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161918" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sesam Remote">
+<meta property="og:title" content="Komfortfunktionen – Anleitung für Sesam Remote">
+<meta property="og:description" content="Ein Eintrag der Bibliothek ist ein Gerät: Adresse und Anmeldung, dazu die Dienste Desktop (RDP oder VNC), Shell (SSH) und Dateien (SFTP oder FTP). Die …">
+<meta property="og:url" content="https://sesam-remote.app/anleitung/komfort.html">
+<meta property="og:image" content="https://sesam-remote.app/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="/anleitung/komfort.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Komfortfunktionen","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/komfort.html","dateModified":"2026-12-11","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Komfortfunktionen","item":"https://sesam-remote.app/anleitung/komfort.html"}]}]}</script>
+</head>
+<body class="no-js docs">
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+<header class="top solid"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a><nav aria-label="Hauptnavigation"><a href="/#tueren">Funktionen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="/#download">Download</a></div></header>
+<main id="inhalt">
+<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › <a href="/anleitung/">Anleitung</a> › Komfortfunktionen</nav></div>
+<div class="wrap doc"><aside class="toc" aria-label="Anleitung"><p>Zielrechner einrichten</p><ul><li><a href="/anleitung/rdp-windows.html">RDP mit Windows</a></li><li><a href="/anleitung/rdp-gnome.html">RDP mit GNOME (Ubuntu)</a></li><li><a href="/anleitung/rdp-xrdp.html">RDP mit xrdp (Linux)</a></li><li><a href="/anleitung/macos.html">macOS-Bildschirmfreigabe</a></li><li><a href="/anleitung/wayvnc.html">wayvnc (wlroots)</a></li></ul><p>Verbinden</p><ul><li><a href="/anleitung/zugangsdaten.html">Welche Zugangsdaten?</a></li><li><a href="/anleitung/vnc.html">VNC allgemein</a></li><li><a href="/anleitung/ssh.html">SSH und SFTP</a></li><li><a href="/anleitung/ftp.html">FTP und FTPS</a></li></ul><p>Sesam kennenlernen</p><ul><li><a href="/anleitung/komfort.html" aria-current="page">Komfortfunktionen</a></li></ul></aside><article class="prose"><h1 id="komfortfunktionen">Komfortfunktionen</h1>
+<h2 id="ein-geraet-drei-tueren">Ein Gerät, drei Türen</h2>
+<p>Ein Eintrag der Bibliothek ist ein Gerät: Adresse und Anmeldung, dazu die Dienste <strong>Desktop</strong> (RDP oder VNC), <strong>Shell</strong> (SSH) und <strong>Dateien</strong> (SFTP oder FTP). Die Karte zeigt die Dienste als Knöpfe unten rechts; der grün hervorgehobene öffnet sich auch per Doppelklick (<em>Bearbeiten › Standardansicht</em>).</p>
+<p>Bei einer neuen Verbindung genügt die Adresse: Sesam fragt kurz die üblichen Ports ab (SSH 22, RDP 3389, VNC 5900, FTP 21 und eingetragene) und schaltet die Dienste ein, die antworten. Stellst du einen Schalter selbst um, bleibt deine Wahl.</p>
+<p>In einer Sitzung wechselst du oben links zu den anderen Diensten desselben Geräts. Fehlt einer, steht im Menü «…» <em>Desktop einrichten …</em> bzw. <em>Shell einrichten …</em>.</p>
+<p>Gibt es für dasselbe Gerät mehrere Einträge (zum Beispiel einen für die Shell, einen für VNC), bietet das Kontextmenü der Karte <em>«…» hier übernehmen</em> an: Der eine Eintrag bekommt die fehlenden Dienste und Zugangsdaten des anderen, dieser verschwindet. Vorher legt Sesam eine Sicherung der Bibliothek an (<code>library.json.vor-zusammenfuehren-…</code>). Haben beide denselben Dienst, etwa zwei RDP-Zugänge (Anmeldebildschirm und laufende Sitzung), bleiben es zwei Einträge.</p>
+<h2 id="online-status-und-aufwecken">Online-Status und Aufwecken</h2>
+<p>In der Bibliothek zeigt ein grüner Punkt vor der Adresse, dass der Rechner antwortet. Fährst du mit der Maus darüber, steht die Latenz in Millisekunden. Ein grauer Punkt heisst «nicht erreichbar». Sesam prüft alle 30 Sekunden, solange die Bibliothek offen ist.</p>
+<p>War ein Rechner einmal erreichbar, merkt sich Sesam seine MAC-Adresse (nur im selben Netz möglich). Ist er später aus, erscheint im Detailbereich <strong>Aufwecken und verbinden</strong>: Sesam schickt ein Wake-on-LAN-Signal und verbindet, sobald er antwortet. Die MAC-Adresse lässt sich auch unter <em>Bearbeiten › Erweitert</em> eintragen. Wake-on-LAN muss im BIOS/UEFI und bei der Netzwerkkarte eingeschaltet sein.</p>
+<h2 id="erste-hilfe">Erste Hilfe</h2>
+<p>Klappt eine Verbindung nicht, öffnet <strong>Erste Hilfe …</strong> (Kontextmenü der Karte oder Leiste «Verbindung getrennt») eine Prüfung Schritt für Schritt: Namensauflösung, Erreichbarkeit, ob der Port offen ist, ob dort wirklich SSH, RDP, VNC bzw. FTP antwortet, die Anmeldung (SSH und RDP) und das Zertifikat bzw. den Hostschlüssel. Jeder Schritt bekommt ein Häkchen oder ein Kreuz mit einer kurzen Erklärung. Sesam ändert dabei nichts und bestätigt keine Schlüssel.</p>
+<p>Je nach Befund steht darunter der passende Knopf: <strong>Aufwecken</strong> (schläft das Gerät und ist eine MAC-Adresse bekannt), <strong>Berechtigungen …</strong> (macOS blockiert das lokale Netz), <strong>Über SSH-Tunnel verbinden</strong> (Desktop-Port zu, SSH aber offen), <strong>Zugangsdaten …</strong> (Anmeldung abgelehnt) oder <strong>Verbinden</strong>.</p>
+<h2 id="desktop-freischalten">Desktop freischalten</h2>
+<p>Hat ein Gerät nur SSH eingetragen, steht auf der Karte bzw. im Kontextmenü <strong>Desktop freischalten …</strong>. Sesam fragt das Gerät per SSH, welches System läuft (nur lesen), und zeigt dann genau, was es mit sudo ausführen würde:</p>
+<ul>
+<li><strong>Raspberry Pi OS:</strong> <code>raspi-config nonint do_vnc 0</code> schaltet VNC ein (wayvnc unter Wayland, RealVNC unter X11), Port 5900.</li>
+<li><strong>macOS:</strong> Bildschirmfreigabe über <code>launchctl</code>, Port 5900. Je nach Version muss die Steuerung einmal am Mac selbst erlaubt werden.</li>
+<li><strong>Ubuntu mit GNOME:</strong> das Setup-Script von Sesam startet in einer Shell und fragt jeden Schritt nach (RDP, Port 3389).</li>
+</ul>
+<p>Erst «Mit sudo ausführen» bzw. «Setup-Script starten» ändert etwas; das sudo-Passwort fragt Sesam bei Bedarf ab und speichert es nicht. Danach trägt Sesam den Desktop in der Verbindung ein. Andere Systeme erkennt Sesam, schaltet dort aber nichts ein.</p>
+<h2 id="sicher-ueber-ssh-verbinden">Sicher über SSH verbinden</h2>
+<p>Unter <em>Bearbeiten › Desktop</em> schickt <strong>Sicher über SSH verbinden</strong> RDP oder VNC durch einen SSH-Tunnel. Der Desktop-Dienst muss dann nicht offen im Netz stehen. Klassisches VNC, das selbst nicht verschlüsselt, ist so geschützt. Die Verbindung braucht dafür SSH (<em>Dienste › Shell</em>); den Schlüssel des Servers einmal in der Shell bestätigen.</p>
+<h2 id="automatisch-wiederverbinden">Automatisch wiederverbinden</h2>
+<p>Bricht eine RDP-Verbindung ab, etwa durch WLAN-Wechsel oder Ruhezustand, verbindet Sesam selbst neu: bis zu fünf Versuche nach 2, 4, 8, 16 und 30 Sekunden. Windows setzt dabei die laufende Sitzung fort. Trennt der Server absichtlich (Abmelden, anderer Benutzer), verbindet Sesam nicht neu.</p>
+<h2 id="befehlspalette">Befehlspalette</h2>
+<p><strong>Strg+Umschalt+P</strong> (macOS ⌘⇧P) öffnet die Befehlspalette: Namen einer Verbindung oder Aktion tippen, mit den Pfeiltasten wählen, Enter. Sie kennt alle Verbindungen (Desktop, Shell, Dateien), neue und schnelle Verbindungen, neue Terminals, die Einstellungen, die Hilfe und den Zwischenablage-Verlauf.</p>
+<h2 id="textbausteine-und-an-alle-shells-senden">Textbausteine und «An alle Shells senden»</h2>
+<p>In jeder Shell unter <strong>…</strong>:</p>
+<ul>
+<li><strong>Textbausteine:</strong> häufige Befehle je Verbindung speichern und mit einem Klick einfügen. Endet ein Baustein mit <code>\n</code>, wird er gleich ausgeführt. Keine Passwörter speichern, die Bausteine liegen unverschlüsselt.</li>
+<li><strong>An alle Shells senden:</strong> Was du tippst, geht zusätzlich an alle anderen offenen Shells, etwa um dasselbe Update auf mehreren Servern zu starten. Nochmals wählen schaltet es aus.</li>
+</ul>
+<h2 id="verbindungsqualitaet">Verbindungsqualität</h2>
+<p>Im Desktop-Tab steht oben links, wie viele Bildaktualisierungen pro Sekunde ankommen, wie viele Bilddaten das sind (entpackt) und die Latenz zum Rechner. Fährst du mit der Maus darüber, erscheinen die Werte ausführlich.</p>
+<h2 id="zwischenablage-verlauf">Zwischenablage-Verlauf</h2>
+<p>Sesam merkt sich die letzten 25 Texte der Zwischenablage, auch Kopien vom entfernten Rechner, solange Sesam im Vordergrund ist. Sie stehen in der Befehlspalette unter «Zwischenablage: …»; Enter legt den Text wieder in die Zwischenablage. Der Verlauf liegt nur im Arbeitsspeicher und ist nach dem Beenden weg.</p>
+<h2 id="dateien-hinueberreichen">Dateien hinüberreichen</h2>
+<ul>
+<li><strong>Auf die Shell ziehen</strong> (SSH): Sesam lädt die Dateien in den aktuellen Ordner der Shell und setzt die Pfade in die Zeile. Den Ordner kennt Sesam, wenn die Shell ihn meldet (OSC 7, z. B. in der fish-Shell oder mit <code>vte.sh</code> unter GNOME); sonst fragt Sesam nach dem Zielordner. Bei einer lokalen Shell kommt nur der Pfad in die Zeile.</li>
+<li><strong>Auf das Remote-Bild ziehen</strong> (RDP/VNC): Sesam lädt die Dateien über SSH desselben Geräts in dessen Downloads-Ordner (sonst Schreibtisch bzw. <code>~/Sesam-Ablage</code>) und zeigt den Pfad. Ohne SSH sagt Sesam, warum es nicht geht; unter RDP hilft ein freigegebener Ordner.</li>
+<li><strong>Dateifenster:</strong> <em>… › Dem Ordner der Shell folgen</em> zieht die rechte Seite mit, wenn eine Shell desselben Geräts den Ordner wechselt (wenn die Shell ihn meldet).</li>
+</ul>
+<p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/komfort.md">Markdown</a>.</p></article></div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div><h3>App</h3><a href="/#tueren">Funktionen</a><a href="/#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+      <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+      <div><h3>Rechtliches</h3><a href="/datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode</a></div>
+      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
+    </div>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>
