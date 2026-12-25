@@ -34,8 +34,25 @@ export async function renderThumb(el: HTMLElement, c: Connection) {
   if (url) {
     el.style.backgroundImage = `url(${url})`;
     el.classList.add("has-image");
+  } else if (shellPeek(c.id)) {
+    // Shell ohne Bild: die letzten Zeilen der letzten Sitzung statt des Systemlogos.
+    el.classList.add("has-peek");
+    el.append(Object.assign(document.createElement("pre"), { className: "thumb-peek", textContent: shellPeek(c.id) }));
   }
 }
+
+const PEEK = "sesam.peek.";
+/** Letzte Zeilen einer Shell (beim Schliessen gemerkt), für die Kachel. */
+export const shellPeek = (id: string) => localStorage.getItem(PEEK + id) ?? "";
+export function saveShellPeek(id: string, lines: string[]) {
+  const text = lines.map((l) => l.trimEnd().slice(0, 80)).filter(Boolean).slice(-8).join("\n");
+  try {
+    if (text) localStorage.setItem(PEEK + id, text);
+  } catch {
+    /* voll: dann eben ohne */
+  }
+}
+export const forgetShellPeek = (id: string) => localStorage.removeItem(PEEK + id);
 
 export function forgetThumb(id: string) {
   const u = cache.get(id);

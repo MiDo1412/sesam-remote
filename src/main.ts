@@ -25,7 +25,7 @@ import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
 import { openRecall } from "./recall";
 import { checkHealth, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
-import { forgetThumb, OS_CHOICES, osIcon, renderThumb } from "./thumbs";
+import { forgetShellPeek, forgetThumb, OS_CHOICES, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrent as deepLinkCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
@@ -1461,6 +1461,7 @@ async function removeConn(c: Connection) {
   if (!(await ask("Verbindung löschen?", `«${c.name}» und die gespeicherten Zugangsdaten werden entfernt.`, "Löschen"))) return;
   try {
     await api.remove(c.id);
+    forgetShellPeek(c.id);
     if (selected === c.id) selected = null;
     reload();
   } catch (e) {
@@ -1472,6 +1473,7 @@ $("editor-delete").onclick = async () => {
   if (!editing || !(await ask("Verbindung löschen?", `«${editing.name}» und die gespeicherten Zugangsdaten werden entfernt.`, "Löschen"))) return;
   try {
     await api.remove(editing.id);
+    forgetShellPeek(editing.id);
     selected = null;
     dlg.close();
     reload();

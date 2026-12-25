@@ -3,6 +3,12 @@
   const C = (o) => ({ ...base, ...o });
   const now = new Date();
   const ago = (h) => new Date(now - h * 3600e3).toISOString();
+  // Letzte Zeilen der Shells (Kacheln ohne Bild zeigen sie statt des Systemlogos)
+  Object.entries({
+    6: 'deploy@web01:~$ uptime\n 18:14:07 up 41 days,  load average: 0.12\ndeploy@web01:~$ sudo systemctl reload nginx\ndeploy@web01:~$ tail -n 2 /var/log/nginx/access.log\n200 GET /status 2ms\n200 GET /api/v1/wetter 14ms\ndeploy@web01:~$',
+    7: 'admin@nas:~$ df -h /volume1\nFilesystem      Size  Used Avail Use%\n/dev/md2        7.3T  4.1T  3.2T  57%\nadmin@nas:~$',
+    8: 'deploy@db01:~$ psql wetter\nwetter=# SELECT count(*) FROM messungen;\n  count\n---------\n 1284551\n(1 row)\nwetter=#',
+  }).forEach(([id, t]) => localStorage.setItem('sesam.peek.' + id, t));
   window.__conns = [
     C({ id:"1", name:"Studio-Mac", group:"Büro", address:"studio-mac.local", vncPort:5900, sshPort:22, os:"macos", user:"anna", lastUsed:ago(1), hasKey:true }),
     C({ id:"2", name:"Buchhaltung", group:"Büro", address:"192.168.10.24", rdpPort:3389, sshPort:null, os:"windows", user:"buchhaltung", desktopProtocol:"rdp", lastUsed:ago(20) }),

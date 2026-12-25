@@ -22,6 +22,7 @@ import { localProfile, profileTheme, setProfileTheme } from "./terminal";
 import { localNetworkText } from "./ubuntu";
 import { isMobile, keyLabel } from "./titlebar";
 import { explain, recorder, remembers, toggleExclude } from "./recall";
+import { saveShellPeek } from "./thumbs";
 
 const FONT = "'JetBrains Mono Variable', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace";
 
@@ -572,6 +573,13 @@ export function shellTab(ctx: TabCtx): TabHandle {
       this.close();
     },
     close() {
+      if (!local && !c.id.startsWith("quick")) {
+        const b = term.buffer.active;
+        const end = b.baseY + b.cursorY;
+        const lines: string[] = [];
+        for (let i = Math.max(0, end - 11); i <= end; i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
+        saveShellPeek(c.id, lines);
+      }
       rec.flush();
       clearTimeout(hostTimer);
       ro.disconnect();
