@@ -4,7 +4,8 @@
 //   node website-tools/pages.mjs            # aus origin/release
 //   node website-tools/pages.mjs --ref HEAD # Arbeitsstand ansehen
 // Schreibt: website/versionen.html, versionen.xml, anleitung/*.html, anleitung/*.md,
-// llms-full.txt, sitemap.xml.
+// support.html, datenschutz.html (aus website-tools/*.body.html), llms-full.txt, sitemap.xml,
+// und hält in index.html Version, «Neu in dieser Version» und die Fragen im JSON-LD aktuell.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { marked } from "marked";
@@ -34,13 +35,19 @@ const md2html = (md) => marked.parse(md, { renderer, async: false });
 
 function page({ path, title, desc, body, jsonld, extraHead = "" }) {
   const url = `${SITE}/${path.replace(/index\.html$/, "")}`;
+  const here = "/" + path.replace(/index\.html$/, "").replace(/\/.*\.html$/, "/");
   return tpl
+    .replace(`<a href="${here}">`, `<a href="${here}" aria-current="page">`)
     .replaceAll("{{title}}", esc(title))
     .replaceAll("{{desc}}", esc(desc))
     .replaceAll("{{url}}", url)
     .replace("{{head}}", extraHead + `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>`)
     .replace("{{body}}", body);
 }
+// Fragen fürs JSON-LD aus den sichtbaren <details>, damit beides gleich bleibt.
+const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const faq = (html) => [...html.matchAll(/<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+  .map(([, q, a]) => ({ "@type": "Question", name: text(q), acceptedAnswer: { "@type": "Answer", text: text(a) } }));
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}/${path}` })) });
 
 // ---------- Versionshinweise ----------
@@ -53,7 +60,7 @@ export function parseNotes(md) {
       if (!m) return null; // «In Arbeit» und Vorspann
       const body = rest.join("\n").trim();
       const groups = body.split(/^### /m);
-      const summary = groups[0].trim();
+      const summary = groups[0].trim().replace(/^Runde \d+:\s*/, ""); // interne Rundennummer weglassen
       const sections = groups.slice(1)
         .map((g) => { const [t, ...l] = g.split("\n"); return { title: t.trim(), md: l.join("\n").trim() }; })
         .filter((s) => s.title !== "Betrieb" && s.md); // Betrieb ist für den Betreiber, nicht für Nutzer
@@ -74,7 +81,7 @@ ${n.sections.map((s) => `<h3 class="g-${slug(s.title)}">${esc(s.title)}</h3>\n${
   const body = `<div class="doc-head wrap"><nav class="crumbs" aria-label="Pfad"><a href="/">Sesam Remote</a> › Versionshinweise</nav>
 <h1>Versionshinweise</h1>
 <p class="lead">Was sich in Sesam Remote geändert hat, die neueste Version zuerst. Aktuell ist <strong>${latest.version}</strong> vom ${deDate(latest.date)}. Neue Versionen kommen als Update in die App; als <a href="/versionen.xml">Feed abonnieren</a>.</p></div>
-<div class="wrap doc notes">
+<div class="wrap doc notes-page">
 <aside class="toc" aria-label="Versionen"><ol>${notes.map((n) => `<li><a href="#v${n.version.replaceAll(".", "-")}">${n.version}</a> <span>${n.date.slice(8, 10)}.${n.date.slice(5, 7)}.${n.date.slice(2, 4)}</span></li>`).join("")}</ol></aside>
 <div class="prose">${list}</div></div>`;
   writeFileSync(`${OUT}/versionen.html`, page({
@@ -109,7 +116,7 @@ const topics = [...helpTs.matchAll(/\{ id: "([^"]+)", title: "([^"]+)", md: (\w+
 });
 const groups = [...helpTs.matchAll(/\{ title: "([^"]+)", ids: \[([^\]]+)\] \}/g)].map(([, title, ids]) => ({ title, ids: ids.match(/"([^"]+)"/g).map((s) => s.slice(1, -1)) }));
 const byId = Object.fromEntries(topics.map((t) => [t.id, t]));
-const intro = (md) => cut(plain(md.split("\n").filter((l) => l && !l.startsWith("#")).slice(0, 3).join(" ")));
+const intro = (md) => cut(plain((md.split(/\n\s*\n/).find((p) => p.trim() && !/^(#|-|\*|```|\||\d+\.)/.test(p.trim())) || "").replace(/\n/g, " ")));
 
 mkdirSync(`${OUT}/anleitung`, { recursive: true });
 for (const f of existsSync(`${OUT}/anleitung`) ? readdirSync(`${OUT}/anleitung`) : []) if (!topics.some((t) => f.startsWith(t.id + ".")) && f !== "index.html") console.warn(`Veraltet, bitte löschen: ${OUT}/anleitung/${f}`);
@@ -150,6 +157,43 @@ for (const t of topics) {
       crumbs([["Sesam Remote", ""], ["Anleitung", "anleitung/"]]),
     ] },
   }));
+}
+
+// ---------- Support und Datenschutz ----------
+for (const [name, jsonld] of [
+  ["support", (b) => ({ "@context": "https://schema.org", "@graph": [
+    { "@type": "FAQPage", "@id": `${SITE}/support.html#faq`, mainEntity: faq(b) },
+    { "@type": "Organization", "@id": `${SITE}/#org`, name: "Sesam Remote", url: `${SITE}/`, logo: `${SITE}/img/icon-512.png`, contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "support@sesam-remote.app", availableLanguage: ["de", "en"], url: `${SITE}/support.html` } },
+    crumbs([["Sesam Remote", ""], ["Support", "support.html"]]) ] })],
+  ["datenschutz", () => ({ "@context": "https://schema.org", "@graph": [
+    { "@type": "WebPage", name: "Datenschutz", url: `${SITE}/datenschutz.html`, inLanguage: "de-CH", about: { "@id": `${SITE}/#app` } },
+    crumbs([["Sesam Remote", ""], ["Datenschutz", "datenschutz.html"]]) ] })],
+]) {
+  const src = readFileSync(`website-tools/${name}.body.html`, "utf8");
+  const title = src.match(/<!-- title: (.*?) -->/)[1], desc = src.match(/<!-- desc: (.*?) -->/)[1];
+  const body = src.replace(/<!--.*?-->\n/g, "");
+  writeFileSync(`${OUT}/${name}.html`, page({ path: `${name}.html`, title, desc, body: `<div class="wrap page">\n${body}</div>`, jsonld: jsonld(body) }));
+}
+
+writeFileSync(`${OUT}/404.html`, page({ path: "404.html", title: "Seite nicht gefunden – Sesam Remote", desc: "Diese Seite gibt es nicht (mehr).",
+  body: `<div class="wrap page"><h1>Diese Tür ist zu</h1><p class="lead-sm">Die Seite gibt es nicht oder nicht mehr. Weiter zur <a href="/">Startseite</a>, zur <a href="/anleitung/">Anleitung</a> oder zu den <a href="/versionen.html">Versionshinweisen</a>.</p></div>`,
+  jsonld: { "@context": "https://schema.org", "@type": "WebPage", name: "Seite nicht gefunden" } }).replace('content="index, follow, max-image-preview:large"', 'content="noindex"'));
+
+// ---------- Startseite: Version, Neuigkeiten, Fragen ----------
+{
+  let html = readFileSync(`${OUT}/index.html`, "utf8");
+  const top = latest.sections.flatMap((s) => [...s.md.matchAll(/^- \*\*(.+?):\*\* (.+)$/gm)].map(([, t, d]) => ({ g: s.title, t, d }))).slice(0, 5);
+  const neu = `<!--neu-->
+  <p class="ver-big big">${latest.version}<small>Veröffentlicht am ${deDate(latest.date)}.</small></p>
+  <div><h2 class="big">Neu in dieser Version</h2><ul class="notes">${top.map((x) => `<li><span class="tag g-${slug(x.g)}">${esc(x.g)}</span><div><b>${esc(x.t)}</b><p>${esc(plain(x.d))}</p></div></li>`).join("")}</ul><a class="more" href="/versionen.html">Alle Versionshinweise lesen</a></div>
+<!--/neu-->`;
+  html = html.replace(/<!--neu-->[\s\S]*?<!--\/neu-->/, neu)
+    .replace(/<!--v-->.*?<!--\/v-->/, `<!--v-->Version ${latest.version} vom ${deDate(latest.date)}<!--/v-->`)
+    .replace(/"softwareVersion": "[^"]*"/, `"softwareVersion": "${latest.version}"`)
+    .replace(/"datePublished": "[^"]*"/, `"datePublished": "${latest.date}"`)
+    .replace(/\{"@type": "FAQPage", "@id": "https:\/\/sesam-remote\.app\/#faq", "mainEntity": .*\}/, JSON.stringify({ "@type": "FAQPage", "@id": `${SITE}/#faq`, mainEntity: faq(html) }).replace(/^\{"@type":"FAQPage","@id":"[^"]*","mainEntity":/, `{"@type": "FAQPage", "@id": "${SITE}/#faq", "mainEntity": `));
+  if (!html.includes(`"softwareVersion": "${latest.version}"`) || !html.includes(`<!--neu-->`)) throw new Error("index.html: Marken für Version oder Neuigkeiten fehlen");
+  writeFileSync(`${OUT}/index.html`, html);
 }
 
 // ---------- llms-full.txt und Sitemap ----------

@@ -1,6 +1,18 @@
 # sesam-remote.app
 
-Statische Website, ohne Build. Den Inhalt dieses Ordners (ohne diese Datei) auf den Webspace laden.
+Statische Website. Den Inhalt dieses Ordners (ohne diese Datei) auf den Webspace laden.
+
+Nach jedem Release, vor dem Hochladen, im Repo-Wurzelordner:
+
+```bash
+git fetch origin release && node website-tools/pages.mjs
+```
+
+Das Skript liest den Branch `release` (also nur, was man herunterladen kann) und schreibt Versionshinweise
+(`versionen.html`, Feed `versionen.xml`), die Anleitung (`anleitung/`, aus `docs/hilfe` wie die Hilfe der App),
+`support.html`, `datenschutz.html` und `404.html` (Inhalt in `website-tools/*.body.html`, Rahmen in
+`website-tools/page.html`), `llms-full.txt`, `sitemap.xml`, die Versionszeile in `llms.txt` sowie auf der
+Startseite Version, «Neu in dieser Version» und die Fragen im JSON-LD. Diese Dateien nicht von Hand ändern.
 
 Vor dem Hochladen:
 

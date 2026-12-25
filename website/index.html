@@ -3,33 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sesam Remote – Fernzugriff auf Desktop, Shell und Dateien</title>
-<meta name="description" content="Sesam Remote verbindet Mac, Windows, iPhone und iPad mit entfernten Rechnern: Desktop über RDP und VNC, Shell über SSH, Dateien über SFTP und FTP. Zugangsdaten im Schlüsselbund, kein Konto, keine Cloud. Open Source.">
+<title>Sesam Remote – Fernzugriff für Mac, Windows, Linux, iPhone und iPad</title>
+<meta name="description" content="Kostenlose Open-Source-App für Fernzugriff: Desktop über RDP und VNC, Shell über SSH, Dateien über SFTP und FTP. Für Mac, Windows, Linux, iPhone und iPad, ohne Konto und ohne Cloud.">
 <link rel="canonical" href="https://sesam-remote.app/">
 <link rel="alternate" hreflang="de" href="https://sesam-remote.app/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#157a5a">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="img/sesam-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<link rel="alternate" type="text/markdown" title="Sesam Remote für KI-Assistenten" href="llms.txt">
-<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-
+<link rel="icon" href="/img/sesam-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/markdown" title="Sesam Remote für KI-Assistenten" href="/llms.txt">
+<link rel="alternate" type="application/atom+xml" title="Sesam Remote Versionshinweise" href="/versionen.xml">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_CH">
 <meta property="og:site_name" content="Sesam Remote">
-<meta property="og:title" content="Sesam Remote – Sesam, öffne dich.">
-<meta property="og:description" content="Desktop, Shell und Dateien entfernter Rechner in einer App. Für Mac, Windows, iPhone und iPad.">
+<meta property="og:title" content="Sesam Remote – Fernzugriff für Mac, Windows, Linux, iPhone und iPad">
+<meta property="og:description" content="Desktop, Shell und Dateien entfernter Rechner in einer App. Kostenlos, Open Source, ohne Konto.">
 <meta property="og:url" content="https://sesam-remote.app/">
 <meta property="og:image" content="https://sesam-remote.app/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sesam Remote: Bibliothek mit Verbindungen zu Mac, Windows, Ubuntu und Raspberry Pi">
 <meta name="twitter:card" content="summary_large_image">
-
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -41,29 +39,24 @@
       "alternateName": "Sesam",
       "url": "https://sesam-remote.app/",
       "image": "https://sesam-remote.app/img/icon-512.png",
-      "screenshot": "https://sesam-remote.app/img/lib-light-1440.webp",
+      "screenshot": ["https://sesam-remote.app/img/lib-light-2400.webp", "https://sesam-remote.app/img/desk-light-2400.webp", "https://sesam-remote.app/img/shell-dark-2400.webp", "https://sesam-remote.app/img/files-light-2400.webp"],
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Remote Desktop",
-      "operatingSystem": "macOS, Windows 10, Windows 11, iOS 16 oder neuer, iPadOS 16 oder neuer",
-      "inLanguage": "de",
+      "operatingSystem": "macOS (Apple Silicon), Windows 10, Windows 11, Linux (x86-64, Ubuntu, Debian), iOS 16 oder neuer, iPadOS 16 oder neuer",
+      "softwareVersion": "26.12.1",
+      "datePublished": "2026-12-11",
+      "releaseNotes": "https://sesam-remote.app/versionen.html",
+      "softwareHelp": { "@type": "WebPage", "url": "https://sesam-remote.app/anleitung/" },
+      "downloadUrl": "https://github.com/MiDo1412/sesam-remote/releases/latest",
+      "installUrl": "https://apps.apple.com/ch/app/sesam-remote/id6834800137",
+      "codeRepository": "https://github.com/MiDo1412/sesam-remote",
+      "inLanguage": ["de", "en"],
       "license": "https://www.mozilla.org/MPL/2.0/",
       "isAccessibleForFree": true,
-      "description": "Fernzugriffs-App für Mac, Windows, iPhone und iPad. Verbindet sich per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners in einer Bibliothek; Passwörter und Schlüssel im Schlüsselbund des Betriebssystems; kein Konto, keine Cloud.",
-      "featureList": [
-        "Remotedesktop über RDP (Windows, GNOME Remote Desktop, xrdp) mit RD-Gateway, Kerberos und automatischem Wiederverbinden",
-        "Bildschirmfreigabe über VNC (macOS, wayvnc unter Wayland, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning",
-        "SSH-Shell mit Schlüsseln, SSH-Agent, FIDO2-Sicherheitsschlüsseln, Sprungserver, Portweiterleitung und dauerhaften Sitzungen (tmux)",
-        "Arbeitsbereiche: offene Tabs mit Teilung unter einem Namen sichern und wieder öffnen",
-        "Zustand aller Server ohne Agent prüfen und einen Befehl auf mehreren Servern ausführen",
-        "Zweispaltiger Dateitransfer über SFTP, SCP, FTP und FTPS mit Ziehen und Ablegen",
-        "Gemeinsame Zwischenablage für Text, Bilder und Dateien",
-        "Zugangsdaten verschlüsselt im Schlüsselbund des Systems, mehreren Verbindungen zuweisbar",
-        "Wake-on-LAN, Online-Status und Erste-Hilfe-Prüfung",
-        "Desktop freischalten auf macOS, Raspberry Pi OS und Ubuntu per SSH",
-        "Befehlspalette und schnelle Verbindung"
-      ],
-      "softwareHelp": { "@type": "WebPage", "url": "https://sesam-remote.app/support.html" },
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" }
+      "description": "Fernzugriffs-App für Mac, Windows, Linux, iPhone und iPad. Verbindet sich per RDP, VNC, SSH, SFTP und FTP mit Windows-PCs, Macs, Linux-Servern, Ubuntu mit GNOME und Raspberry Pi. Desktop, Shell und Dateien eines Rechners in einem Eintrag; Passwörter und Schlüssel im Schlüsselbund des Systems; kein Konto, keine Cloud.",
+      "featureList": ["Remotedesktop über RDP (Windows, GNOME Remote Desktop mit Wayland und Anmeldebildschirm, xrdp)", "Bildschirmfreigabe über VNC (macOS, wayvnc, Raspberry Pi) mit VeNCrypt-TLS und Zertifikat-Pinning", "SSH-Shell mit Schlüsseln, SSH-Agent, FIDO2-Sicherheitsschlüsseln, Sprungserver, Portweiterleitung und tmux", "Zweispaltiger Dateitransfer über SFTP, SCP, FTP und FTPS", "Arbeitsbereiche", "Zustand der Server ohne Agent", "Befehl auf mehreren Servern", "Gemeinsame Zwischenablage", "Wake-on-LAN, Online-Status und Erste Hilfe", "Anmeldung mit Microsoft Entra ID und Passkeys"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" },
+      "author": { "@type": "Person", "name": "Mike Dörig", "url": "https://github.com/MiDo1412" }
     },
     {
       "@type": "WebSite",
@@ -72,270 +65,180 @@
       "name": "Sesam Remote",
       "inLanguage": "de-CH",
       "about": { "@id": "https://sesam-remote.app/#app" },
-      "publisher": { "@type": "Organization", "name": "Sesam Remote", "email": "support@sesam-remote.app" }
+      "publisher": { "@type": "Organization", "name": "Sesam Remote", "email": "support@sesam-remote.app", "logo": "https://sesam-remote.app/img/icon-512.png" }
     },
-    {
-      "@type": "FAQPage",
-      "@id": "https://sesam-remote.app/#faq",
-      "mainEntity": [
-        { "@type": "Question", "name": "Was ist Sesam Remote?", "acceptedAnswer": { "@type": "Answer", "text": "Sesam Remote ist eine Open-Source-Fernzugriffs-App für Mac, Windows, iPhone und iPad. Sie zeigt den Bildschirm entfernter Rechner über RDP oder VNC, öffnet eine SSH-Shell und überträgt Dateien über SFTP oder FTP. Jeder Rechner ist ein Eintrag in einer Bibliothek, mit allen drei Zugängen." } },
-        { "@type": "Question", "name": "Mit welchen Rechnern kann sich Sesam Remote verbinden?", "acceptedAnswer": { "@type": "Answer", "text": "Mit Windows-PCs und -Servern (RDP), Macs mit Bildschirmfreigabe (VNC), Ubuntu mit GNOME Remote Desktop (RDP, auch unter Wayland), Linux mit xrdp oder wayvnc, Raspberry Pi und jedem Server mit SSH oder FTP." } },
-        { "@type": "Question", "name": "Brauche ich ein Konto oder einen Cloud-Dienst?", "acceptedAnswer": { "@type": "Answer", "text": "Nein. Sesam verbindet sich direkt mit deinen Rechnern. Es gibt kein Konto, keinen Vermittlungsserver und keine Telemetrie." } },
-        { "@type": "Question", "name": "Wo speichert Sesam meine Passwörter?", "acceptedAnswer": { "@type": "Answer", "text": "Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems: im Schlüsselbund von macOS, iOS und iPadOS und in der Windows-Anmeldeinformationsverwaltung. Die Liste der Verbindungen enthält keine Geheimnisse." } },
-        { "@type": "Question", "name": "Warum gibt es Sesam für den Mac nicht im Mac App Store?", "acceptedAnswer": { "@type": "Answer", "text": "Die Sandbox des Mac App Store verbietet Funktionen, die Sesam ausmachen: das lokale Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster. Darum gibt es die Mac-App als Download von dieser Website (die Notarisierung durch Apple folgt)." } },
-        { "@type": "Question", "name": "Was können iPhone und iPad nicht?", "acceptedAnswer": { "@type": "Answer", "text": "iOS und iPadOS beenden Verbindungen kurz nachdem die App in den Hintergrund geht, behalten Systemkürzel wie Befehl-Tab für sich, geben Dateien nur über die Dateien-App frei und erlauben die Zwischenablage nur im Vordergrund. Ein lokales Terminal gibt es auf iPhone und iPad nicht." } },
-        { "@type": "Question", "name": "Unter welcher Lizenz steht Sesam Remote?", "acceptedAnswer": { "@type": "Answer", "text": "Unter der Mozilla Public License 2.0 (MPL-2.0)." } }
-      ]
-    }
+    {"@type": "FAQPage", "@id": "https://sesam-remote.app/#faq", "mainEntity": [{"@type":"Question","name":"Was ist Sesam Remote?","acceptedAnswer":{"@type":"Answer","text":"Eine kostenlose Open-Source-App für Fernzugriff auf Mac, Windows, Linux, iPhone und iPad. Sie zeigt den Bildschirm entfernter Rechner über RDP oder VNC, öffnet eine SSH-Shell und überträgt Dateien über SFTP oder FTP. Jeder Rechner ist ein Eintrag in einer Bibliothek, mit allen drei Zugängen."}},{"@type":"Question","name":"Mit welchen Rechnern kann sich Sesam verbinden?","acceptedAnswer":{"@type":"Answer","text":"Mit Windows-PCs und -Servern (RDP), Macs mit Bildschirmfreigabe (VNC), Ubuntu mit GNOME Remote Desktop (RDP, auch unter Wayland und am Anmeldebildschirm), Linux mit xrdp oder wayvnc, Raspberry Pi und jedem Server mit SSH oder FTP."}},{"@type":"Question","name":"Brauche ich ein Konto oder einen Cloud-Dienst?","acceptedAnswer":{"@type":"Answer","text":"Nein. Sesam verbindet sich direkt mit deinen Rechnern, im lokalen Netz, über VPN, einen SSH-Sprungserver oder ein RD-Gateway. Es gibt kein Konto, keinen Vermittlungsserver und keine Telemetrie."}},{"@type":"Question","name":"Wo speichert Sesam meine Passwörter?","acceptedAnswer":{"@type":"Answer","text":"Verschlüsselt im Schlüsselbund des Betriebssystems: im Schlüsselbund von macOS, iOS und iPadOS, in der Windows-Anmeldeinformationsverwaltung und unter Linux im Secret Service. Die Liste der Verbindungen enthält keine Geheimnisse."}},{"@type":"Question","name":"Funktioniert Sesam mit Ubuntu 26.04 und Wayland?","acceptedAnswer":{"@type":"Answer","text":"Ja. Sesam verbindet sich über RDP mit GNOME Remote Desktop, auch mit dem Anmeldebildschirm, und folgt danach der Übergabe an die Sitzung. Ein Setup-Script richtet feste Ports pro Benutzer ein; Sesam startet es auf Wunsch selbst über SSH."}},{"@type":"Question","name":"Was kostet Sesam Remote?","acceptedAnswer":{"@type":"Answer","text":"Nichts. Sesam ist kostenlos auf allen Plattformen, ohne Abo, ohne Werbung und ohne Käufe in der App. Der Quellcode steht unter der Mozilla Public License 2.0 auf GitHub."}},{"@type":"Question","name":"Warum gibt es Sesam für den Mac nicht im Mac App Store?","acceptedAnswer":{"@type":"Answer","text":"Die Sandbox des Mac App Store verbietet das lokale Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster. Darum gibt es die Mac-App als signierten und notarisierten Download von dieser Website."}},{"@type":"Question","name":"Was können iPhone und iPad nicht?","acceptedAnswer":{"@type":"Answer","text":"iOS und iPadOS beenden Verbindungen kurz nachdem die App in den Hintergrund geht, behalten Systemkürzel wie ⌘Tab für sich, geben Dateien nur über die Dateien-App frei und erlauben die Zwischenablage nur im Vordergrund. Ein lokales Terminal gibt es dort nicht."}},{"@type":"Question","name":"Gibt es Sesam auf Englisch?","acceptedAnswer":{"@type":"Answer","text":"Ja. Die App spricht Deutsch und Englisch und folgt der Sprache des Geräts. Unter Einstellungen › Allgemein › Sprache lässt sie sich fest einstellen."}},{"@type":"Question","name":"Wie bekomme ich Updates?","acceptedAnswer":{"@type":"Answer","text":"Mac, Windows und Linux prüfen stündlich auf eine neue Version und installieren sie beim Beenden oder auf Knopfdruck. iPhone und iPad bekommen Updates über den App Store. Was neu ist, steht in den Versionshinweisen ."}}]}
   ]
 }
 </script>
 </head>
-<body class="no-js">
+<body class="no-js home">
 <script>document.body.classList.replace('no-js', 'js');</script>
 <a class="skip" href="#inhalt">Zum Inhalt</a>
 
-<header class="top solid">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Sesam Remote, Startseite"><img src="img/sesam-icon.svg" alt="" width="34" height="34">Sesam</a>
-    <nav aria-label="Hauptnavigation">
-      <a href="#tueren">Funktionen</a>
-      <a href="#schluessel">Sicherheit</a>
-      <a href="#download">Plattformen</a>
-      <a href="support.html">Support</a>
-    </nav>
-    <a class="btn small" href="#download">Download</a>
-  </div>
-</header>
+<header class="top on-door" id="top"><div class="wrap"><a class="brand" href="/" aria-label="Sesam Remote, Startseite"><img src="/img/sesam-mark.svg" alt="" width="28" height="28">Sesam</a><nav aria-label="Hauptnavigation"><a href="#tueren">Funktionen</a><a href="#download">Plattformen</a><a href="/anleitung/">Anleitung</a><a href="/versionen.html">Versionshinweise</a><a href="/support.html">Support</a></nav><a class="btn small" href="#download">Download</a></div></header>
 
 <main id="inhalt">
-  <section class="opening" aria-labelledby="titel">
-    <div class="wrap hero">
-      <h1 id="titel"><span class="l1">Sesam,</span> <span class="l2">öffne&nbsp;dich.</span></h1>
-      <p class="facts">RDP · VNC · SSH · SFTP<br>Mac · Windows · iPhone · iPad<br>Open Source, MPL-2.0</p>
-      <div class="intro">
-        <p class="lead">Bildschirm, Shell und Dateien deiner Macs, Windows-PCs, Linux-Server und Raspberry Pis. In einer App für Mac, Windows, iPhone und iPad.</p>
-        <div class="act">
-          <a class="btn" href="#download">Download für Mac</a>
-          <a class="link" href="#download">Windows, iPhone und iPad</a>
-        </div>
-      </div>
-      <div class="window"><picture><source media="(prefers-color-scheme: dark)" srcset="img/lib-dark-1440.webp 1440w, img/lib-dark-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw"><img src="img/lib-light-1440.webp" srcset="img/lib-light-1440.webp 1440w, img/lib-light-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw" width="1440" height="900" loading="eager" decoding="async" alt="Die Bibliothek von Sesam Remote: oben die zuletzt verwendeten Verbindungen, darunter die Liste nach Gruppen geordnet, mit Online-Status, Arbeitsbereichen und Details zur gewählten Verbindung"></picture></div>
-    </div>
-  </section>
-
-  <section id="tueren" class="doors" data-door="desk" aria-labelledby="tueren-titel">
-    <div class="wrap">
-      <div class="head">
-        <h2 id="tueren-titel" class="rise">Öffne <span class="word" id="door-word">den Desktop.</span></h2>
-        <p class="rise" style="--i:1">Ein Eintrag ist ein Gerät mit drei Türen. Sesam fragt beim Anlegen die Ports ab und schaltet ein, was antwortet.</p>
-      </div>
-      <div class="seg rise" style="--i:2" role="tablist" aria-label="Tür wählen">
-        <button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="true" data-door="desk" data-word="den Desktop.">Desktop</button>
-        <button role="tab" id="t-shell" aria-controls="p-shell" aria-selected="false" tabindex="-1" data-door="shell" data-word="die Shell.">Shell</button>
-        <button role="tab" id="t-files" aria-controls="p-files" aria-selected="false" tabindex="-1" data-door="files" data-word="die Dateien.">Dateien</button>
-      </div>
-      <div class="body">
-        <div>
-          <div class="panel" role="tabpanel" id="p-desk" aria-labelledby="t-desk">
-            <h3>RDP und VNC</h3>
-            <ul>
-              <li>Windows, GNOME unter Wayland samt Anmeldebildschirm, xrdp</li>
-              <li>Mac-Bildschirmfreigabe und Raspberry Pi über VNC mit TLS</li>
-              <li>Auflösung folgt dem Fenster, auch im Hochformat</li>
-              <li>RD-Gateway, Kerberos, Ton, Ordnerfreigabe, mehrere Monitore</li>
-              <li>Anmeldung mit Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys weitergereicht</li>
-            </ul>
-          </div>
-          <div class="panel" role="tabpanel" id="p-shell" aria-labelledby="t-shell" hidden>
-            <h3>SSH</h3>
-            <ul>
-              <li>Passwort, Schlüssel, SSH-Agent oder FIDO2-Sicherheitsschlüssel</li>
-              <li>Sprungserver und Portweiterleitung</li>
-              <li>Sitzungen, die mit tmux weiterlaufen</li>
-              <li>Ein Befehl auf mehreren Servern, Ergebnisse nach Ausgabe gruppiert</li>
-              <li>Gedächtnis: frühere Ausgaben verschlüsselt durchsuchen</li>
-            </ul>
-          </div>
-          <div class="panel" role="tabpanel" id="p-files" aria-labelledby="t-files" hidden>
-            <h3>SFTP und FTP</h3>
-            <ul>
-              <li>Zwei Spalten, Ziehen und Ablegen</li>
-              <li>Ordner vergleichen, mit Prüfsumme</li>
-              <li>Rechte ändern, auf Wunsch mit sudo</li>
-              <li>Papierkorb auf dem Server, Löschen rückgängig</li>
-            </ul>
-          </div>
-        </div>
-        <div class="shots rise" style="--i:3">
-          <picture class="on"><source media="(prefers-color-scheme: dark)" srcset="img/desk-dark-1440.webp 1440w, img/desk-dark-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw"><img src="img/desk-light-1440.webp" srcset="img/desk-light-1440.webp 1440w, img/desk-light-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw" width="1440" height="900" loading="lazy" decoding="async" alt="Remotedesktop zu einem Ubuntu-PC über RDP mit der Sitzungsleiste von Sesam"></picture>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="img/shell-dark-1440.webp 1440w, img/shell-dark-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw"><img src="img/shell-light-1440.webp" srcset="img/shell-light-1440.webp 1440w, img/shell-light-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw" width="1440" height="900" loading="lazy" decoding="async" alt="SSH-Shell zu einem Webserver: Status von nginx und Inhalt des Webordners"></picture>
-          <picture><source media="(prefers-color-scheme: dark)" srcset="img/files-dark-1440.webp 1440w, img/files-dark-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw"><img src="img/files-light-1440.webp" srcset="img/files-light-1440.webp 1440w, img/files-light-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw" width="1440" height="900" loading="lazy" decoding="async" alt="Dateitransfer in zwei Spalten: eigener Ordner links, Raspberry Pi rechts"></picture>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="switches" aria-labelledby="schalter-titel">
-    <div class="wrap"><h2 id="schalter-titel" class="rise">Ein Schalter, eine Sorge weniger.</h2></div>
-    <div class="list">
-      <div class="band rise on"><div><p class="say" id="b1">Teile die Zwischenablage mit dem Rechner.</p><p class="then"><span>Text in beide Richtungen, Bilder und Dateien über SFTP. Die letzten 25 Einträge bleiben im Verlauf.</span></p></div><button class="toggle" role="switch" aria-checked="true" aria-labelledby="b1"></button></div>
-      <div class="band rise"><div><p class="say" id="b2">Schick den Desktop durch einen SSH-Tunnel.</p><p class="then"><span>RDP und VNC müssen nicht offen im Netz stehen, und klassisches VNC ist so verschlüsselt.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b2"></button></div>
-      <div class="band rise on"><div><p class="say" id="b3">Lass die Shell auf dem Server weiterlaufen.</p><p class="then"><span>Mit tmux übersteht die Sitzung Netzwechsel und zugeklappte Deckel. Du machst dort weiter, wo du warst.</span></p></div><button class="toggle" role="switch" aria-checked="true" aria-labelledby="b3"></button></div>
-      <div class="band rise"><div><p class="say" id="b4">Weck den Rechner, bevor du verbindest.</p><p class="then"><span>Wake-on-LAN, sobald Sesam ihn einmal im Netz gesehen hat. Verbunden wird, sobald er antwortet.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b4"></button></div>
-      <div class="band rise"><div><p class="say" id="b5">Verbinde nach einem Abbruch selbst neu.</p><p class="then"><span>Fünf Versuche nach 2, 4, 8, 16 und 30 Sekunden. Windows setzt die laufende Sitzung fort.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b5"></button></div>
-      <div class="band rise on"><div><p class="say" id="b6">Sichere deine Tabs als Arbeitsbereich.</p><p class="then"><span>Offene Tabs samt Teilung unter einem Namen. Ein Klick öffnet alles wieder, auch aus dem Dock oder per Link.</span></p></div><button class="toggle" role="switch" aria-checked="true" aria-labelledby="b6"></button></div>
-      <div class="band rise"><div><p class="say" id="b7">Sieh, welcher Server Aufmerksamkeit braucht.</p><p class="then"><span>Last, Platte, Speicher, Updates und ausgefallene Dienste über SSH, ohne Agent auf dem Server.</span></p></div><button class="toggle" role="switch" aria-checked="false" aria-labelledby="b7"></button></div>
-    </div>
-  </section>
-
-  <section class="targets" aria-labelledby="ziele-titel">
-    <div class="wrap tiles">
-      <div class="tile lead rise"><h2 id="ziele-titel">Öffnet, was du hast.</h2><p>Sesam klopft an den üblichen Ports an und weiss danach, welche Tür offen ist.</p></div>
-      <div class="tile rise" style="--i:1"><div class="thumb"><span class="port" data-n="3389">3389</span><span class="badge">RDP</span></div><p class="name"><i style="--dot:#3e63dd"></i>Windows</p><p class="sub">Remotedesktop, RDP</p></div>
-      <div class="tile rise" style="--i:2"><div class="thumb"><span class="port" data-n="5900">5900</span><span class="badge">VNC</span></div><p class="name"><i style="--dot:#30a46c"></i>Mac</p><p class="sub">Bildschirmfreigabe, VNC</p></div>
-      <div class="tile rise" style="--i:3"><div class="thumb"><span class="port" data-n="3389">3389</span><span class="badge">RDP</span></div><p class="name"><i style="--dot:#f76b15"></i>Ubuntu</p><p class="sub">GNOME Remote Desktop, auch Wayland</p></div>
-      <div class="tile rise" style="--i:4"><div class="thumb"><span class="port" data-n="5900">5900</span><span class="badge">VNC</span></div><p class="name"><i style="--dot:#e5484d"></i>Raspberry Pi</p><p class="sub">wayvnc oder RealVNC</p></div>
-      <div class="tile rise" style="--i:5"><div class="thumb"><span class="port" data-n="22">22</span><span class="badge">SSH</span></div><p class="name"><i style="--dot:#8e4ec6"></i>Linux-Server</p><p class="sub">SSH und SFTP</p></div>
-      <div class="tile rise" style="--i:6"><div class="thumb"><span class="port" data-n="21">21</span><span class="badge">FTP</span></div><p class="name"><i style="--dot:#e2a336"></i>NAS und Webspace</p><p class="sub">FTPS oder FTP</p></div>
-    </div>
-  </section>
-
-  <section class="flow" aria-labelledby="ablauf-titel">
-    <div class="wrap">
-      <h2 id="ablauf-titel" class="rise">Von der Adresse zum Desktop.</h2>
-      <div class="bar rise" role="list">
-        <div role="listitem" style="--j:0">Sekunden<small>Zuerst tippst du Name oder IP-Adresse.</small></div>
-        <div role="listitem" style="--j:1">Zwei Sekunden<small>Dann klopft Sesam an 22, 3389, 5900 und 21.</small></div>
-        <div role="listitem" style="--j:2">Einmal<small>Danach bestätigst du den Fingerabdruck des Servers.</small></div>
-        <div role="listitem" style="--j:3">So lange du willst<small>Ab jetzt öffnet ein Doppelklick die Tür.</small></div>
-      </div>
-      <div class="under" aria-hidden="true">
-        <p>Zuerst tippst du Name oder IP-Adresse.</p>
-        <p>Dann klopft Sesam an 22, 3389, 5900 und 21.</p>
-        <p>Danach bestätigst du den Fingerabdruck des Servers.</p>
-        <p>Ab jetzt öffnet ein Doppelklick die Tür, im Fenster, als Tab oder im Vollbild.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="schluessel" class="vault" aria-labelledby="schluessel-titel">
-    <div class="wrap">
-      <h2 id="schluessel-titel" class="rise">Die Schlüssel bleiben bei dir.</h2>
+<div class="gate" id="tor">
+  <div class="stage">
+    <div class="inside">
       <div>
-        <p class="lead rise" style="--i:1">Sesam spricht direkt mit deinen Rechnern. Dazwischen steht kein Dienst, und ein Konto brauchst du nicht.</p>
-        <ul class="keys rise" style="--i:2">
-          <li>Passwörter und Schlüssel liegen verschlüsselt im Schlüsselbund von macOS, iOS und iPadOS bzw. in der Windows-Anmeldeinformationsverwaltung.</li>
-          <li>Zugangsdaten einmal anlegen und mehreren Verbindungen zuweisen; SSH-Schlüssel erzeugt und installiert Sesam selbst.</li>
-          <li>Ändert sich ein Hostschlüssel oder Zertifikat, warnt Sesam, statt still weiterzumachen.</li>
-          <li>Keine Cloud, keine Telemetrie. Die Sicherung ist eine mit deinem Passwort verschlüsselte Datei.</li>
-        </ul>
+        <h1 class="big">Fernzugriff für Mac, Windows, Linux, iPhone und iPad</h1>
+        <p class="sub">Desktop über RDP und VNC, Shell über SSH, Dateien über SFTP und FTP. Alles für einen Rechner in einem Eintrag, direkt verbunden, ohne Konto und ohne Cloud.</p>
+        <div class="acts"><a class="btn dl" href="#download">Sesam herunterladen</a><a class="btn line" href="/anleitung/">Anleitung lesen</a></div>
+        <p class="fact"><!--v-->Version 26.12.1 vom 11. Dezember 2026<!--/v--> · kostenlos · Open Source (MPL-2.0)</p>
       </div>
-      <div class="rise" style="--i:3"><picture><source media="(prefers-color-scheme: dark)" srcset="img/cred-dark-1440.webp 1440w, img/cred-dark-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw"><img src="img/cred-light-1440.webp" srcset="img/cred-light-1440.webp 1440w, img/cred-light-2400.webp 2400w" sizes="(min-width: 900px) 66vw, 100vw" width="1440" height="900" loading="lazy" decoding="async" alt="Einstellungen von Sesam, Bereich Zugangsdaten: vier gespeicherte Zugangsdaten mit Benutzer, Art und den Verbindungen, die sie nutzen"></picture></div>
+      <div class="app"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/lib-dark-1440.webp 1440w, /img/lib-dark-2400.webp 2400w" sizes="94vw"><img src="/img/lib-light-1440.webp" srcset="/img/lib-light-1440.webp 1440w, /img/lib-light-2400.webp 2400w" sizes="94vw" width="1440" height="900" fetchpriority="high" alt="Die Bibliothek von Sesam mit Verbindungen zu einem Mac, Windows-PCs, einem Raspberry Pi und Servern"></picture></div>
     </div>
-  </section>
+    <div class="leaf l" aria-hidden="true"><div class="word">SESAM</div></div>
+    <div class="leaf r" aria-hidden="true"><div class="word">SESAM</div></div>
+    <div class="hint" aria-hidden="true">Scrollen öffnet<i></i></div>
+  </div>
+</div>
 
-  <section id="download" class="platforms" aria-labelledby="plattformen-titel">
-    <div class="wrap">
-      <h2 id="plattformen-titel" class="rise">Mac, Windows, iPhone, iPad. Dieselbe App.</h2>
-      <div class="grid">
-        <div class="ipad rise" style="--i:1"><picture><img src="img/ipad-desk-1180.webp" srcset="img/ipad-desk-1180.webp 1180w, img/ipad-desk-2360.webp 2360w" sizes="(min-width: 900px) 60vw, 100vw" width="1180" height="820" loading="lazy" decoding="async" alt="Sesam Remote auf dem iPad: Remotedesktop zu einem Ubuntu-PC mit Sitzungsleiste"></picture><div class="iphone"><picture><source srcset="img/iphone-lib-dark-402.webp 402w, img/iphone-lib-dark-804.webp 804w" sizes="(min-width: 900px) 14vw, 26vw" media="(prefers-color-scheme: dark)"><img src="img/iphone-lib-light-402.webp" srcset="img/iphone-lib-light-402.webp 402w, img/iphone-lib-light-804.webp 804w" sizes="(min-width: 900px) 14vw, 26vw" width="402" height="874" loading="lazy" decoding="async" alt="Sesam Remote auf dem iPhone: Liste der Verbindungen mit Gruppen und Tab-Leiste"></picture></div></div>
-        <div class="get">
-          <article class="rise" style="--i:2">
-            <h3>Mac</h3>
-            <p>Für Macs mit Apple-Chip, als Download von hier; aktualisiert sich selbst. Signiert und von Apple notarisiert. Nicht im Mac App Store, weil dessen Sandbox das lokale Terminal und Tastenkürzel an den entfernten Rechner verbietet.</p>
-            <a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS.dmg" download>Download für Mac</a>
-            <p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS_portabel.zip" download>Portable Fassung (ZIP)</a></p>
-          </article>
-          <article class="rise" style="--i:3">
-            <h3>Windows</h3>
-            <p>Für Windows 10 und 11. Tastenkürzel gehen an den entfernten Rechner, wie bei der Remotedesktopverbindung.</p>
-            <a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows.msi" download>Download für Windows</a>
-            <p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows_x64_portabel.zip" download>Portable Fassung (ZIP)</a></p>
-          </article>
-          <article class="rise" style="--i:4">
-            <h3>Linux</h3>
-            <p>Für Ubuntu ab 24.04, Debian und verwandte Systeme (x86-64). Datei öffnen, «Installieren» wählen, fertig: Sesam steht danach im Programmstarter und aktualisiert sich selbst.</p>
-            <a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb" download>Download für Linux</a>
-            <p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.AppImage" download>AppImage für andere Systeme</a> · <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux_x64_portabel.zip" download>Portable Fassung (ZIP)</a></p>
-          </article>
-          <article class="rise" style="--i:5">
-            <h3>iPhone und iPad</h3>
-            <p>Ab iOS und iPadOS 16. Auf dem iPhone mit Tab-Leiste und Bedienung für eine Hand, auf dem iPad für Finger, Trackpad und Tastatur; das iPhone Duo wechselt beim Auf- und Zuklappen. Mit eigener Leiste für Strg, Alt, Esc und F1 bis F12. Im App Store, weltweit ausser Frankreich und China.</p>
-            <a class="store-badge" href="https://apps.apple.com/ch/app/sesam-remote/id6834800137"><picture><source srcset="img/app-store-badge-de-weiss.svg" media="(prefers-color-scheme: dark)"><img src="img/app-store-badge-de-schwarz.svg" width="144" height="48" alt="Laden im App Store"></picture></a>
-          </article>
-        </div>
-      </div>
-      <div class="matrix">
-        <h3 class="rise">Was wo geht</h3>
-        <div class="table-wrap rise" style="--i:1">
-          <table>
-            <thead><tr><th scope="col">Funktion</th><th scope="col">Mac</th><th scope="col">Windows</th><th scope="col">iPhone, iPad</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Desktop über RDP und VNC</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
-              <tr><th scope="row">SSH-Shell und Dateien</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
-              <tr><th scope="row">Zugangsdaten im Schlüsselbund</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
-              <tr><th scope="row">Gemeinsame Zwischenablage</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Im Vordergrund</td></tr>
-              <tr><th scope="row">Systemkürzel an den entfernten Rechner</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Ohne ⌘Tab, ⌘Leertaste</td></tr>
-              <tr><th scope="row">Lokales Terminal</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Nein</td></tr>
-              <tr><th scope="row">Verbindung im Hintergrund</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Endet nach kurzer Zeit</td></tr>
-              <tr><th scope="row">Anmeldung mit Entra ID</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
-              <tr><th scope="row">Abgleich über einen eigenen Ordner</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
-              <tr><th scope="row">Sicherheitsschlüssel und Passkeys</th><td>Für SSH</td><td class="yes">Ja</td><td>Nein</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
+<section id="tueren"><div class="wrap">
+  <h2 class="big">Ein Rechner, drei Türen</h2>
+  <p class="lead">Jeder Eintrag führt zu Desktop, Shell und Dateien desselben Rechners. Beim Anlegen klopft Sesam an die üblichen Ports und schaltet ein, was antwortet.</p>
+  <div class="doors">
+    <button class="door" type="button" aria-label="Desktop: RDP und VNC"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/desk-dark-1440.webp"><img src="/img/desk-light-1440.webp" width="1440" height="900" loading="lazy" alt="Remotedesktop zu einem Ubuntu-PC mit geöffnetem Wetter-Dashboard"></picture><span class="panel"><span class="proto">RDP · VNC</span><b class="big">Desktop</b><span class="what">Windows, GNOME auch unter Wayland und am Anmeldebildschirm, macOS-Bildschirmfreigabe und Raspberry Pi. Die Auflösung folgt dem Fenster.</span><i class="knob"></i></span></button>
+    <button class="door" type="button" aria-label="Shell: SSH"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/shell-dark-1440.webp"><img src="/img/shell-light-1440.webp" width="1440" height="900" loading="lazy" alt="SSH-Shell auf einem Webserver mit Ausgabe von systemctl und df"></picture><span class="panel"><span class="proto">SSH</span><b class="big">Shell</b><span class="what">Schlüssel, SSH-Agent, FIDO2, Sprungserver, Portweiterleitung und tmux-Sitzungen, die einen Abbruch überstehen.</span><i class="knob"></i></span></button>
+    <button class="door" type="button" aria-label="Dateien: SFTP, SCP und FTP"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/files-dark-1440.webp"><img src="/img/files-light-1440.webp" width="1440" height="900" loading="lazy" alt="Dateitransfer in zwei Spalten zwischen einem Mac und einem Raspberry Pi"></picture><span class="panel"><span class="proto">SFTP · SCP · FTP</span><b class="big">Dateien</b><span class="what">Zwei Spalten, Ziehen und Ablegen, Ordnervergleich mit SHA-256, Rechte mit sudo und ein Papierkorb auf dem Server.</span><i class="knob"></i></span></button>
+  </div>
+</div></section>
 
-  <section id="fragen" class="faq" aria-labelledby="fragen-titel">
-    <div class="wrap">
-      <h2 id="fragen-titel" class="rise">Gut zu wissen.</h2>
-      <div class="cards rise" style="--i:1">
-        <details name="faq" open><summary>Was ist Sesam Remote?</summary><p><span>Eine Open-Source-Fernzugriffs-App für Mac, Windows, iPhone und iPad. Sie zeigt den Bildschirm entfernter Rechner über RDP oder VNC, öffnet eine SSH-Shell und überträgt Dateien über SFTP oder FTP. Jeder Rechner ist ein Eintrag in einer Bibliothek, mit allen drei Zugängen.</span></p></details>
-        <details name="faq"><summary>Mit welchen Rechnern kann sich Sesam verbinden?</summary><p><span>Mit Windows-PCs und -Servern (RDP), Macs mit Bildschirmfreigabe (VNC), Ubuntu mit GNOME Remote Desktop (RDP, auch unter Wayland und am Anmeldebildschirm), Linux mit xrdp oder wayvnc, Raspberry Pi und jedem Server mit SSH oder FTP.</span></p></details>
-        <details name="faq"><summary>Brauche ich ein Konto oder einen Cloud-Dienst?</summary><p><span>Nein. Sesam verbindet sich direkt mit deinen Rechnern, im lokalen Netz, über VPN, einen SSH-Sprungserver oder ein RD-Gateway. Es gibt kein Konto, keinen Vermittlungsserver und keine Telemetrie.</span></p></details>
-        <details name="faq"><summary>Wo speichert Sesam meine Passwörter?</summary><p><span>Verschlüsselt im Schlüsselbund des Betriebssystems: im Schlüsselbund von macOS, iOS und iPadOS und in der Windows-Anmeldeinformationsverwaltung. Die Liste der Verbindungen enthält keine Geheimnisse. Für den Umzug schreibt Sesam eine mit deinem Passwort verschlüsselte Sicherung.</span></p></details>
-        <details name="faq"><summary>Funktioniert Sesam mit Ubuntu 26.04 und Wayland?</summary><p><span>Ja. Sesam verbindet sich über RDP mit GNOME Remote Desktop, auch mit dem Anmeldebildschirm, und folgt danach der Übergabe an die Sitzung. Ein Setup-Script richtet feste Ports pro Benutzer ein; Sesam startet es auf Wunsch selbst über SSH.</span></p></details>
-        <details name="faq"><summary>Warum gibt es Sesam für den Mac nicht im Mac App Store?</summary><p><span>Die Sandbox des Mac App Store verbietet, was Sesam ausmacht: das lokale Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster. Darum gibt es die Mac-App als Download von dieser Website (die Notarisierung durch Apple folgt).</span></p></details>
-        <details name="faq"><summary>Was können iPhone und iPad nicht?</summary><p><span>iOS und iPadOS beenden Verbindungen kurz nachdem die App in den Hintergrund geht, behalten Systemkürzel wie ⌘Tab für sich, geben Dateien nur über die Dateien-App frei und erlauben die Zwischenablage nur im Vordergrund. Ein lokales Terminal gibt es auf iPhone und iPad nicht.</span></p></details>
-        <details name="faq"><summary>Gibt es Sesam auf Englisch?</summary><p><span>Ja. Die App spricht Deutsch und Englisch und folgt der Sprache des Geräts. Unter Einstellungen › Allgemein › Sprache lässt sie sich auch fest einstellen.</span></p></details>
-        <details name="faq"><summary>Unter welcher Lizenz steht Sesam?</summary><p><span>Unter der Mozilla Public License 2.0. Die Schriften dieser Website und der App stehen unter der SIL Open Font License, die Symbole unter Windows unter MIT.</span></p></details>
-      </div>
-    </div>
-  </section>
+<section id="funktionen"><div class="wrap">
+  <h2 class="big">Alle Funktionen in einer Palette</h2>
+  <p class="lead">So sucht man auch in der App: <kbd>Strg</kbd> <kbd>Umschalt</kbd> <kbd>P</kbd> drücken, auf dem Mac <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd>, und tippen. Hier lässt sich die Liste genauso durchsuchen.</p>
+  <div class="chips" aria-label="Beispiele"><button type="button">Wayland</button><button type="button">Tunnel</button><button type="button">Schlüssel</button><button type="button">Entra</button><button type="button">Zwischenablage</button><button type="button">iPad</button></div>
+  <div class="pal">
+    <label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Funktion suchen</span><input id="q" type="search" placeholder="Funktion suchen" autocomplete="off"><kbd>Esc</kbd></label>
+    <ul id="feat">
+      <li><span class="k">Desktop</span><div><b>Remotedesktop über RDP</b><p>Windows, GNOME Remote Desktop mit Wayland und Anmeldebildschirm samt Übergabe an die Sitzung, xrdp.</p></div></li>
+      <li><span class="k">Desktop</span><div><b>Bildschirmfreigabe über VNC</b><p>macOS mit Apple-Anmeldung, wayvnc und Raspberry Pi. VeNCrypt-TLS mit gemerktem Zertifikat.</p></div></li>
+      <li><span class="k">Desktop</span><div><b>Auflösung folgt dem Fenster</b><p>Fenster grösser ziehen, und der entfernte Bildschirm passt sich an. Vollbild, Hoch- und Querformat.</p></div></li>
+      <li><span class="k">Desktop</span><div><b>RD-Gateway, Kerberos, Ton, mehrere Monitore</b><p>Für Firmennetze mit Gateway und KDC-Proxy, dazu Ordnerfreigabe und automatisches Wiederverbinden.</p></div></li>
+      <li><span class="k">Desktop</span><div><b>Anmeldung mit Entra ID und Passkeys</b><p>Microsoft-Fenster mit MFA statt Passwort; Windows Hello und Sicherheitsschlüssel melden auf dem Remotecomputer an.</p></div></li>
+      <li><span class="k">Desktop</span><div><b>Desktop freischalten</b><p>Hat ein Rechner nur SSH, schaltet Sesam die Bildschirmfreigabe auf macOS, Raspberry Pi OS und Ubuntu ein und zeigt jeden Befehl vorher.</p></div></li>
+      <li><span class="k">Shell</span><div><b>SSH mit Schlüssel, Agent und FIDO2</b><p>ed25519, ECDSA, RSA, PEM und PuTTY-Dateien, SSH-Agent und Sicherheitsschlüssel (sk-ed25519, sk-ecdsa).</p></div></li>
+      <li><span class="k">Shell</span><div><b>Sprungserver und Tunnel</b><p>Portweiterleitung lokal, entfernt und SOCKS. RDP und VNC wahlweise durch einen SSH-Tunnel.</p></div></li>
+      <li><span class="k">Shell</span><div><b>Sitzungen, die weiterlaufen</b><p>Mit tmux übersteht die Shell Netzwechsel und zugeklappte Deckel.</p></div></li>
+      <li><span class="k">Shell</span><div><b>Shell-Gedächtnis</b><p>Frühere Ausgaben verschlüsselt auf dem Gerät merken und durchsuchen, pro Verbindung abschaltbar.</p></div></li>
+      <li><span class="k">Shell</span><div><b>Lokales Terminal</b><p>zsh, bash, fish, PowerShell und weitere Shells mit Profilen, auf Mac, Windows und Linux.</p></div></li>
+      <li><span class="k">Dateien</span><div><b>Zwei Spalten mit Ziehen und Ablegen</b><p>SFTP, SCP, FTP und FTPS, Vorschau mit der Leertaste, Suche in Unterordnern.</p></div></li>
+      <li><span class="k">Dateien</span><div><b>Ordner vergleichen</b><p>Unterschiede zwischen zwei Ordnern mit SHA-256-Prüfsumme finden.</p></div></li>
+      <li><span class="k">Dateien</span><div><b>Rechte, sudo und Papierkorb</b><p>Rechte und Besitzer ändern, auch mit sudo. Gelöschtes landet im Papierkorb auf dem Server und lässt sich zurückholen.</p></div></li>
+      <li><span class="k">Server</span><div><b>Zustand ohne Agent</b><p>Last, Speicher, Platte, Updates, Neustart und ausgefallene Dienste über SSH. Server mit Handlungsbedarf stehen im Ordner «Braucht Aufmerksamkeit».</p></div></li>
+      <li><span class="k">Server</span><div><b>Befehl auf mehreren Servern</b><p>Ein Befehl für eine ganze Gruppe; gleiche Ausgaben zusammengefasst, Abweichungen markiert.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>Arbeitsbereiche</b><p>Offene Tabs samt Teilung unter einem Namen sichern, aus Dock, Sprungliste oder per Link wieder öffnen.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>Geteilte Ansicht</b><p>Zwei Sitzungen nebeneinander in einem Fenster, auf dem iPad hochkant untereinander.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>Gemeinsame Zwischenablage</b><p>Text in beide Richtungen, Bilder und Dateien über SFTP. Auf iPhone und iPad nur Text, im Vordergrund.</p></div></li>
+      <li><span class="k">Arbeit</span><div><b>Tastenkürzel an den Remotecomputer</b><p>Alt+Tab, Windows-Taste und ⌘Tab gehen an den entfernten Rechner, solange sein Bild aktiv ist. Auf Mac und Windows.</p></div></li>
+      <li><span class="k">Komfort</span><div><b>Online-Status und Wake-on-LAN</b><p>Grüner Punkt mit Latenz; schläft ein Rechner, weckt Sesam ihn und verbindet, sobald er antwortet.</p></div></li>
+      <li><span class="k">Komfort</span><div><b>Erste Hilfe</b><p>Prüft Namensauflösung, Port, Dienst, Anmeldung und Zertifikat Schritt für Schritt und nennt den nächsten Handgriff.</p></div></li>
+      <li><span class="k">Komfort</span><div><b>Erklären</b><p>Markierte Terminalzeilen erklären lassen, mit eigenem Anthropic-Schlüssel oder lokalem Modell (Ollama, LM Studio).</p></div></li>
+      <li><span class="k">Zugang</span><div><b>Zugangsdaten im Schlüsselbund</b><p>Passwörter und Schlüssel im Schlüsselbund von macOS und iOS, in der Windows-Anmeldeinformationsverwaltung oder im Secret Service unter Linux.</p></div></li>
+      <li><span class="k">Zugang</span><div><b>Verschlüsselte Sicherung</b><p>Bibliothek und Zugangsdaten als .sesam-Datei mit eigenem Passwort, für den Umzug auf ein anderes Gerät.</p></div></li>
+      <li><span class="k">iPad</span><div><b>Touch, Trackpad und Tastenleiste</b><p>Zeiger- oder Touch-Modus pro Verbindung, Leiste für Strg, Alt, Esc und F1 bis F12 auf iPhone und iPad.</p></div></li>
+    </ul>
+    <p class="none" id="nofeat" hidden>Keine Funktion gefunden. Vielleicht steht sie in der <a href="/anleitung/">Anleitung</a>.</p>
+  </div>
+</div></section>
 
-  <section class="close" aria-labelledby="schluss-titel">
-    <div class="wrap">
-      <h2 id="schluss-titel" class="sr">Sesam Download</h2>
-      <div class="blank rise" id="get">
-        <p class="ask" aria-hidden="true">Öffne Sesam auf</p>
-        <nav class="pick" aria-label="Download für">
-          <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS.dmg" data-os="Mac" download>Mac</a>
-          <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows.msi" data-os="Windows" download>Windows</a>
-          <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb" data-os="Linux" download>Linux</a>
-          <a href="https://apps.apple.com/ch/app/sesam-remote/id6834800137" data-os="iPad">iPhone, iPad</a>
-        </nav>
-      </div>
-      <p class="note rise" style="--i:1">Mac: Apple-Chip, signiert und von Apple notarisiert. Windows: 10 und 11, noch ohne Signatur (SmartScreen › Weitere Informationen › Trotzdem ausführen). iPhone und iPad: im App Store, weltweit ausser Frankreich und China.</p>
-    </div>
-  </section>
+<section id="schluessel" class="vault"><div class="wrap">
+  <div>
+    <h2 class="big">Die Schlüssel bleiben bei dir</h2>
+    <p class="lead">Sesam spricht direkt mit deinen Rechnern. Dazwischen steht kein Dienst, und ein Konto gibt es nicht.</p>
+    <ul class="keys">
+      <li>Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Systems, nie in der Verbindungsliste.</li>
+      <li>Zugangsdaten einmal anlegen und mehreren Verbindungen zuweisen; Schlüssel erzeugt und installiert Sesam selbst.</li>
+      <li>Ändert sich ein Hostschlüssel oder Zertifikat, hält Sesam an und fragt.</li>
+      <li>Keine Telemetrie. Der Quellcode liegt offen auf GitHub.</li>
+    </ul>
+  </div>
+  <div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/cred-dark-1440.webp"><img src="/img/cred-light-1440.webp" width="1440" height="900" loading="lazy" alt="Zugangsdaten in Sesam: gespeicherte Anmeldungen, die mehreren Verbindungen zugewiesen sind"></picture></div>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <h2 class="big">Eine App auf fünf Plattformen</h2>
+  <p class="lead">Dieselbe Bibliothek und dieselben Funktionen, wo das System es zulässt. Jede Fassung aktualisiert sich selbst.</p>
+  <div class="get">
+    <article data-os="Mac"><h3>Mac</h3><p>Für Macs mit Apple-Chip. Signiert und von Apple notarisiert, als Download von hier, nicht im Mac App Store: Dessen Sandbox verbietet das lokale Terminal und Tastenkürzel an den Remotecomputer.</p><a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS.dmg">Download für Mac</a><p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS_portabel.zip">Portable Fassung (ZIP)</a></p></article>
+    <article data-os="Windows"><h3>Windows</h3><p>Für Windows 10 und 11. Installiert sich als MSI; Updates kommen beim Beenden. Noch ohne Signatur: SmartScreen › Weitere Informationen › Trotzdem ausführen.</p><a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows.msi">Download für Windows</a><p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows_x64_portabel.zip">Portable Fassung (ZIP)</a></p></article>
+    <article data-os="Linux"><h3>Linux</h3><p>Für Ubuntu, Debian und verwandte Systeme auf x86-64. Datei öffnen, «Installieren» wählen, und Sesam steht im Programmstarter.</p><a class="btn" href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb">Download für Linux</a><p class="alt"><a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.AppImage">AppImage</a> · <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux_x64_portabel.zip">ZIP</a></p></article>
+    <article data-os="iPad"><h3>iPhone und iPad</h3><p>Ab iOS und iPadOS 16, kostenlos im App Store, weltweit ausser Frankreich und China. Für Finger, Trackpad und Tastatur.</p><a class="store-badge" href="https://apps.apple.com/ch/app/sesam-remote/id6834800137"><picture><source srcset="/img/app-store-badge-de-weiss.svg" media="(prefers-color-scheme: dark)"><img src="/img/app-store-badge-de-schwarz.svg" width="144" height="48" alt="Laden im App Store"></picture></a></article>
+  </div>
+  <div class="matrix">
+    <table>
+      <thead><tr><th scope="col">Was wo geht</th><th scope="col">Mac</th><th scope="col">Windows</th><th scope="col">Linux</th><th scope="col">iPhone, iPad</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Desktop, Shell und Dateien</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
+        <tr><th scope="row">Zugangsdaten im Schlüsselbund</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td></tr>
+        <tr><th scope="row">Zwischenablage für Text</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Im Vordergrund</td></tr>
+        <tr><th scope="row">Zwischenablage für Dateien und Bilder</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Noch nicht</td></tr>
+        <tr><th scope="row">Tastenkürzel an den Remotecomputer</th><td class="yes">Ja</td><td class="yes">Ja</td><td>Noch nicht</td><td>Ohne ⌘Tab und ⌘Leertaste</td></tr>
+        <tr><th scope="row">Lokales Terminal</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Nein, erlaubt iOS nicht</td></tr>
+        <tr><th scope="row">Verbindung im Hintergrund</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Endet nach kurzer Zeit</td></tr>
+        <tr><th scope="row">Eigene Fenster für Sitzungen</th><td class="yes">Ja</td><td class="yes">Ja</td><td class="yes">Ja</td><td>Tabs</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<section id="neu" class="rel"><div class="wrap">
+<!--neu-->
+  <p class="ver-big big">26.12.1<small>Veröffentlicht am 11. Dezember 2026.</small></p>
+  <div><h2 class="big">Neu in dieser Version</h2><ul class="notes"><li><span class="tag g-neu">Neu</span><div><b>Arbeitsbereiche</b><p>Offene Tabs samt Teilung als Arbeitsbereich sichern und mit einem Klick wieder öffnen. Auch über das Dock-Menü, die Sprungliste und den Link sesam://workspace?name=….</p></div></li><li><span class="tag g-neu">Neu</span><div><b>Zustand der Server</b><p>Sesam prüft per SSH Last, Speicher, Platte, Updates, Neustart, fehlgeschlagene Dienste und das TLS-Zertifikat. Server mit Handlungsbedarf erscheinen im Ordner «Braucht Aufmerksamkeit».</p></div></li><li><span class="tag g-neu">Neu</span><div><b>Befehl auf mehreren Servern</b><p>Einen Befehl auf allen Servern einer Gruppe ausführen. Gleiche Ausgaben werden zusammengefasst, Abweichungen hervorgehoben.</p></div></li><li><span class="tag g-neu">Neu</span><div><b>Shell-Gedächtnis</b><p>Auf Wunsch merkt sich Sesam die Shell-Ausgaben verschlüsselt auf diesem Gerät und durchsucht sie später.</p></div></li><li><span class="tag g-neu">Neu</span><div><b>Erklären</b><p>Markierte Terminal-Zeilen per Rechtsklick erklären lassen, mit dem eigenen Anthropic-Schlüssel oder einem lokalen Modell (Ollama, LM Studio).</p></div></li></ul><a class="more" href="/versionen.html">Alle Versionshinweise lesen</a></div>
+<!--/neu-->
+</div></section>
+
+<section id="anleitung"><div class="wrap">
+  <h2 class="big">Anleitung in drei Schritten</h2>
+  <p class="lead">Die ganze Anleitung steht auf eigenen Seiten, nach Aufgaben geordnet und durchsuchbar. Dieselben Texte zeigt die App unter <em>Hilfe</em>.</p>
+  <div class="steps">
+    <a class="step" href="#download"><b>Sesam installieren</b><span>DMG auf dem Mac, MSI unter Windows, .deb unter Ubuntu, App Store auf iPhone und iPad.</span></a>
+    <a class="step" href="/anleitung/komfort.html"><b>Rechner eintragen</b><span>Name oder Adresse genügt. Sesam prüft die Ports 22, 3389, 5900 und 21 und schaltet ein, was antwortet.</span></a>
+    <a class="step" href="/anleitung/"><b>Zielrechner vorbereiten</b><span>Windows, Ubuntu mit GNOME, macOS oder Raspberry Pi für den Zugriff einrichten, Schritt für Schritt.</span></a>
+  </div>
+  <a class="more" href="/anleitung/">Ganze Anleitung öffnen</a>
+</div></section>
+
+<section id="fragen" class="faq"><div class="wrap">
+  <h2 class="big">Fragen und Antworten</h2>
+  <div class="cards">
+    <details name="faq" open><summary>Was ist Sesam Remote?</summary><p>Eine kostenlose Open-Source-App für Fernzugriff auf Mac, Windows, Linux, iPhone und iPad. Sie zeigt den Bildschirm entfernter Rechner über RDP oder VNC, öffnet eine SSH-Shell und überträgt Dateien über SFTP oder FTP. Jeder Rechner ist ein Eintrag in einer Bibliothek, mit allen drei Zugängen.</p></details>
+    <details name="faq"><summary>Mit welchen Rechnern kann sich Sesam verbinden?</summary><p>Mit Windows-PCs und -Servern (RDP), Macs mit Bildschirmfreigabe (VNC), Ubuntu mit GNOME Remote Desktop (RDP, auch unter Wayland und am Anmeldebildschirm), Linux mit xrdp oder wayvnc, Raspberry Pi und jedem Server mit SSH oder FTP.</p></details>
+    <details name="faq"><summary>Brauche ich ein Konto oder einen Cloud-Dienst?</summary><p>Nein. Sesam verbindet sich direkt mit deinen Rechnern, im lokalen Netz, über VPN, einen SSH-Sprungserver oder ein RD-Gateway. Es gibt kein Konto, keinen Vermittlungsserver und keine Telemetrie.</p></details>
+    <details name="faq"><summary>Wo speichert Sesam meine Passwörter?</summary><p>Verschlüsselt im Schlüsselbund des Betriebssystems: im Schlüsselbund von macOS, iOS und iPadOS, in der Windows-Anmeldeinformationsverwaltung und unter Linux im Secret Service. Die Liste der Verbindungen enthält keine Geheimnisse.</p></details>
+    <details name="faq"><summary>Funktioniert Sesam mit Ubuntu 26.04 und Wayland?</summary><p>Ja. Sesam verbindet sich über RDP mit GNOME Remote Desktop, auch mit dem Anmeldebildschirm, und folgt danach der Übergabe an die Sitzung. Ein Setup-Script richtet feste Ports pro Benutzer ein; Sesam startet es auf Wunsch selbst über SSH.</p></details>
+    <details name="faq"><summary>Was kostet Sesam Remote?</summary><p>Nichts. Sesam ist kostenlos auf allen Plattformen, ohne Abo, ohne Werbung und ohne Käufe in der App. Der Quellcode steht unter der Mozilla Public License 2.0 auf GitHub.</p></details>
+    <details name="faq"><summary>Warum gibt es Sesam für den Mac nicht im Mac App Store?</summary><p>Die Sandbox des Mac App Store verbietet das lokale Terminal, Tastenkürzel an den entfernten Rechner, Desktop-Verknüpfungen und freie Dateifenster. Darum gibt es die Mac-App als signierten und notarisierten Download von dieser Website.</p></details>
+    <details name="faq"><summary>Was können iPhone und iPad nicht?</summary><p>iOS und iPadOS beenden Verbindungen kurz nachdem die App in den Hintergrund geht, behalten Systemkürzel wie ⌘Tab für sich, geben Dateien nur über die Dateien-App frei und erlauben die Zwischenablage nur im Vordergrund. Ein lokales Terminal gibt es dort nicht.</p></details>
+    <details name="faq"><summary>Gibt es Sesam auf Englisch?</summary><p>Ja. Die App spricht Deutsch und Englisch und folgt der Sprache des Geräts. Unter Einstellungen › Allgemein › Sprache lässt sie sich fest einstellen.</p></details>
+    <details name="faq"><summary>Wie bekomme ich Updates?</summary><p>Mac, Windows und Linux prüfen stündlich auf eine neue Version und installieren sie beim Beenden oder auf Knopfdruck. iPhone und iPad bekommen Updates über den App Store. Was neu ist, steht in den <a href="/versionen.html">Versionshinweisen</a>.</p></details>
+  </div>
+</div></section>
+
+<section class="close" id="los"><div class="wrap">
+  <h2 class="big">Sesam, öffne dich</h2>
+  <nav class="pick" aria-label="Download für">
+    <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_macOS.dmg" data-os="Mac">Mac</a>
+    <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Windows.msi" data-os="Windows">Windows</a>
+    <a href="https://github.com/MiDo1412/sesam-remote/releases/latest/download/Sesam-Remote_Linux.deb" data-os="Linux">Linux</a>
+    <a href="https://apps.apple.com/ch/app/sesam-remote/id6834800137" data-os="iPad">iPhone, iPad</a>
+  </nav>
+  <p class="note">Kostenlos auf allen Plattformen. Mac mit Apple-Chip, Windows 10 und 11, Linux x86-64, iOS und iPadOS ab 16.</p>
+</div></section>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <p class="mark" aria-hidden="true">Sesam</p>
-    <div class="cols">
-      <div><h3>App</h3><a href="#tueren">Funktionen</a><a href="#schluessel">Sicherheit</a><a href="#download">Download</a></div>
-      <div><h3>Hilfe</h3><a href="support.html">Support</a><a href="#fragen">Fragen</a><a href="llms.txt">Für KI-Assistenten</a><a href="https://github.com/sponsors/MiDo1412" rel="noopener">Sesam unterstützen</a></div>
-      <div><h3>Rechtliches</h3><a href="datenschutz.html">Datenschutz</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a></div>
-      <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><p>Gemacht in der Schweiz.</p></div>
-    </div>
-    <div class="last"><span>© 2026 Sesam Remote</span><a class="btn small quiet" href="#titel">Nach oben</a></div>
+<footer class="foot"><div class="wrap">
+  <div class="cols">
+    <div><h3>App</h3><a href="#tueren">Funktionen</a><a href="#download">Download</a><a href="/versionen.html">Versionshinweise</a></div>
+    <div><h3>Hilfe</h3><a href="/anleitung/">Anleitung</a><a href="/support.html">Support</a><a href="#fragen">Fragen</a><a href="/llms.txt">Für KI-Assistenten</a></div>
+    <div><h3>Projekt</h3><a href="https://github.com/MiDo1412/sesam-remote" rel="noopener">Quellcode auf GitHub</a><a href="https://github.com/sponsors/MiDo1412" rel="noopener">Sesam unterstützen</a><a href="https://www.mozilla.org/MPL/2.0/" rel="noopener">Lizenz MPL-2.0</a></div>
+    <div><h3>Kontakt</h3><a href="mailto:support@sesam-remote.app">support@sesam-remote.app</a><a href="/datenschutz.html">Datenschutz</a><p>Gemacht in der Schweiz.</p></div>
   </div>
-</footer>
-
-<script src="site.js" defer></script>
+  <div class="last"><span>© 2026 Sesam Remote</span><a href="#inhalt">Nach oben</a></div>
+</div></footer>
+<script src="/site.js" defer></script>
 </body>
 </html>

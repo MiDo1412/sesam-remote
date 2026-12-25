@@ -1,3 +1,5 @@
+<!-- title: Support – Sesam Remote -->
+<!-- desc: Hilfe für Sesam Remote: Kontakt zum Support, Rechner für RDP, VNC und SSH einrichten, Lösungen für häufige Probleme, Hinweise für iPhone und iPad und Systemvoraussetzungen. -->
 <h1>Support</h1>
 <p class="lead-sm">Hilfe zum Einrichten, Lösungen für häufige Probleme und der direkte Draht zu uns.</p>
 
@@ -8,7 +10,7 @@
     <p>Damit wir schnell helfen können, schick bitte mit:</p>
     <ul>
       <li>die Version: <i>Einstellungen › Über Sesam</i> (Mac: <i>Sesam Remote › Über Sesam Remote</i>)</li>
-      <li>dein Gerät und System, zum Beispiel «MacBook, macOS 26» oder «iPad Air, iPadOS 26»</li>
+      <li>dein Gerät und System, zum Beispiel «MacBook, macOS 26» oder «iPhone 17, iOS 26»</li>
       <li>das Zielsystem und den Dienst, zum Beispiel «Ubuntu 26.04, RDP»</li>
       <li>was du getan hast, was passiert ist und was du erwartet hast</li>
       <li>bei Verbindungsfehlern das Ergebnis von <i>Erste Hilfe …</i> und auf Wunsch das Protokoll <code>sesam.log</code> (siehe unten). Es enthält keine Passwörter, aber Adressen deiner Rechner.</li>
@@ -17,10 +19,10 @@
   <a class="btn primary" href="mailto:support@sesam-remote.app?subject=Sesam%20Remote%20Support">E-Mail an den Support</a>
 </div>
 
-<nav class="toc" aria-label="Themen">
+<nav class="chipnav" aria-label="Themen">
   <a href="#einrichten">Rechner einrichten</a>
   <a href="#probleme">Häufige Probleme</a>
-  <a href="#ipad">iPad</a>
+  <a href="#ipad">iPhone und iPad</a>
   <a href="#daten">Daten und Umzug</a>
   <a href="#system">Voraussetzungen</a>
 </nav>
@@ -95,13 +97,13 @@
   <p>Im App-Datenordner: macOS <code>~/Library/Application Support/ch.sesam.remote</code>, Windows <code>%APPDATA%\ch.sesam.remote</code>. Sesam schreibt keine Passwörter hinein.</p>
 </details>
 
-<h2 id="ipad">iPad</h2>
-<p>Einige Grenzen setzt iPadOS selbst:</p>
+<h2 id="ipad">iPhone und iPad</h2>
+<p>Einige Grenzen setzen iOS und iPadOS selbst:</p>
 <ul>
   <li>Verbindungen enden kurz, nachdem Sesam in den Hintergrund geht. Beim Zurückkehren verbindest du neu; RDP-Sitzungen laufen auf dem Rechner weiter.</li>
-  <li>⌘Tab, ⌘Leertaste und die Globus-Taste bleiben beim iPad. Für Strg, Alt, Esc und F1 bis F12 gibt es die Tastenleiste von Sesam.</li>
+  <li>⌘Tab, ⌘Leertaste und die Globus-Taste bleiben beim System. Für Strg, Alt, Esc und F1 bis F12 gibt es die Tastenleiste von Sesam.</li>
   <li>Dateien tauschst du über die Dateien-App aus; die Zwischenablage gleicht Sesam nur im Vordergrund ab.</li>
-  <li>Ein lokales Terminal gibt es auf dem iPad nicht.</li>
+  <li>Ein lokales Terminal gibt es auf iPhone und iPad nicht.</li>
 </ul>
 
 <h2 id="daten">Daten, Umzug und Deinstallation</h2>
@@ -111,15 +113,15 @@
 </details>
 <details>
   <summary>Sesam vollständig entfernen</summary>
-  <p>Lösche zuerst in der App deine Verbindungen und Zugangsdaten; damit entfernt Sesam auch die Einträge im Schlüsselbund. Danach die App löschen und den App-Datenordner (siehe sesam.log) entfernen. Auf dem iPad genügt es, die App zu löschen.</p>
+  <p>Lösche zuerst in der App deine Verbindungen und Zugangsdaten; damit entfernt Sesam auch die Einträge im Schlüsselbund. Danach die App löschen und den App-Datenordner (siehe sesam.log) entfernen. Auf iPhone und iPad genügt es, die App zu löschen.</p>
 </details>
 
 <h2 id="system">Voraussetzungen</h2>
 <table>
   <tbody>
-    <tr><th scope="row">Mac</th><td>macOS, Download von <a href="/#download">sesam-remote.app</a>, noch nicht notarisiert (beim ersten Start Rechtsklick › Öffnen)</td></tr>
+    <tr><th scope="row">Mac</th><td>macOS, Download von <a href="/#download">sesam-remote.app</a>, signiert und von Apple notarisiert</td></tr>
     <tr><th scope="row">Windows</th><td>Windows 10 oder 11 mit Microsoft Edge WebView2 (bei Windows 11 vorinstalliert)</td></tr>
-    <tr><th scope="row">iPad</th><td>iPadOS 16 oder neuer, aus dem App Store</td></tr>
+    <tr><th scope="row">iPhone, iPad</th><td>iOS bzw. iPadOS 16 oder neuer, aus dem <a href="https://apps.apple.com/ch/app/sesam-remote/id6834800137">App Store</a> (weltweit ausser Frankreich und China)</td></tr>
     <tr><th scope="row">Zielrechner</th><td>RDP (Windows Pro/Enterprise, GNOME Remote Desktop, xrdp), VNC (macOS, wayvnc, RealVNC), SSH, SFTP, FTP oder FTPS</td></tr>
   </tbody>
 </table>
@@ -128,3 +130,4 @@
 <p>Bitte schreib uns vertraulich an <a href="mailto:support@sesam-remote.app?subject=Sicherheit">support@sesam-remote.app</a> mit dem Betreff «Sicherheit», bevor du sie veröffentlichst. Wir melden uns und nennen dich auf Wunsch in den Versionshinweisen.</p>
 
 <p class="fine">Datenschutz: <a href="datenschutz.html">So geht Sesam mit Daten um</a>.</p>
+
