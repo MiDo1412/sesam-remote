@@ -114,6 +114,12 @@ const CONTROLS: Record<string, string> = {
   "terminal.profileThemes": "#settings-profiles",
   "terminal.themes": "", // kommen zu den Designs dazu, nichts zu sperren
   "terminal.memoryExclude": "", // Schalter je Verbindung in der Shell (recall.ts)
+  "pulse.minutes": "[data-feature=pulseMinutes]",
+  "pulse.diskLimit": "[data-feature=pulseDisk]",
+  "pulse.notify": "[data-feature=pulseNotify]",
+  "tasks.run": "[data-feature=tasks]",
+  "tasks.list": "", // ansehen und starten bleibt möglich; ändern sperrt watch.ts
+  "features.containers": "[data-feature=containers]",
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

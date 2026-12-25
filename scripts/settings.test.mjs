@@ -24,7 +24,7 @@ const MANAGER = [...settingsUi.matchAll(/\{ key: "([\w.]+)"(.*)$/gm)].map(([, ke
 const DOC = [...doc.matchAll(/^\| `([\w.]+)` \|/gm)].map((m) => m[1]);
 
 /** Gespeichert, aber keine Einstellung (Fenstergrösse, Verlauf, Favoriten, Merker der Richtlinie selbst). */
-const UI_STATE = new Set(["sesam.tabs", "sesam.splitRatio", "sesam.settingsSize", "sesam.quick", "sesam.places", "sesam.peek.", "sesam.multiCommand", "sesam.library", "sesam.launcher.later", "sesam.health", "sesam.files.local", "sesam.favorites", "sesam.policyDefaults", "sesam.policyReloaded"]);
+const UI_STATE = new Set(["sesam.tabs", "sesam.splitRatio", "sesam.settingsSize", "sesam.quick", "sesam.places", "sesam.peek.", "sesam.multiCommand", "sesam.library", "sesam.launcher.later", "sesam.health", "sesam.pulseAt", "sesam.taskRuns",  "sesam.files.local", "sesam.favorites", "sesam.policyDefaults", "sesam.policyReloaded"]);
 /** Selbst erstellte Designs der Person; die IT gibt eigene über `terminal.themes` dazu. */
 const PERSONAL = new Set(["sesam.customThemes"]);
 
@@ -56,7 +56,9 @@ test("Bedienelemente der Einstellungen gibt es", () => {
     for (const part of sel.split(",").map((s) => s.trim()).filter(Boolean)) {
       const id = part.match(/^#([\w-]+)/)?.[1];
       const name = part.match(/^\[name=(\w+)\]$/)?.[1];
-      assert.ok(id || name, `${k}: Selektor «${part}» unbekannter Form`);
+      const feature = part.match(/^\[data-feature=(\w+)\]$/)?.[1];
+      if (feature) assert.ok(html.includes(`data-feature="${feature}"`), `${k}: data-feature=${feature} fehlt in index.html`);
+      assert.ok(id || name || feature, `${k}: Selektor «${part}» unbekannter Form`);
       if (id) assert.ok(html.includes(`id="${id}"`), `${k}: #${id} fehlt in index.html`);
       if (name) assert.ok(html.includes(`name="${name}"`), `${k}: name=${name} fehlt in index.html`);
     }
@@ -70,6 +72,8 @@ test("Jede gespeicherte Einstellung ist vorgebbar", () => {
   // Felder in sesam.app und sesam.terminal
   const app = src.match(/const base = \{ (appearance.*?) \};/)[1].matchAll(/(\w+):/g);
   for (const [, f] of app) assert.ok(stores.has(`sesam.app#${f}`), `sesam.app#${f} fehlt in policy.rs KEYS`);
+  const feat = block(src, "export interface Features", "\n}").matchAll(/^\s+(\w+)\??:/gm);
+  for (const [, f] of feat) assert.ok(stores.has(`sesam.features#${f}`), `sesam.features#${f} fehlt in policy.rs KEYS`);
   const term = block(src, "export interface TermSettings", "\n}").matchAll(/^\s+(\w+)\??:/gm);
   for (const [, f] of term) assert.ok(stores.has(`sesam.terminal#${f}`), `sesam.terminal#${f} fehlt in policy.rs KEYS`);
 });

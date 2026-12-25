@@ -25,7 +25,8 @@ function snippets(): Snippet[] {
   }
 }
 
-function sheet(html: string, width = 560): { dlg: HTMLDialogElement; form: HTMLFormElement } {
+/** Kleiner Dialog mit Formular; räumt sich beim Schliessen weg. */
+export function sheet(html: string, width = 560): { dlg: HTMLDialogElement; form: HTMLFormElement } {
   const dlg = document.createElement("dialog");
   dlg.innerHTML = `<form class="sheet" method="dialog" style="width:min(${width}px,calc(100vw - 48px))">${html}</form>`;
   document.body.append(dlg);

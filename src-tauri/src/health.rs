@@ -37,11 +37,12 @@ pub struct Health {
     pub attention: Vec<String>,
 }
 
-pub fn parse(text: &str) -> Health {
-    parse_at(text, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))
+/// `disk_limit`: ab so viel Prozent braucht die Platte Aufmerksamkeit.
+pub fn parse(text: &str, disk_limit: u8) -> Health {
+    parse_at(text, disk_limit, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))
 }
 
-fn parse_at(text: &str, now: i64) -> Health {
+fn parse_at(text: &str, disk_limit: u8, now: i64) -> Health {
     let mut h = Health::default();
     for line in text.lines() {
         let Some((k, v)) = line.split_once('=') else { continue };
@@ -60,16 +61,16 @@ fn parse_at(text: &str, now: i64) -> Health {
             _ => {}
         }
     }
-    h.attention = attention(&h);
+    h.attention = attention(&h, disk_limit);
     h
 }
 
-fn attention(h: &Health) -> Vec<String> {
+fn attention(h: &Health, disk_limit: u8) -> Vec<String> {
     let mut a = Vec::new();
     if h.reboot {
         a.push("Neustart nötig".to_string());
     }
-    if let Some(d) = h.disk.filter(|d| *d >= 90) {
+    if let Some(d) = h.disk.filter(|d| *d >= disk_limit) {
         a.push(format!("Platte zu {d} % voll"));
     }
     if let Some(n) = h.failed.filter(|n| *n > 0) {
@@ -95,15 +96,16 @@ fn attention(h: &Health) -> Vec<String> {
 mod tests {
     #[test]
     fn zustand_lesen() {
-        let h = super::parse("os=Ubuntu 26.04 LTS\nload=7.5\ncpus=4\ndisk=93\nmem=40\nreboot=1\nupdates=12\nfailed=0\nuptime=12345.67\nmüll\n");
+        let h = super::parse("os=Ubuntu 26.04 LTS\nload=7.5\ncpus=4\ndisk=93\nmem=40\nreboot=1\nupdates=12\nfailed=0\nuptime=12345.67\nmüll\n", 90);
         assert_eq!(h.os, "Ubuntu 26.04 LTS");
         assert_eq!((h.cpus, h.disk, h.updates, h.uptime), (Some(4), Some(93), Some(12), Some(12345)));
         assert_eq!(h.attention, ["Neustart nötig", "Platte zu 93 % voll", "Hohe Last (7.5 bei 4 Kernen)"]);
-        let c = super::parse_at("certend=1000000\n", 1000000 - 5 * 86400);
+        let c = super::parse_at("certend=1000000\n", 90, 1000000 - 5 * 86400);
         assert_eq!((c.cert_days, c.attention.as_slice()), (Some(5), ["Zertifikat läuft in 5 Tagen ab".to_string()].as_slice()));
-        assert_eq!(super::parse_at("certend=100\n", 100 + 86400).attention, ["Zertifikat abgelaufen"]);
+        assert_eq!(super::parse_at("certend=100\n", 90, 100 + 86400).attention, ["Zertifikat abgelaufen"]);
+        assert!(super::parse("disk=85\n", 80).attention.len() == 1 && super::parse("disk=85\n", 90).attention.is_empty());
         // macOS: nur ein Teil der Werte, nichts zu beanstanden
-        let m = super::parse("os=Darwin 25.0.0\nload=1.2\ncpus=8\ndisk=40\n");
+        let m = super::parse("os=Darwin 25.0.0\nload=1.2\ncpus=8\ndisk=40\n", 90);
         assert!(m.attention.is_empty() && m.updates.is_none() && !m.reboot);
     }
 
@@ -112,7 +114,7 @@ mod tests {
     fn script_laeuft_lokal() {
         let out = std::process::Command::new("sh").arg("-c").arg(super::SCRIPT).output().unwrap();
         assert!(out.status.success());
-        let h = super::parse(&String::from_utf8_lossy(&out.stdout));
+        let h = super::parse(&String::from_utf8_lossy(&out.stdout), 90);
         assert!(!h.os.is_empty() && h.cpus.is_some() && h.disk.is_some(), "{h:?}");
     }
 }

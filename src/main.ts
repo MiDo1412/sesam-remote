@@ -25,7 +25,8 @@ import { initQuick, quickConnection, PORT as QUICK_PORT, type QuickKind } from "
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
 import { openRecall } from "./recall";
-import { checkHealth, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
+import { initWatch, openTasks } from "./watch";
+import { checkHealth, healthChart, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
 import { forgetShellPeek, forgetThumb, OS_CHOICES, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
 import { invoke } from "@tauri-apps/api/core";
@@ -563,7 +564,7 @@ async function fleetHealth(list: Connection[]) {
   if (healthBusy) return;
   healthBusy = true;
   try {
-    await checkHealth(list, render);
+    await checkHealth(list, () => render());
   } finally {
     healthBusy = false;
   }
@@ -575,7 +576,7 @@ addEventListener("sesam:fleet", (e) => {
   const d = (e as CustomEvent<{ action: "health" | "run"; group: string | null }>).detail;
   const list = sshIn(d.group);
   if (d.action === "health") void fleetHealth(list);
-  else openMulti(list, d.group ? `Befehl auf «${d.group}»` : "Befehl auf allen Servern");
+  else openMulti(list, d.group ? `Befehl auf «${d.group}»` : "Befehl auf allen Servern", d.group ?? "");
 });
 
 /** Türen einer Verbindung (Desktop, Shell, Dateien), der Standarddienst hervorgehoben; in Karten und Listenzeilen. */
@@ -892,6 +893,7 @@ function renderDetails() {
       fact("Schlüssel", c.hasKey ? "Im Tresor" : "–"),
       ...healthFacts(c.id).map(([k, v]) => fact(k, v)),
     ),
+    ...[healthChart(c.id)].filter((x) => x !== null),
     btn(isPhone ? "Bearbeiten" : "Bearbeiten …", "plain detail-edit", () => edit(c)),
     ...(c.sshPort ? [btn(healthOf(c.id) ? "Zustand erneut prüfen" : "Zustand prüfen", "plain", () => void fleetHealth([c]))] : []),
     // Das Setup-Script richtet GNOME Remote Desktop ein: nur für Linux-Ziele oder unbekanntes System anbieten.
@@ -1660,6 +1662,7 @@ const syncSoon = (ms = 8000) => {
   }, ms);
 };
 if (!detachedWindow && !settingsWindow) {
+  initWatch(() => items, () => render());
   syncSoon(1500);
   // iPad/iPhone: beim Zurückkehren in den Vordergrund gleich abgleichen (im Hintergrund läuft nichts).
   if (isMobile) document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncSoon(500));
@@ -1751,6 +1754,7 @@ const palette = initPalette(() => [
   { label: "Shell-Gedächtnis durchsuchen …", keywords: "verlauf ausgabe befehl suchen history erinnern", run: () => openRecall() },
   { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
   { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },
+  { label: "Geplante Aufgaben …", keywords: "zeitplan cron automatisch wiederholen task", run: () => void openTasks() },
   { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },
   { label: "Alle Tabs …", hint: keyLabel("Strg+Umschalt+A"), keywords: "sitzungen übersicht suchen wechseln", run: () => setTimeout(() => palette.open(tabCommands, "Tab suchen …")) },
   { label: "Vollbild", hint: "F11", keywords: "ansicht", run: () => runTool("Vollbild") },

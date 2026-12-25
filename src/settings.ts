@@ -16,6 +16,7 @@ import { initFieldHelp } from "./fieldhelp";
 import { enhanceSelect } from "./menu";
 import { renderCredList } from "./creds";
 import { renderProfiles } from "./termprofiles";
+import { initFeaturePane } from "./featurepane";
 import { initShellExtras } from "./shellsettings";
 import { api } from "./api";
 import { renderGroupSettings } from "./groups";
@@ -111,7 +112,7 @@ export async function openSettings(tab = "general") {
     }
   }
   // Fokus wandert mit der Auswahl (WebKit fokussiert Knöpfe beim Klick nicht), sonst stehen Ring und Auswahl auf zwei Zeilen.
-  const paneIcon: Record<string, keyof typeof ICON> = { general: "settings", shell: "shell", security: "permissions", creds: "key", terminal: "desktop", groups: "folder", about: "info" };
+  const paneIcon: Record<string, keyof typeof ICON> = { general: "settings", shell: "shell", security: "permissions", creds: "key", terminal: "desktop", features: "sliders", groups: "folder", about: "info" };
   for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-pane]")) {
     b.onclick = () => (show(b.dataset.pane!), b.focus({ preventScroll: true }));
     const icon = paneIcon[b.dataset.pane!];
@@ -244,6 +245,7 @@ export async function openSettings(tab = "general") {
   $("settings-memory-clear").onclick = async () => {
     if (await ask("Gedächtnis löschen?", "Alle gemerkten Shell-Ausgaben auf diesem Gerät werden gelöscht.", "Löschen", "Abbrechen")) await invoke("memory_clear").catch((e) => tell("Nicht gelöscht", String(e)));
   };
+  initFeaturePane();
   initShellExtras(await api.groupsList().then((g) => g.map((x) => x.name)).catch(() => []));
   const aiKey = $<HTMLInputElement>("settings-ai-key");
   const aiModel = $<HTMLInputElement>("settings-ai-model");

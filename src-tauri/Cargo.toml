@@ -93,6 +93,7 @@ chrono = "0.4"
 # Verschlüsselte Sicherung (src/backup.rs); beide schon im Baum (über sspi bzw. russh)
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+tauri-plugin-notification = "2"
 
 # Nur Desktop: zweiter Start an die laufende App, Zwischenablage (Dateilisten, Bilder), lokales Terminal.
 # iPadOS/Android haben dafür keine Unterstützung bzw. keine eigenen Prozesse (src/clipshare.rs, src/localterm.rs).

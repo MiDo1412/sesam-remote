@@ -181,7 +181,7 @@ async fn call(file: &PathBuf, name: &str, args: &Value) -> Result<String, String
                 .await
                 .map_err(|_| "Keine Antwort innerhalb von 40 Sekunden".to_string())?
                 .map_err(|e| hostkey(e, &c.name))?;
-            Ok(serde_json::to_string_pretty(&crate::health::parse(&out)).unwrap_or_default())
+            Ok(serde_json::to_string_pretty(&crate::health::parse(&out, 90)).unwrap_or_default())
         }
         "run_command" => {
             let c = lookup(file, arg(args, "connection")?)?;

@@ -55,6 +55,12 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("ai.model", Kind::Text, "sesam.terminal#aiModel"),
     ("ai.url", Kind::Url, "sesam.terminal#aiUrl"),
     ("security.lockMinutes", Kind::Choice(&["0", "5", "10", "15", "30", "60"]), "sesam.app#lockMinutes"),
+    ("pulse.minutes", Kind::Num(0.0, 10080.0), "sesam.features#pulseMinutes"),
+    ("pulse.diskLimit", Kind::Num(50.0, 99.0), "sesam.features#pulseDisk"),
+    ("pulse.notify", Kind::Bool, "sesam.features#pulseNotify"),
+    ("tasks.run", Kind::Bool, "sesam.features#tasks"),
+    ("tasks.list", Kind::List, "sesam.tasks"),
+    ("features.containers", Kind::Bool, "sesam.features#containers"),
     ("updates.auto", Kind::Bool, "app:updates"),
 ];
 

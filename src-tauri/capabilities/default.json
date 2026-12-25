@@ -27,6 +27,7 @@
     "opener:default",
     "dialog:allow-open",
     "dialog:allow-save",
+    "notification:default",
     "deep-link:default",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

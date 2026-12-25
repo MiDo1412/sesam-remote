@@ -1159,7 +1159,7 @@ dialog.multi .multi-results:empty { display: none; }
 .multi-group pre { margin: 0; padding: var(--s-2) var(--s-3) var(--s-3); max-height: 240px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .multi-error { margin: 0; color: var(--danger); overflow-wrap: anywhere; }
 dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
-dialog.multi .multi-hint { flex: 1; margin: 0; }
+dialog.multi .actions > span:first-child { flex: 1; margin: 0; }
 dialog.recall .multi-group summary::before { display: none; }
 
 /* iPad: grössere Knöpfe, also breitere Spalte für die Dienste */
@@ -1223,3 +1223,23 @@ dialog.player .player-sheet { width: min(1100px, calc(100vw - 48px)); display: g
 .player-bar input[type=range] { flex: 1; accent-color: var(--accent); }
 .player-bar .menu-button { width: auto; }
 .player-bar [data-act=play] { width: 32px; font-size: 12px; }
+
+/* Server-Puls: Verlauf in den Details */
+.pulse-chart { margin: 0; display: grid; gap: var(--s-1); }
+.pulse-chart svg { width: 100%; height: 48px; overflow: visible; }
+.pulse-chart :is(polyline, path) { fill: none; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pulse-chart .axis { stroke: var(--line-strong); stroke-width: 1; }
+.pulse-chart polyline.disk { stroke: var(--accent); }
+.pulse-chart polyline.mem { stroke: var(--info); }
+.pulse-chart figcaption { display: flex; gap: var(--s-3); font-size: 11px; color: var(--muted); }
+.pulse-chart figcaption :is(.disk, .mem)::before { content: ""; display: inline-block; width: 8px; height: 2px; margin-right: 5px; vertical-align: middle; background: var(--accent); }
+.pulse-chart figcaption .mem::before { background: var(--info); }
+.pulse-chart .when { margin-left: auto; }
+
+/* Flotte und Aufgaben */
+.multi-opts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.multi-opts label { display: flex; align-items: center; gap: var(--s-2); }
+.tasks .row-actions { align-items: center; }
+.tasks .cert-row small { display: block; }
+.tasks small.bad { color: var(--danger); }
+.task-result { padding: 0 var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); max-height: 40vh; overflow: auto; }

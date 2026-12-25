@@ -3,6 +3,9 @@
  *  als Inline-SVG mit currentColor; nur die gebrauchten Dateien kommen ins Bundle. macOS: SF Symbols (unten).
  *  Betriebssystem-Logos: siehe unten. Lizenzen: docs/lizenzen/README.md. */
 import fAdd from "@fluentui/svg-icons/icons/add_20_regular.svg?raw";
+import fOptions from "@fluentui/svg-icons/icons/options_20_regular.svg?raw";
+import fCalendarClock from "@fluentui/svg-icons/icons/calendar_clock_20_regular.svg?raw";
+import fPlay from "@fluentui/svg-icons/icons/play_20_regular.svg?raw";
 import fAlert from "@fluentui/svg-icons/icons/alert_20_regular.svg?raw";
 import fCube from "@fluentui/svg-icons/icons/cube_20_regular.svg?raw";
 import fRecord from "@fluentui/svg-icons/icons/record_20_regular.svg?raw";
@@ -136,6 +139,9 @@ export const ICON = {
   link: fl(fLink),
   bell: fl(fAlert),
   container: fl(fCube),
+  sliders: fl(fOptions),
+  schedule: fl(fCalendarClock),
+  play: fl(fPlay),
   record: fl(fRecord),
   lock: fl(fLockClosed),
   highlight: fl(fHighlight),
@@ -159,7 +165,7 @@ export const SF_SYMBOL: Partial<Record<keyof typeof ICON, string>> = {
   viewList: "list.bullet", settings: "gearshape", pin: "pin", windowed: "arrow.down.right.and.arrow.up.left", more: "ellipsis",
   permissions: "lock.shield", eye: "eye", key: "key", sidebar: "sidebar.left", info: "info.circle",
   color: "paintpalette", health: "waveform.path.ecg", link: "link",
-  bell: "bell", container: "shippingbox", record: "record.circle", lock: "lock", highlight: "highlighter",
+  bell: "bell", sliders: "slider.horizontal.3", schedule: "calendar.badge.clock", play: "play", container: "shippingbox", record: "record.circle", lock: "lock", highlight: "highlighter",
 };
 
 /** macOS: SF Symbols statt Fluent. Das System zeichnet sie (src-tauri/src/sfsymbol.rs); als leeres <svg> mit Maske,

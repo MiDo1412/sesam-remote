@@ -68,6 +68,27 @@ Fehler (rot), Warnungen (gelb) und Erfolgsmeldungen (grün) hinterlegt Sesam in 
 
 Läuft auf dem Server Docker oder Podman, listet der Knopf **Container** in der Shell alle Container, laufende zuerst. Pro Container: **Shell im Container** (neuer Tab mit bash, sonst sh), **Protokoll verfolgen**, **Neu starten**, **Stoppen** bzw. **Starten**. Ist der Benutzer nicht in der Gruppe `docker`, nimmt Sesam `sudo`, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.
 
+## Server-Puls
+
+Einstellungen › Funktionen › **Zustand der Server prüfen**: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate
+aller Verbindungen mit SSH von selbst, solange Sesam offen ist. Es meldet nur Neues; ein Ausfall zählt erst nach zwei
+Versuchen. Die Details einer Verbindung zeigen den Verlauf und schätzen, wann die Platte voll ist.
+
+- Von selbst geht es nur mit gespeicherter Anmeldung, ohne Einmalcode und ohne Sicherheitsschlüssel zum Berühren.
+- **Platte warnt ab** bestimmt, ab wann «Braucht Aufmerksamkeit» erscheint.
+
+## Geplante Aufgaben
+
+Befehlspalette › **Geplante Aufgaben …**: Befehle täglich, werktags, wöchentlich oder alle … Minuten auf einem Server,
+einer Gruppe oder allen. Sesam zeigt das letzte Ergebnis und meldet Fehler, Änderungen oder jeden Lauf. Aufgaben laufen
+nur, solange Sesam offen ist; «Verpasste Termine nachholen» holt den letzten Termin beim nächsten Start nach.
+
+## Auf vielen Servern ausrollen
+
+Befehlspalette › **Befehl auf mehreren Servern …** oder Rechtsklick auf eine Gruppe. «Zuerst nur ein Server» führt den
+Befehl auf dem ersten aus und wartet dann auf dich, «Beim ersten Fehler anhalten» nimmt einen Server nach dem anderen.
+Ergebnisse lassen sich als CSV sichern, der Befehl als Aufgabe planen.
+
 ## Aufzeichnung
 
 Unter *Einstellungen › Shell › Aufzeichnung* zeichnet Sesam jede SSH-Shell mit Zeit auf, im offenen Format asciicast v2 (wie asciinema). **Ansehen …** listet die Aufzeichnungen; der Abspieler kürzt lange Pausen, spielt schneller (bis 8×) und springt mit dem Regler. Die Dateien liegen unverschlüsselt im Ordner `recordings` neben der Bibliothek und werden nach der eingestellten Zeit gelöscht; eine Datei wird höchstens 200 MB gross. Passwörter, die der Server beim Tippen nicht anzeigt, stehen nicht darin. Befehlspalette: «Aufzeichnungen der Shell …».

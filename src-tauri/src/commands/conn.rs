@@ -236,24 +236,29 @@ pub(crate) async fn conn_diagnose(path: State<'_, LibraryPath>, id: String, serv
 
 /// Zustand eines Servers (nur lesen, über SSH): Last, Platz, Updates, Neustart nötig …
 #[tauri::command]
-pub(crate) async fn server_health(path: State<'_, LibraryPath>, id: String, trust: Option<String>) -> Result<crate::health::Health, String> {
+pub(crate) async fn server_health(path: State<'_, LibraryPath>, id: String, trust: Option<String>, disk_limit: Option<u8>, quiet: Option<bool>) -> Result<crate::health::Health, String> {
     let c = find(&path, &id)?;
     let t = ssh_target(&c, trust)?;
-    let (_, out) = tokio::time::timeout(std::time::Duration::from_secs(40), ssh::run(&t, crate::health::SCRIPT, 64 * 1024, false))
+    let (_, out) = tokio::time::timeout(std::time::Duration::from_secs(40), maybe_quiet(quiet, ssh::run(&t, crate::health::SCRIPT, 64 * 1024, false)))
         .await
         .map_err(|_| "Keine Antwort innerhalb von 40 Sekunden".to_string())??;
-    Ok(crate::health::parse(&out))
+    Ok(crate::health::parse(&out, disk_limit.unwrap_or(90).clamp(50, 99)))
+}
+
+/// Von selbst gestartet (`quiet`): keine Dialoge für Einmalcode oder Sicherheitsschlüssel.
+async fn maybe_quiet<F: Future>(quiet: Option<bool>, f: F) -> F::Output {
+    if quiet == Some(true) { ssh::QUIET.scope((), f).await } else { f.await }
 }
 
 /// Befehl auf einem Server ausführen (Befehle für mehrere Server): Exit-Code und Ausgabe samt Fehlerausgabe.
 #[tauri::command]
-pub(crate) async fn ssh_run(path: State<'_, LibraryPath>, id: String, command: String, trust: Option<String>) -> Result<(u32, String), String> {
+pub(crate) async fn ssh_run(path: State<'_, LibraryPath>, id: String, command: String, trust: Option<String>, quiet: Option<bool>) -> Result<(u32, String), String> {
     if command.trim().is_empty() || command.len() > 16 * 1024 {
         return Err("Befehl fehlt oder ist zu lang".into());
     }
     let c = find(&path, &id)?;
     let t = ssh_target(&c, trust)?;
-    tokio::time::timeout(std::time::Duration::from_secs(300), ssh::run(&t, &command, 256 * 1024, true))
+    tokio::time::timeout(std::time::Duration::from_secs(300), maybe_quiet(quiet, ssh::run(&t, &command, 256 * 1024, true)))
         .await
         .map_err(|_| "Nach 5 Minuten abgebrochen".to_string())?
 }

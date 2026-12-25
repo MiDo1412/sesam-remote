@@ -454,6 +454,9 @@ impl russh::Signer for SkSigner {
     type Error = SkError;
 
     async fn auth_sign(&mut self, _: &keys::agent::AgentIdentity, _: Option<keys::HashAlg>, mut data: Vec<u8>) -> Result<Vec<u8>, SkError> {
+        if quiet() {
+            return Err(SkError("Der Sicherheitsschlüssel braucht dich; von selbst kann Sesam hier nicht anmelden.".into()));
+        }
         let verify = self.flags & crate::fido::SK_USER_VERIFICATION_REQD != 0;
         let presence = self.flags & crate::fido::SK_USER_PRESENCE_REQD != 0;
         let ask = |instructions: &str, prompts| Ask { id: 0, host: self.host.clone(), user: self.user.clone(), name: "Sicherheitsschlüssel".into(), instructions: instructions.into(), prompts };
@@ -503,7 +506,18 @@ pub fn answer(id: u64, answers: Option<Vec<String>>) {
     }
 }
 
+tokio::task_local! {
+    /// Läufe von selbst (Server-Puls, geplante Aufgaben): nie einen Dialog öffnen, lieber mit Fehler enden.
+    pub static QUIET: ();
+}
+fn quiet() -> bool {
+    QUIET.try_with(|_| ()).is_ok()
+}
+
 async fn ask_ui(mut a: Ask) -> Option<Vec<String>> {
+    if quiet() {
+        return None;
+    }
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let show = ASK.get()?;
     a.id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

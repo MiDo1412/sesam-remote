@@ -1,0 +1,28 @@
+/** Schalter und Werte der Zusatzfunktionen (Einstellungen › Funktionen, `sesam.features`); alle auch per IT vorgebbar. */
+export interface Features {
+  /** Server-Puls: Zustand von selbst prüfen, alle … Minuten; 0 = nur auf Knopfdruck. */
+  pulseMinutes: number;
+  /** Ab so viel Prozent braucht die Platte Aufmerksamkeit. */
+  pulseDisk: number;
+  pulseNotify: boolean;
+  /** Geplante Aufgaben ausführen. */
+  tasks: boolean;
+  /** Knöpfe und Befehle der Shell. */
+  containers: boolean;
+}
+export const FEATURES = "sesam.features";
+const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true };
+
+export function features(): Features {
+  try {
+    const v = { ...BASE, ...JSON.parse(localStorage.getItem(FEATURES) ?? "{}") } as Features;
+    // Vorgaben der IT kommen als Zeichenfolge («30»).
+    return { ...v, pulseMinutes: Number(v.pulseMinutes) || 0, pulseDisk: Number(v.pulseDisk) || 90 };
+  } catch {
+    return BASE;
+  }
+}
+export function saveFeatures(v: Partial<Features>) {
+  localStorage.setItem(FEATURES, JSON.stringify({ ...features(), ...v }));
+  dispatchEvent(new CustomEvent("sesam:features"));
+}

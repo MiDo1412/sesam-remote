@@ -77,6 +77,12 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `ai.model` | Modellname, leer = Standard | Shell › Fehler erklären |
 | `ai.url` | leer oder `http(s)://…` | Shell › Fehler erklären › Eigenes |
 | `security.lockMinutes` | `0` (nie), `5`, `10`, `15`, `30`, `60` | Sicherheit › Sesam sperren nach |
+| `pulse.minutes` | 0 bis 10080; `0` = nur auf Knopfdruck | Funktionen › Zustand der Server prüfen |
+| `pulse.diskLimit` | 50 bis 99 (Prozent) | Funktionen › Platte warnt ab |
+| `pulse.notify` | `true`, `false` | Funktionen › Probleme melden |
+| `tasks.run` | `true`, `false` | Funktionen › Aufgaben ausführen |
+| `tasks.list` | Liste `{"name": "…", "command": "…", "group": "…", "repeat": "daily", "time": "08:00"}`; `repeat` = `daily`, `weekdays`, `weekly` (`day` 1–7), `minutes` (`minutes` ab 5); `notify` = `error`, `change`, `always`, `never`; `catchUp`, `off` = `"true"`. Alle Werte als Text | Funktionen › Aufgaben |
+| `features.containers` | `true`, `false` | Funktionen › Container |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
 
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei

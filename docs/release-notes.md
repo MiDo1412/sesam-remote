@@ -29,6 +29,11 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Sesam sperren:** nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.
 - **Sitzungen in der Übersicht trennen:** Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.
 
+- **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
+- **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
+- **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
+- **Einstellungen › Funktionen:** Zusätze einzeln ein- und ausschalten, auch per Konfigurationsdatei und Verwaltung.
+
 ### Verbessert
 
 - **Einstellungen neu geordnet:** Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.

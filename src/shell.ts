@@ -1,3 +1,4 @@
+import { features } from "./features";
 import { dropFiles } from "./dropfiles";
 import { locale } from "./i18n";
 import { Terminal } from "@xterm/xterm";
@@ -515,7 +516,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     broadcastBtn,
     snipBtn,
     bellBtn,
-    ...(local ? [] : [doorsBtn, contBtn]),
+    ...(local ? [] : [doorsBtn, ...(features().containers ? [contBtn] : [])]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
       status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
