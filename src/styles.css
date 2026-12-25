@@ -249,6 +249,9 @@ body.no-sidebar main { margin-left: var(--s-2); }
 #title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .quick-btn svg { color: var(--accent); }
 @media (max-width: 760px) { .quick-text { display: none; } }
+/* Das Suchfeld verbindet auch (mike@host + Enter); der Knopf bleibt als Symbol daneben. */
+body:not(.mobile) .list-head .quick-btn { width: var(--h-ctl); padding: 0; background: transparent; }
+body:not(.mobile) .list-head .quick-text { display: none; }
 .panel-toggle { width: var(--h-ctl); padding: 0; background: transparent; color: var(--muted); }
 .panel-toggle:hover:not(:disabled) { background: var(--fill); color: var(--text); }
 .panel-toggle[aria-pressed="true"] { color: var(--accent); }
@@ -295,43 +298,8 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .online-dot.on { background: var(--ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 22%, transparent); }
 .online-dot.off { background: var(--muted); opacity: 0.55; }
 .online-dot.unknown { display: none; }
-/* Liste (Tabelle) */
-.conn-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; background: var(--card); border-radius: var(--r-card); box-shadow: var(--elev-1); overflow: hidden; }
-.conn-table th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px var(--s-3); box-shadow: 0 1px 0 var(--line); }
-.conn-table th button.sort { --h-ctl: 22px; margin-left: -4px; padding: 0 var(--s-1); border-radius: var(--r-row); background: none; font: inherit; color: inherit; }
-.conn-table th button.sort:hover:not(:disabled) { background: var(--fill); color: var(--text); }
-.conn-table th[aria-sort=ascending] button.sort::after { content: " ▲"; font-size: 9px; }
-.conn-table th[aria-sort=descending] button.sort::after { content: " ▼"; font-size: 9px; }
-.conn-table td { padding: 7px var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; border-top: 1px solid var(--line); }
-.conn-table tbody tr:first-child td { border-top: 0; }
-.conn-table td.name { font-weight: 600; }
-.conn-table td.empty { text-align: center; color: var(--muted); padding: var(--s-5); }
-.conn-table tbody tr:hover { background: var(--fill); }
-.conn-table tbody tr[aria-selected=true] { background: var(--accent); color: var(--on-accent); }
-.conn-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.conn-table tbody tr[aria-selected=true]:focus-visible { outline-color: var(--accent); outline-offset: -2px; }
-.conn-table .svc-col { width: 104px; }
-.conn-table .date-col { width: 160px; font-variant-numeric: tabular-nums; }
-/* Runde 17: ruhige Liste. Systemlogo statt Farbfläche, Türen erst beim Überfahren, Auswahl oder Tastaturfokus. */
-.conn-table .act-col { width: 132px; padding-block: 0; text-align: right; }
-.conn-table td.name { display: flex; align-items: center; gap: 0; }
-.conn-table .row-os { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: var(--s-2); color: var(--muted); }
-.conn-table .row-os svg { width: 16px; height: 16px; }
-.conn-table .row-name { overflow: hidden; text-overflow: ellipsis; }
-.row-doors { display: inline-flex; gap: 2px; visibility: hidden; }
-.conn-table tr:is(:hover, :focus-within, [aria-selected=true]) .row-doors, .row-doors:has(.fav.on) { visibility: visible; }
-.conn-table tr:not(:hover, :focus-within, [aria-selected=true]) .row-doors .door:not(.fav.on) { visibility: hidden; }
 .door.fav.on { color: var(--accent); }
 .door.fav.on svg { fill: currentColor; }
-/* Gegliedert nach Gruppen: die Spalte «Gruppe» wiederholt nur die Überschrift. */
-.conn-table.grouped :is(th, td):nth-child(4) { width: 0; padding-inline: 0; font-size: 0; }
-.conn-table.grouped :is(th, td):nth-child(4) > * { display: none; }
-.grp-row th { padding: 0; background: var(--surface); box-shadow: 0 1px 0 var(--line); position: static; }
-.grp-toggle { --h-ctl: 30px; width: 100%; justify-content: flex-start; gap: var(--s-2); padding: 0 var(--s-3); border-radius: 0; background: none; font-size: 12px; font-weight: 600; color: var(--muted); }
-.grp-toggle:hover:not(:disabled) { background: var(--fill); color: var(--text); }
-.grp-toggle svg { width: 12px; height: 12px; transition: transform var(--dur-s) var(--ease); }
-.grp-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
-.grp-toggle .count { margin-left: auto; font-weight: 400; }
 .lib-recent { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
 .lib-recent[hidden] { display: none; }
 .lib-recent-title { grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -340,25 +308,9 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .lib-recent-card .lib-recent-name { padding: var(--s-2) var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .lib-recent-card[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
 @media (max-width: 760px) { .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Runde 17b: Liste wie eine Mac-Liste. Keine Kachel und keine Linien je Zeile, Zeilen mit runder Markierung,
-   Gruppen als ruhige Überschrift statt grauem Balken. Zellen tragen den Hintergrund, damit die Ecken rund bleiben. */
-.conn-table { background: none; box-shadow: none; border-radius: 0; overflow: visible; }
-.conn-table th { background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); padding: 8px var(--s-3); }
-/* Der Name bekommt den Platz: Adresse und Gruppe fest, der Rest für den Namen. */
-.conn-table th[data-key=address] { width: 23%; }
-.conn-table th[data-key=group] { width: 18%; }
-.conn-table .svc-col { width: 84px; }
-.conn-table .date-col { width: 140px; }
-/* Türen in festen Plätzen (Desktop, Shell, Dateien, Favorit): gleiche Dienste stehen in jeder Zeile untereinander. */
-.conn-table .act-col { width: 152px; padding-inline: var(--s-2); }
-.conn-table .row-doors { display: inline-grid; grid-template-columns: repeat(3, 30px) 40px; gap: 2px; }
-.row-doors .door-desktop { grid-column: 1; } .row-doors .door-shell { grid-column: 2; } .row-doors .door-files { grid-column: 3; } .row-doors .fav { grid-column: 4; justify-self: end; }
 /* Schmale Liste (Details offen, kleines Fenster): Dienste-Spalte und überzählige «Zuletzt»-Kacheln weglassen. */
 .list { container-type: inline-size; }
 @container (max-width: 780px) {
-  .conn-table :is(th, td):nth-child(3) { width: 0; padding-inline: 0; font-size: 0; }
-  .conn-table :is(th, td):nth-child(3) > * { display: none; }
-  .conn-table .date-col { width: 120px; }
   .lib-recent-card:nth-of-type(n+4) { display: none; }
   .lib-recent { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -366,21 +318,6 @@ body.no-sidebar main { margin-left: var(--s-2); }
   .lib-recent-card:nth-of-type(n+3) { display: none; }
   .lib-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.conn-table td { border-top: 0; padding: 11px var(--s-3); }
-/* Luft zwischen den Zeilen: Überfahren und Auswahl sind getrennte runde Flächen (Mike: «zu eng»). */
-.conn-table { border-spacing: 0 3px; }
-.conn-table tbody tr:hover, .conn-table tbody tr[aria-selected=true] { background: none; }
-.conn-table tbody tr:hover td { background: var(--fill); }
-.conn-table tbody tr[aria-selected=true] td { background: var(--select); color: var(--text); }
-.conn-table tbody td:first-child { border-radius: var(--r-row) 0 0 var(--r-row); }
-.conn-table tbody td:last-child { border-radius: 0 var(--r-row) var(--r-row) 0; }
-.conn-table td:nth-child(2) { color: var(--muted); }
-.conn-table tr[aria-selected=true] .row-os { color: var(--accent); background: var(--card); }
-.conn-table .row-os { width: 26px; height: 26px; margin-right: 10px; border-radius: 7px; background: var(--fill); }
-.grp-row th { background: none; box-shadow: none; padding: var(--s-4) 0 var(--s-1); }
-.grp-row:first-child th { padding-top: var(--s-2); }
-.grp-toggle { --h-ctl: 26px; padding: 0 var(--s-2); border-radius: var(--r-row); font-size: 13px; font-weight: 700; color: var(--text); }
-.grp-toggle .count { color: var(--muted); font-weight: 500; }
 /* «Zuletzt verwendet»: kompakte Kacheln mit kleinem Bild, Art und Zeit statt grosser grauer Vorschauflächen. */
 .lib-recent-card { flex-direction: row; align-items: center; gap: var(--s-3); padding: var(--s-2); border-radius: var(--r-card); }
 .lib-recent-card:hover:not(:disabled) { background: var(--card); box-shadow: var(--elev-2); }
@@ -390,8 +327,61 @@ body.no-sidebar main { margin-left: var(--s-2); }
 .lib-recent-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lib-recent-card .lib-recent-name { padding: 0; font-size: 13px; }
 .lib-recent-sub { font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.svc-icon { display: inline-flex; margin-right: 6px; vertical-align: -3px; color: var(--muted); }
-.conn-table tr[aria-selected=true] .svc-icon { color: inherit; }
+/* ---------- Liste (Runde 18, «Leitstand»): Zugang, Erreichbarkeit und Dienste je Zeile sichtbar ----------
+   Keine Linien je Zeile; Zellen tragen den Hintergrund, damit Überfahren und Auswahl runde Flächen sind. Die Dienste
+   stehen als beschriftete Knöpfe in der Zeile (Standard getönt), damit man ohne Doppelklick und ohne Raten öffnet. */
+.conn-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 2px; font-size: 13px; }
+.conn-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 8px var(--s-3); }
+.conn-table th button.sort { --h-ctl: 22px; margin-left: -4px; padding: 0 var(--s-1); border-radius: var(--r-row); background: none; font: inherit; color: inherit; }
+.conn-table th button.sort:hover:not(:disabled) { background: var(--fill); color: var(--text); }
+.conn-table th[aria-sort=ascending] button.sort::after { content: " ▲"; font-size: 9px; }
+.conn-table th[aria-sort=descending] button.sort::after { content: " ▼"; font-size: 9px; }
+.conn-table td { height: 44px; padding: 0 var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; }
+.conn-table td.empty { text-align: center; color: var(--muted); padding: var(--s-5); }
+.conn-table tbody tr:hover td { background: var(--fill); }
+.conn-table tbody tr[aria-selected=true] td { background: var(--select); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.conn-table tbody tr[aria-selected=true] td:first-child { box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.conn-table tbody tr[aria-selected=true] td:last-child { box-shadow: inset -1px 1px 0 color-mix(in srgb, var(--accent) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+.conn-table tbody td:first-child { border-radius: var(--r-row) 0 0 var(--r-row); }
+.conn-table tbody td:last-child { border-radius: 0 var(--r-row) var(--r-row) 0; }
+.conn-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.conn-table td.name { display: flex; align-items: center; gap: var(--s-2); font-weight: 600; }
+.conn-table .row-os { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 7px; background: var(--fill); color: var(--text); }
+.conn-table tr[aria-selected=true] .row-os { background: var(--card); color: var(--accent); }
+.conn-table .row-name { overflow: hidden; text-overflow: ellipsis; }
+.row-group { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--s-2); border-radius: 10px; background: var(--fill); font-size: 11px; font-weight: 500; color: var(--muted); }
+.conn-table th[data-key=address] { width: 26%; }
+.conn-table td.addr { font-size: 12px; color: var(--muted); }
+.conn-table .reach-col { width: 128px; }
+.reach { font-size: 12px; font-variant-numeric: tabular-nums; }
+.reach.off { color: var(--danger); }
+.reach.off .online-dot { background: var(--danger); opacity: 1; }
+.reach.unknown { color: var(--muted); }
+.conn-table .act-col { width: 244px; padding-inline: var(--s-2); }
+.conn-table .date-col { width: 112px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row-doors { display: grid; grid-template-columns: 76px 58px 70px 1fr; align-items: center; gap: var(--s-1); }
+.row-doors .door-desktop { grid-column: 1; } .row-doors .door-shell { grid-column: 2; } .row-doors .door-files { grid-column: 3; }
+.row-doors .door-text:only-child.default:not(.door-desktop, .door-shell, .door-files) { grid-column: 1 / 4; justify-self: start; }
+.door-text { --h-ctl: 26px; padding: 0 10px; font-size: 12px; font-weight: 500; background: var(--card); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.door-text:hover:not(:disabled) { background: var(--fill-strong); }
+.door-text.default { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
+.conn-table tr[aria-selected=true] .door-text.default { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.row-doors .fav { grid-column: 4; justify-self: end; }
+.conn-table tr:not(:hover, :focus-within, [aria-selected=true]) .row-doors .fav:not(.on) { visibility: hidden; }
+.grp-row th { position: static; padding: var(--s-4) 0 var(--s-1); background: none; box-shadow: none; }
+.grp-row:first-child th { padding-top: var(--s-2); }
+.grp-toggle { --h-ctl: 26px; justify-content: flex-start; gap: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-row); background: none; font-size: 13px; font-weight: 700; color: var(--text); }
+.grp-toggle:hover:not(:disabled) { background: var(--fill); }
+.grp-toggle svg { width: 12px; height: 12px; transition: transform var(--dur-s) var(--ease); }
+.grp-toggle[aria-expanded=false] svg { transform: rotate(-90deg); }
+.grp-toggle .count { color: var(--muted); font-weight: 500; }
+@container (max-width: 900px) { .conn-table .date-col { width: 0; padding-inline: 0; font-size: 0; } .conn-table .date-col > * { display: none; } }
+@container (max-width: 720px) { .conn-table .reach-col { width: 0; padding-inline: 0; font-size: 0; } .conn-table .reach-col > * { display: none; } .row-group { display: none; } }
+/* Fusszeile: Auswahl und Tastenkürzel, damit Bedienung per Tastatur sichtbar ist */
+.lib-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: var(--s-4); margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-1); border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--muted); }
+.lib-foot b { color: var(--text); font-weight: 600; }
+.foot-key { display: inline-flex; align-items: center; gap: 6px; }
+.lib-foot kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
 /* Aktive Sitzungen */
 .active-sessions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-card); background: var(--select); }
 .active-title { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: var(--s-1); }
@@ -405,6 +395,19 @@ aside dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 
 aside dt { color: var(--muted); }
 aside dd { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 #details { position: relative; }
+/* Inspektor (Runde 18, «Werkbank»): Kopf mit System, Türen als Zeile, Angaben als ruhige Liste Bezeichnung · Wert. */
+body:not(.phone) #details { width: 300px; padding: var(--s-5); gap: var(--s-5); }
+.detail-head { display: flex; align-items: center; gap: var(--s-3); }
+.detail-os { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: var(--fill); color: var(--text); }
+.detail-head .detail-title { font-size: 17px; }
+.detail-head .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.detail-doors { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.detail-doors > * { flex: 1; }
+.detail-doors .primary { flex-basis: 100%; }
+body:not(.phone) #details dl { grid-template-columns: 88px minmax(0, 1fr); gap: var(--s-2) var(--s-3); }
+body:not(.phone) #details dl > div { display: contents; }
+body:not(.phone) #details dd { margin: 0; }
+body:not(.phone) #details > button.plain { align-self: flex-start; padding-inline: var(--s-2); margin-left: calc(-1 * var(--s-2)); }
 #details button { border-radius: min(var(--r-ctl), calc(var(--h-ctl) / 2)); white-space: normal; line-height: 1.25; height: auto; min-height: var(--h-ctl); padding-top: 6px; padding-bottom: 6px; }
 .detail-close { display: none; }
 body.no-sidebar .sidebar, body.no-details #details { display: none; }
@@ -1064,3 +1067,6 @@ dialog.multi .actions { display: flex; gap: var(--s-2); align-items: center; }
 dialog.multi .multi-hint { flex: 1; margin: 0; }
 dialog.recall .multi-group summary::before { display: none; }
 
+/* iPad: grössere Knöpfe, also breitere Spalte für die Dienste */
+body.mobile .conn-table .act-col { width: 300px; }
+body.mobile .row-doors { grid-template-columns: 96px 74px 88px 1fr; }

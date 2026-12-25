@@ -1843,5 +1843,15 @@
  "Link unvollständig": "Incomplete link",
  "Der Link nennt kein bekanntes Protokoll oder keine Adresse.": "The link names no known protocol or no address.",
  "Verbindung aus einem Link öffnen?": "Open connection from a link?",
- "Ein Link möchte eine Verbindung zu {} öffnen. Nur fortfahren, wenn du ihn selbst angeklickt hast und dem Ziel vertraust.": "A link wants to open a connection to {}. Only continue if you clicked it yourself and trust the destination."
+ "Ein Link möchte eine Verbindung zu {} öffnen. Nur fortfahren, wenn du ihn selbst angeklickt hast und dem Ziel vertraust.": "A link wants to open a connection to {}. Only continue if you clicked it yourself and trust the destination.",
+ "Pfeiltasten wählen, ↵ öffnet": "Arrow keys select, ↵ opens",
+ "Status": "Status",
+ "Strg I": "Ctrl I",
+ "Suchen oder verbinden, z. B. mike@server": "Search or connect, e.g. mike@server",
+ "Umschalt": "Shift",
+ "Verbindungen suchen oder verbinden": "Search or connect",
+ "Zugang": "Access",
+ "ausgewählt": "selected",
+ "nicht erreichbar": "unreachable",
+ "{} von {} erreichbar": "{} of {} reachable"
 }

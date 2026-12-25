@@ -15,8 +15,8 @@
       <header class="toolbar">
         <div class="brand" aria-hidden="true"><img src="/sesam-icon.svg" alt="" width="22" height="22" /><span>Sesam</span></div>
         <label class="search">
-          <span class="sr-only">Verbindungen suchen</span>
-          <input id="search" type="search" placeholder="Verbindungen suchen" />
+          <span class="sr-only">Verbindungen suchen oder verbinden</span>
+          <input id="search" type="search" placeholder="Suchen oder verbinden, z. B. mike@server" autocomplete="off" spellcheck="false" />
         </label>
       </header>
       <div class="body">
@@ -45,15 +45,15 @@
               <thead>
                 <tr>
                   <th data-key="name"><button type="button" class="sort">Name</button></th>
-                  <th data-key="address"><button type="button" class="sort">Adresse</button></th>
-                  <th data-key="services" class="svc-col"><button type="button" class="sort">Dienste</button></th>
-                  <th data-key="group"><button type="button" class="sort">Gruppe</button></th>
-                  <th data-key="lastUsed" class="date-col"><button type="button" class="sort">Zuletzt verbunden</button></th>
-                  <th class="act-col"><span class="sr-only">Öffnen</span></th>
+                  <th data-key="address"><button type="button" class="sort">Zugang</button></th>
+                  <th class="reach-col">Erreichbar</th>
+                  <th class="act-col">Öffnen</th>
+                  <th data-key="lastUsed" class="date-col"><button type="button" class="sort">Zuletzt</button></th>
                 </tr>
               </thead>
               <tbody id="conn-rows"></tbody>
             </table>
+            <p id="lib-foot" class="lib-foot" aria-live="polite" hidden></p>
             <p id="no-match" class="empty no-match" hidden>Keine Verbindungen gefunden.</p>
             <div id="empty" class="empty" hidden>
               <img class="empty-logo" src="/sesam-icon.svg" alt="" width="64" height="64" />

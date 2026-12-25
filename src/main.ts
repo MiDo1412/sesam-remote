@@ -25,7 +25,7 @@ import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
 import { openRecall } from "./recall";
 import { checkHealth, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
-import { forgetThumb, osIcon, renderThumb } from "./thumbs";
+import { forgetThumb, OS_CHOICES, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrent as deepLinkCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
@@ -251,6 +251,8 @@ try {
 }
 // Runde 17: Liste mit «Zuletzt verwendet» ist neu der Standard; einmal umstellen, danach gilt die eigene Wahl.
 if (!prefs.listDefault) (prefs.view = "list"), (prefs.listDefault = true), queueMicrotask(() => savePrefs());
+// Runde 18: Spalten «Dienste» und «Gruppe» gibt es nicht mehr.
+if (prefs.sort === "services" || prefs.sort === "group") prefs.sort = "name";
 const savePrefs = () => {
   try {
     localStorage.setItem(VIEW_KEY, JSON.stringify(prefs));
@@ -359,9 +361,43 @@ function pick(c: Connection) {
   const now = performance.now();
   if (now - lastPick.t < DOUBLE_MS && lastPick.id !== c.id) return;
   lastPick = { id: c.id, t: now };
-  selected = c.id;
-  render();
+  select(c.id);
 }
+/** Auswahl ändern, ohne die Bibliothek neu aufzubauen: nur Markierung, Tab-Reihenfolge, Details und Fusszeile. */
+function select(id: string) {
+  selected = id;
+  for (const tr of $("conn-rows").querySelectorAll<HTMLElement>("tr[data-id]")) {
+    const on = tr.dataset.id === id;
+    tr.setAttribute("aria-selected", String(on));
+    tr.tabIndex = on ? 0 : -1;
+  }
+  for (const b of document.querySelectorAll<HTMLElement>("#grid .card[data-id], #recent .lib-recent-card[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+  renderDetails();
+  renderFoot();
+}
+/** Fusszeile der Liste: Auswahl, Tastenkürzel und wie viele erreichbar sind (nur Liste, nicht auf Touch-Geräten). */
+function renderFoot() {
+  const foot = $("lib-foot");
+  const c = items.find((x) => x.id === selected);
+  foot.hidden = isMobile || prefs.view !== "list" || !items.length;
+  if (foot.hidden) return;
+  const k = (key: string, label: string) => el("span", { class: "foot-key" }, el("kbd", {}, key), label);
+  const name = { desktop: "Desktop", shell: "Shell", files: "Dateien" };
+  const known = items.filter((x) => reachOf.has(x.id));
+  foot.replaceChildren(
+    ...(c
+      ? [
+          el("span", { class: "foot-sel" }, el("b", {}, c.name), " ausgewählt"),
+          k("↵", name[mainView(c)]),
+          ...(["desktop", "shell", "files"] as const).filter((v) => v !== mainView(c) && canOpen(c, v)).map((v) => k(v === "shell" ? `${isMac ? "⇧" : "Umschalt"} ↵` : `${isMac ? "⌘" : "Strg"} ↵`, name[v])),
+          k(isMac ? "⌘I" : "Strg I", "Details"),
+        ]
+      : [el("span", { class: "foot-sel" }, "Pfeiltasten wählen, ↵ öffnet")]),
+    el("span", { class: "grow" }),
+    ...(known.length ? [el("span", {}, `${known.filter((x) => reachOf.get(x.id) !== null).length} von ${known.length} erreichbar`)] : []),
+  );
+}
+const canOpen = (c: Connection, v: "desktop" | "shell" | "files") => (v === "desktop" ? !!desktopProtocol(c) : v === "shell" ? !!c.sshPort : !!filesProtocol(c));
 function openPicked(c: Connection) {
   if (isPhone) return;
   const first = performance.now() - lastPick.t < DOUBLE_MS * 2 ? items.find((x) => x.id === lastPick.id) : undefined;
@@ -438,7 +474,7 @@ function render() {
       const kind = proto ? proto.toUpperCase() : c.sshPort ? "Shell" : c.ftpPort ? "FTP" : "–";
       const card = el(
         "button",
-        { type: "button", class: "card", "aria-pressed": String(c.id === selected) },
+        { type: "button", class: "card", "aria-pressed": String(c.id === selected), "data-id": c.id },
         thumbEl(c, kind),
         el("div", { class: "card-name" }, c.name),
         el("div", { class: "card-sub" }, onlineDot(c), c.user ? `${c.user}@${c.address}` : c.address),
@@ -457,6 +493,7 @@ function render() {
   $("new").hidden = items.length === 0;
   if (refocus) $(list ? "conn-rows" : "grid").querySelector<HTMLElement>(list ? "tr[tabindex='0']" : ".card[aria-pressed=true]")?.focus();
   renderDetails();
+  renderFoot();
 }
 
 async function runWorkspace(w: Workspace) {
@@ -546,6 +583,29 @@ function doorButtons(c: Connection) {
       return b;
     });
 }
+/** Listenzeile: Dienste als beschriftete Knöpfe, der Standard getönt. Ausgeschaltet und mit MAC-Adresse: «Aufwecken». */
+function rowDoors(c: Connection) {
+  if (reachOf.get(c.id) === null && c.mac) {
+    const b = el("button", { type: "button", class: "door-text default" }, "Aufwecken");
+    b.onclick = (e) => (e.stopPropagation(), void wakeAndOpen(c));
+    b.ondblclick = (e) => e.stopPropagation();
+    return [b];
+  }
+  const label = { desktop: "Desktop", shell: "Shell", files: "Dateien" } as const;
+  const views = (["desktop", "shell", "files"] as const).filter((v) => canOpen(c, v));
+  // Feste Plätze (Desktop, Shell, Dateien), damit gleiche Dienste untereinander stehen.
+  return views.map((v) => {
+    const b = el("button", { type: "button", class: `door-text door-${v}${v === mainView(c) ? " default" : ""}`, title: `${label[v]} öffnen`, "aria-label": `${label[v]} von ${c.name} öffnen` }, label[v]);
+    b.onclick = (e) => (e.stopPropagation(), open(c, v));
+    b.ondblclick = (e) => e.stopPropagation();
+    return b;
+  });
+}
+/** Erreichbarkeit als Text: Punkt plus Millisekunden, «aus» in Rot, «–» solange nicht geprüft. */
+function reachLabel(c: Connection) {
+  const ms = reachOf.get(c.id);
+  return el("span", { class: `reach ${ms === undefined ? "unknown" : ms === null ? "off" : "on"}` }, onlineDot(c), ms === undefined ? "–" : ms === null ? "nicht erreichbar" : `${ms} ms`);
+}
 function favButton(c: Connection) {
   const on = favs.has(c.id);
   const b = el("button", { type: "button", class: `door fav${on ? " on" : ""}`, "aria-pressed": String(on), title: on ? "Aus den Favoriten entfernen" : "Zu den Favoriten", "aria-label": `${c.name}: Favorit` });
@@ -564,7 +624,7 @@ function renderRecent(on: boolean) {
     ...(box.hidden ? [] : [el("h2", { class: "lib-recent-title" }, "Zuletzt verwendet")]),
     ...(box.hidden ? [] : recent).map((c) => {
       const proto = desktopProtocol(c);
-      const b = el("button", { type: "button", class: "lib-recent-card", "aria-pressed": String(c.id === selected), title: `${c.name} · ${ago(c.lastUsed)}` }, thumbEl(c, ""), el("span", { class: "lib-recent-text" }, el("span", { class: "lib-recent-name" }, onlineDot(c), c.name), el("span", { class: "lib-recent-sub" }, `${proto ? proto.toUpperCase() : c.sshPort ? "Shell" : "FTP"} · ${ago(c.lastUsed)}`)));
+      const b = el("button", { type: "button", class: "lib-recent-card", "aria-pressed": String(c.id === selected), "data-id": c.id, title: `${c.name} · ${ago(c.lastUsed)}` }, thumbEl(c, ""), el("span", { class: "lib-recent-text" }, el("span", { class: "lib-recent-name" }, onlineDot(c), c.name), el("span", { class: "lib-recent-sub" }, `${proto ? proto.toUpperCase() : c.sshPort ? "Shell" : "FTP"} · ${ago(c.lastUsed)}`)));
       b.onclick = () => pick(c);
       b.ondblclick = () => openPicked(c);
       b.oncontextmenu = (e) => (e.preventDefault(), cardMenu(b, c));
@@ -578,8 +638,6 @@ function renderRecent(on: boolean) {
 function renderTable(visible: Connection[]): Connection[] {
   for (const th of document.querySelectorAll<HTMLElement>("#conn-table th[data-key]"))
     th.setAttribute("aria-sort", th.dataset.key === prefs.sort ? (prefs.desc ? "descending" : "ascending") : "none");
-  const svcIcon: Record<string, string> = { RDP: ICON.desktop, VNC: ICON.screencast, SSH: ICON.shell, FTP: ICON.globe };
-  const port: Record<string, (c: Connection) => number | null> = { RDP: (c) => c.rdpPort, VNC: (c) => c.vncPort, SSH: (c) => c.sshPort, FTP: (c) => c.ftpPort };
   // Gruppiert nur bei «Alle», Sortierung nach Name, mit Gruppen; sonst eine flache Liste.
   const grouped = filter.kind === "all" && prefs.sort === "name" && groups.length > 0 && !($<HTMLInputElement>("search").value || "").trim();
   $("conn-table").classList.toggle("grouped", grouped);
@@ -590,21 +648,16 @@ function renderTable(visible: Connection[]): Connection[] {
   const order = sections.flatMap(([g, l]) => (g !== null && collapsed.has(g) ? [] : l));
   const tabId = order.some((c) => c.id === selected) ? selected : order[0]?.id;
   const row = (c: Connection) => {
-    const svc = el("td", { class: "svc-col" });
-    for (const s of services(c)) {
-      const i = el("span", { class: "svc-icon", role: "img", "aria-label": s, title: `${s} · Port ${port[s](c)}` });
-      i.innerHTML = svcIcon[s];
-      svc.append(i);
-    }
-    const grp = el("td", {}, ...(c.group ? [groupDot(groups.find((g) => g.name === c.group)?.color ?? ""), c.group] : ["–"]));
     const date = el("td", { class: "date-col" }, ago(c.lastUsed));
     if (c.lastUsed) date.title = new Date(c.lastUsed).toLocaleString(locale);
     const os = el("span", { class: "row-os", "aria-hidden": "true" });
-    os.innerHTML = osIcon(c.os) || ICON.desktop;
-    const name = el("td", { class: "name" }, os, onlineDot(c), el("span", { class: "row-name" }, c.name), ...attnBadge(c));
-    const act = el("td", { class: "act-col" }, el("span", { class: "row-doors" }, ...doorButtons(c), favButton(c)));
+    os.innerHTML = osIcon(c.os, 18) || ICON.desktop;
+    // Gruppe nur als Marke, wenn die Liste nicht schon nach Gruppen gegliedert ist.
+    const grp = !grouped && c.group ? [el("span", { class: "row-group" }, groupDot(groups.find((g) => g.name === c.group)?.color ?? ""), c.group)] : [];
+    const name = el("td", { class: "name" }, os, el("span", { class: "row-name" }, c.name), ...attnBadge(c), ...grp);
+    const act = el("td", { class: "act-col" }, el("span", { class: "row-doors" }, ...rowDoors(c), favButton(c)));
     if (favs.has(c.id)) act.classList.add("is-fav");
-    const tr = el("tr", { "aria-selected": String(c.id === selected), "data-id": c.id }, name, el("td", { class: "mono" }, c.address), svc, grp, date, act);
+    const tr = el("tr", { "aria-selected": String(c.id === selected), "data-id": c.id }, name, el("td", { class: "mono addr" }, c.user ? `${c.user}@${c.address}` : c.address), el("td", { class: "reach-col" }, reachLabel(c)), act, date);
     tr.tabIndex = c.id === tabId ? 0 : -1;
     tr.onclick = () => pick(c);
     tr.onpointerdown = (e) => dragCard(e, tr, c);
@@ -622,11 +675,11 @@ function renderTable(visible: Connection[]): Connection[] {
       savePrefs();
       render();
     };
-    return el("tr", { class: "grp-row" }, el("th", { colspan: "6", scope: "rowgroup" }, b));
+    return el("tr", { class: "grp-row" }, el("th", { colspan: "5", scope: "rowgroup" }, b));
   };
   $("conn-rows").replaceChildren(
     ...sections.flatMap(([g, l]) => (g === null ? l.map(row) : [head(g, l.length), ...(collapsed.has(g) ? [] : l.map(row))])),
-    ...(visible.length ? [] : [el("tr", {}, el("td", { class: "empty", colspan: "6" }, "Keine Verbindungen gefunden."))]),
+    ...(visible.length ? [] : [el("tr", {}, el("td", { class: "empty", colspan: "5" }, "Keine Verbindungen gefunden."))]),
   );
   return order;
 }
@@ -647,12 +700,18 @@ $("conn-rows").onkeydown = (e) => {
   const c = shown[i];
   if (i < 0 || !c) return;
   const j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: shown.length - 1, PageDown: i + 10, PageUp: i - 10 }[e.key];
-  if (j !== undefined) selected = shown[Math.max(0, Math.min(shown.length - 1, j))].id;
-  else if (e.key === "Enter") open(c, mainView(c));
-  else if (e.key === " ") selected = c.id;
+  const mod = isMac ? e.metaKey : e.ctrlKey;
+  if (j !== undefined) {
+    select(shown[Math.max(0, Math.min(shown.length - 1, j))].id);
+    $("conn-rows").querySelector<HTMLElement>("tr[tabindex='0']")?.focus();
+    $("conn-rows").querySelector<HTMLElement>("tr[tabindex='0']")?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") {
+    const v = e.shiftKey ? "shell" : mod ? "files" : mainView(c);
+    if (canOpen(c, v)) open(c, v);
+  } else if (e.key === " ") select(c.id);
+  else if (mod && e.key.toLowerCase() === "i") setDetails(true);
   else return;
   e.preventDefault();
-  render();
 };
 for (const r of document.querySelectorAll<HTMLInputElement>("[name=libView]")) r.onchange = () => ((prefs.view = r.value as typeof prefs.view), savePrefs(), render());
 for (const s of document.querySelectorAll<HTMLElement>(".view-switch .seg-icon, .sidebar-settings .seg-icon")) s.innerHTML = ICON[s.dataset.icon as keyof typeof ICON];
@@ -799,13 +858,18 @@ function renderDetails() {
     const label = { desktop: "Desktop", shell: "Shell", files: "Dateien" }[v];
     return btn(big ? `${label} öffnen` : label, cls, () => open(c, v), !has[v]);
   };
+  const osBox = el("span", { class: "detail-os", "aria-hidden": "true" });
+  osBox.innerHTML = osIcon(c.os, 26) || ICON.desktop;
+  const ms = reachOf.get(c.id);
   aside.replaceChildren(
     closeBtn,
-    el("div", { class: "detail-title" }, c.name),
-    el("div", { class: "sub" }, c.group || "Ohne Gruppe"),
+    el("div", { class: "detail-head" }, osBox, el("div", {}, el("div", { class: "detail-title" }, c.name), el("div", { class: "sub" }, [OS_CHOICES.find((o) => o.value === c.os)?.label, c.group || "Ohne Gruppe"].filter(Boolean).join(" · ")))),
+    ...(wake ? [btn("Aufwecken und verbinden", "primary", () => void wakeAndOpen(c))] : []),
+    el("div", { class: "detail-doors" }, door(main, true), ...VIEWS.filter((v) => v !== main).map((v) => door(v, false))),
     el(
       "dl",
       {},
+      ...(ms === undefined ? [] : [fact("Status", ms === null ? "Nicht erreichbar" : `Erreichbar · ${ms} ms`)]),
       fact("Adresse", c.address),
       fact("Benutzer", c.user || "–"),
       fact("Desktop", desktopProtocol(c) === "rdp" ? `RDP · ${c.rdpPort}` : c.vncPort ? `VNC · ${c.vncPort}` : "aus"),
@@ -815,9 +879,6 @@ function renderDetails() {
       fact("Schlüssel", c.hasKey ? "Im Tresor" : "–"),
       ...healthFacts(c.id).map(([k, v]) => fact(k, v)),
     ),
-    ...(wake ? [btn("Aufwecken und verbinden", "primary", () => void wakeAndOpen(c))] : []),
-    door(main, true),
-    el("div", { class: "pair" }, ...VIEWS.filter((v) => v !== main).map((v) => door(v, false))),
     btn(isPhone ? "Bearbeiten" : "Bearbeiten …", "plain detail-edit", () => edit(c)),
     ...(c.sshPort ? [btn(healthOf(c.id) ? "Zustand erneut prüfen" : "Zustand prüfen", "plain", () => void fleetHealth([c]))] : []),
     // Das Setup-Script richtet GNOME Remote Desktop ein: nur für Linux-Ziele oder unbekanntes System anbieten.
@@ -1705,6 +1766,21 @@ addEventListener("keydown", (e) => {
   else if (e.key.toLowerCase() === "n" && !e.shiftKey && !detachedWindow && !settingsWindow && !document.querySelector("dialog[open]")) (e.preventDefault(), command("new"));
 });
 $("search").addEventListener("input", render);
+// Ein Feld für Suchen und Verbinden: Enter öffnet den ersten Treffer; ein Ziel wie «mike@host», «ssh host:2222» oder eine
+// Adresse ohne Treffer öffnet «Schnelle Verbindung» damit. Pfeil runter springt in die Liste.
+$("search").addEventListener("keydown", (e) => {
+  const q = $<HTMLInputElement>("search").value.trim();
+  if (e.key === "ArrowDown" && shown.length) {
+    e.preventDefault();
+    select(shown[0].id);
+    $(prefs.view === "list" && !isPhone ? "conn-rows" : "grid").querySelector<HTMLElement>("tr[tabindex='0'], .card[aria-pressed=true]")?.focus();
+  }
+  if (e.key !== "Enter" || !q || e.isComposing) return;
+  e.preventDefault();
+  const target = /^(ssh|sftp|ftps?|rdp|vnc)(:\/\/|\s)/i.test(q) || /^[^\s@]+@[^\s@]+$/.test(q) || (!shown.length && /^[\w.:[\]-]+$/.test(q) && /[.:]/.test(q));
+  if (target) return void quick.open(q);
+  if (shown[0]) open(shown[0], mainView(shown[0]));
+});
 addEventListener("sesam:library-changed", () => reload());
 addEventListener("sesam:creds-changed", () => reload()); // Benutzer aus dem Tresor in den Karten nachführen
 addEventListener("sesam:edit-connection", (e) => {

@@ -146,18 +146,21 @@ export function initQuick(onSaveAsConnection: (c: Connection) => void) {
     );
   };
 
-  const open = () => {
+  /** Optional mit einem Ziel aus dem Suchfeld der Bibliothek («mike@host», «ssh host:2222»). */
+  const open = (target = "") => {
     form.reset();
     portTouched = false;
     keyFile = "";
-    setKind("rdp");
+    setKind(target && parseTarget(target).user && !parseTarget(target).kind ? "shell" : "rdp");
+    f.address.value = target;
+    if (target) f.address.dispatchEvent(new Event("input"));
     void fillKeys();
     renderRecent();
     dlg.showModal();
-    f.address.focus();
+    (target ? (f.user.value ? f.password : f.user) : f.address).focus();
   };
-  $("quick").onclick = open;
-  $("empty-quick").onclick = open;
+  $("quick").onclick = () => open();
+  $("empty-quick").onclick = () => open();
   $("quick-cancel").onclick = () => dlg.close();
 
   form.onsubmit = async (ev) => {
