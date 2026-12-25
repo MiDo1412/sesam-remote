@@ -10,15 +10,18 @@ export interface Features {
   /** Knöpfe und Befehle der Shell. */
   containers: boolean;
   ports: boolean;
+  assistant: boolean;
+  /** Verbindungen, deren letzte Shell-Zeilen der Assistent mitlesen darf (IDs). */
+  assistantRead: string[];
 }
 export const FEATURES = "sesam.features";
-const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, ports: true };
+const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, ports: true, assistant: true, assistantRead: [] };
 
 export function features(): Features {
   try {
     const v = { ...BASE, ...JSON.parse(localStorage.getItem(FEATURES) ?? "{}") } as Features;
     // Vorgaben der IT kommen als Zeichenfolge («30»).
-    return { ...v, pulseMinutes: Number(v.pulseMinutes) || 0, pulseDisk: Number(v.pulseDisk) || 90 };
+    return { ...v, pulseMinutes: Number(v.pulseMinutes) || 0, pulseDisk: Number(v.pulseDisk) || 90, assistantRead: Array.isArray(v.assistantRead) ? v.assistantRead : [] };
   } catch {
     return BASE;
   }

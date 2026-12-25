@@ -125,6 +125,8 @@ const CONTROLS: Record<string, string> = {
   "tasks.list": "", // ansehen und starten bleibt möglich; ändern sperrt watch.ts
   "features.containers": "[data-feature=containers]",
   "features.ports": "[data-feature=ports]",
+  "features.assistant": "[data-feature=assistant]",
+  "assistant.read": "", // Häkchen je Verbindung im Assistenten (assistant.ts)
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

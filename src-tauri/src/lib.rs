@@ -418,6 +418,7 @@ pub fn run() {
             memory_clear,
             ai_key,
             ai_explain,
+            ai_chat,
             workspaces_save,
             group_rename,
             group_delete,

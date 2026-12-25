@@ -1310,3 +1310,21 @@ dialog.player .player-sheet { width: min(1100px, calc(100vw - 48px)); display: g
 .tasks .cert-row small { display: block; }
 .tasks small.bad { color: var(--danger); }
 .task-result { padding: 0 var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); max-height: 40vh; overflow: auto; }
+
+/* Assistent unter der Shell */
+.assist { flex: none; display: flex; flex-direction: column; max-height: 48%; background: var(--card); color: var(--text); box-shadow: inset 0 1px 0 var(--line); }
+.assist-log { flex: 1; min-height: 0; overflow: auto; padding: var(--s-3) var(--s-4) 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.assist-log:empty { display: none; }
+.assist-msg { max-width: 760px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; user-select: text; -webkit-user-select: text; }
+.assist-msg.me { font-weight: 600; }
+.assist-msg.wait { color: var(--muted); }
+.assist-msg.bad { color: var(--danger); }
+.assist-cmd { margin-top: var(--s-2); border-radius: var(--r-field); box-shadow: inset 0 0 0 1px var(--line); background: var(--surface); }
+.assist-cmd.risky { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); }
+.assist-cmd pre { margin: 0; padding: var(--s-2) var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.assist-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); padding: 0 var(--s-2) var(--s-2); }
+.assist-warn { margin-right: auto; padding-left: var(--s-1); color: var(--danger); font-size: 12px; }
+.assist-form { flex: none; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); }
+.assist-icon { display: flex; color: var(--accent); }
+.assist-form textarea { flex: 1; min-width: 0; min-height: var(--h-ctl); resize: none; line-height: 1.4; padding: 5px 10px; }
+.assist-ctx { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 12px; }

@@ -64,6 +64,14 @@ Läuft ein Befehl länger als 15 Sekunden und du bist in einem anderen Tab oder 
 
 Fehler (rot), Warnungen (gelb) und Erfolgsmeldungen (grün) hinterlegt Sesam in neuen Zeilen der Shell, in den Farben des Farbschemas; Deutsch und Englisch. Eigene Regeln (regulärer Ausdruck und Farbe) unter *Einstellungen › Shell › Regeln*. In Vollbild-Programmen wie vim, less oder htop bleibt alles, wie es ist.
 
+## Assistent
+
+Der Knopf **Assistent** in der Shell (Strg+Umschalt+J) nimmt entgegen, was geschehen soll, etwa «grösste Ordner unter /var zeigen», und schlägt einen Befehl vor. **Einsetzen** schreibt ihn in die Eingabezeile, **Ausführen** fragt vorher nach; riskante Befehle sind rot markiert. Danach kann er die Ausgabe auswerten.
+
+- Er braucht deinen API-Schlüssel oder die Adresse eines lokalen Modells (*Einstellungen › Shell › Fehler erklären*).
+- Er bekommt nur deine Frage und die Art des Systems. **Shell mitlesen** schickt je Verbindung zusätzlich die letzten 60 Zeilen mit; gespeicherte Passwörter und Angaben wie `password=…` ersetzt Sesam vorher.
+- Ausschalten: *Einstellungen › Funktionen › Assistent*.
+
 ## Container
 
 Läuft auf dem Server Docker oder Podman, listet der Knopf **Container** in der Shell alle Container, laufende zuerst. Pro Container: **Shell im Container** (neuer Tab mit bash, sonst sh), **Protokoll verfolgen**, **Neu starten**, **Stoppen** bzw. **Starten**. Ist der Benutzer nicht in der Gruppe `docker`, nimmt Sesam `sudo`, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.

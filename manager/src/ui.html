@@ -389,6 +389,8 @@ const SETTINGS = [
     { key: "tasks.list", label: "Geplante Aufgaben", type: "list", unit: ["Aufgabe", "Aufgaben"], hint: "Laufen auf jedem Gerät, das sie bekommt, solange Sesam offen ist: am besten nur einem Gerät zuweisen",
       fields: [{ k: "name", label: "Name", required: true }, { k: "command", label: "Befehle", required: true, mono: true, area: true }, { k: "group", label: "Gruppe (leer = alle Server mit SSH)" }, { k: "repeat", label: "Wann", options: [["daily", "Täglich"], ["weekdays", "Montag bis Freitag"], ["weekly", "Wöchentlich"], ["minutes", "Alle … Minuten"]] }, { k: "time", label: "Uhrzeit", placeholder: "08:00" }, { k: "day", label: "Wochentag (nur wöchentlich)", options: [["", "Montag"], ["2", "Dienstag"], ["3", "Mittwoch"], ["4", "Donnerstag"], ["5", "Freitag"], ["6", "Samstag"], ["7", "Sonntag"]] }, { k: "minutes", label: "Minuten (nur «Alle … Minuten»)", placeholder: "60" }, { k: "notify", label: "Melden", options: [["error", "Bei Fehlern"], ["change", "Bei Fehlern und Änderungen"], ["always", "Immer"], ["never", "Nie"]] }] },
     { key: "features.containers", label: "Container (Docker, Podman) in der Shell", type: "bool" },
+    { key: "features.assistant", label: "Assistent (KI) in der Shell", type: "bool", hint: "Modell und Adresse wie bei «Fehler erklären»" },
+    { key: "assistant.read", label: "Assistent darf mitlesen bei", type: "json", shape: "ids", hint: "IDs der Verbindungen, deren letzte Zeilen er bekommt; leere Liste [] = bei keiner", example: '["web01"]' },
     { key: "features.ports", label: "Ports und Tunnel in der Shell", type: "bool", hint: "Aus: Weiterleitungen der Verbindung laufen trotzdem" },
   ] },
   { group: "Updates", items: [

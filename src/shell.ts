@@ -1,3 +1,4 @@
+import { createAssistant } from "./assistant";
 import { features } from "./features";
 import { activeForwards, openForward, openPorts } from "./ports";
 import { dropFiles } from "./dropfiles";
@@ -490,6 +491,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   // Bildschirmtastatur: xterm-Eingabefeld plus Zusatztasten (Esc, Strg, Pfeile, F-Tasten).
   const snipBtn = toolButton(ICON.typeClipboard, "Textbausteine", () => void snippets(), { secondary: true });
   const kb = createKeyboard({ pane: ctx.pane, input: term.textarea!, press: (k, m) => term.input(termSequence(k, m, term.modes.applicationCursorKeysMode)) });
+  const assistant = features().assistant ? createAssistant({ host, term, conn: c, local: !!local, send }) : null;
   ctx.toolbar.append(
     toolButton(ICON.plus, "Neue Shell", () => ctx.openTab("shell", true), { shortcut: "Strg+Umschalt+T", secondary: true }),
     toolSep(),
@@ -499,6 +501,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     broadcastBtn,
     snipBtn,
     bellBtn,
+    ...(assistant ? [toolButton(ICON.assistant, "Assistent", () => assistant.toggle(), { secondary: true, shortcut: "Strg+Umschalt+J" })] : []),
     ...(local ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
     ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
@@ -551,6 +554,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     if (winKeys && !e.shiftKey && k === "c" && term.hasSelection()) return done(() => (copy(), term.clearSelection()));
     if (winKeys && !e.shiftKey && k === "v") return done(paste);
     if (e.shiftKey && k === "f") return void find(), false;
+    if (e.shiftKey && k === "j" && assistant) return void assistant.toggle(), false;
     if (e.shiftKey && k === "t") return ctx.openTab("shell", true), false;
     if (!e.shiftKey && (k === "+" || k === "=")) return font(1), false;
     if (!e.shiftKey && k === "-") return font(-1), false;

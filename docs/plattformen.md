@@ -33,6 +33,7 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Erste Hilfe | ✓ | ✓ | ✓ | ✓ |
 | Desktop freischalten | ✓ | ✓ | ✓ | ✓ |
 | Türöffner, Ports und Tunnel (Dienste über SSH) | ✓ | ✓ | ✓ | ✓ |
+| Assistent in der Shell (eigener Schlüssel oder lokales Modell) | ✓ | ✓ | ✓ | ✓ |
 | Server-Puls, geplante Aufgaben (solange Sesam offen ist) | ✓ | ✓ | ✓ | ✓ |
 | Rechtsklick kopiert die Markierung (Einstellungen › Shell, aus) | ✓ | ✓ | ✓ | ✓ mit Maus/Trackpad |
 | Beim Verbinden ausführen (Befehle nach dem Anmelden) | ✓ | ✓ | ✓ | ✓ |

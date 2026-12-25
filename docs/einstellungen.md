@@ -88,6 +88,8 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `tasks.list` | Liste `{"name": "…", "command": "…", "group": "…", "repeat": "daily", "time": "08:00"}`; `repeat` = `daily`, `weekdays`, `weekly` (`day` 1–7), `minutes` (`minutes` ab 5); `notify` = `error`, `change`, `always`, `never`; `catchUp`, `off` = `"true"`. Alle Werte als Text | Funktionen › Aufgaben |
 | `features.containers` | `true`, `false` | Funktionen › Container |
 | `features.ports` | `true`, `false` | Funktionen › Ports und Tunnel |
+| `features.assistant` | `true`, `false` | Funktionen › Assistent |
+| `assistant.read` | Liste von Verbindungs-IDs, deren letzte Shell-Zeilen der Assistent bekommt; `[]` = bei keiner | Shell › Assistent › Shell mitlesen |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
 
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei

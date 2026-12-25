@@ -356,6 +356,17 @@ pub(crate) async fn ai_explain(text: String, os: String, lang: String, model: St
     crate::assist::explain(&key, &model, &text, &os, &lang).await
 }
 
+/// Assistent der Shell. Gespeicherte Passwörter in Frage und Shell-Zeilen ersetzt Sesam, bevor etwas das Gerät verlässt.
+#[tauri::command]
+pub(crate) async fn ai_chat(messages: Vec<assist::Msg>, screen: String, os: String, lang: String, model: String, url: String) -> Result<String, String> {
+    let screen = screen.lines().map(diag::redact).collect::<Vec<_>>().join("\n");
+    let key = zeroize::Zeroizing::new(if url.trim().is_empty() { vault::get(AI_VAULT, Kind::Password)?.ok_or("Kein API-Schlüssel gespeichert (Einstellungen › Shell)")? } else { String::new() });
+    if !key.is_empty() {
+        diag::add_secret(&key);
+    }
+    assist::chat(&key, &url, &model, &messages, &screen, &os, &lang).await
+}
+
 /// Container-Türen: Docker/Podman-Container auf dem Server dieser Shell.
 #[tauri::command]
 pub(crate) async fn shell_containers(shells: State<'_, ssh::Shells>, sid: String) -> Result<crate::containers::Listing, String> {
