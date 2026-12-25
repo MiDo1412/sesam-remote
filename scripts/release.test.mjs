@@ -7,7 +7,7 @@ import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { cut, entry, next, pending, setCargoLockVersion, setCargoVersion, setJsonVersion, today } from "./release.mjs";
+import { cut, entry, mirrors, next, pending, setCargoLockVersion, setCargoVersion, setJsonVersion, setPlistVersion, setYamlVersion, today } from "./release.mjs";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "release.mjs");
 
@@ -174,4 +174,15 @@ test("a hand-set number in a mirror is caught, others stay untouched", () => {
   assert.equal(setJsonVersion('{\n  "version": "0.1.0",\n  "x": { "version": "9" }\n}', "26.11.1"), '{\n  "version": "26.11.1",\n  "x": { "version": "9" }\n}');
   assert.equal(setCargoVersion('[package]\nname = "s"\nversion = "0.1.0"\n\n[dependencies]\nx = { version = "1" }\n', "26.11.1"), '[package]\nname = "s"\nversion = "26.11.1"\n\n[dependencies]\nx = { version = "1" }\n');
   assert.equal(setCargoLockVersion('\nname = "s"\r\nversion = "0.1.0"\r\n', "s", "26.11.1"), '\nname = "s"\r\nversion = "26.11.1"\r\n');
+});
+
+test("eine Nummer überall: iOS Info.plist und project.yml", () => {
+  const plist = "<key>CFBundleShortVersionString</key>\n\t<string>26.11.4</string>\n\t<key>CFBundleVersion</key>\n\t<string>7</string>";
+  assert.equal(setPlistVersion(plist, "26.12.3").match(/26\.12\.3/g).length, 2);
+  const yml = "        CFBundleShortVersionString: 0.1.0\n        CFBundleVersion: \"0.1.0\"\n    entitlements:";
+  assert.equal(setYamlVersion(yml, "26.12.3"), "        CFBundleShortVersionString: \"26.12.3\"\n        CFBundleVersion: \"26.12.3\"\n    entitlements:");
+  const files = { "src-tauri/gen/apple/project.yml": setYamlVersion(yml, "26.12.3"), "src-tauri/gen/apple/sesam-remote_iOS/Info.plist": plist };
+  const found = mirrors((f) => files[f], (f) => f in files);
+  assert.equal(found["src-tauri/gen/apple/project.yml"], "26.12.3");
+  assert.equal(found["src-tauri/gen/apple/sesam-remote_iOS/Info.plist"], "26.11.4 / 7"); // Anzeige und Build verschieden: Fehler
 });

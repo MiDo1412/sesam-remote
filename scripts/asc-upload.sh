@@ -36,5 +36,13 @@ case "$IPA" in *.xcarchive)
   IPA=$(ls "$DIR"/out/*.ipa | head -n 1) ;;
 esac
 
+# Eine Nummer überall (docs/release.md): Anzeige- und Build-Nummer der App = VERSION, sonst kein Upload
+WANT=$(tr -d '[:space:]' < "$(git rev-parse --show-toplevel)/VERSION")
+unzip -p "$IPA" 'Payload/*.app/Info.plist' > "$DIR/Info.plist"
+for KEY_NAME in CFBundleShortVersionString CFBundleVersion; do
+  GOT=$(plutil -extract "$KEY_NAME" raw "$DIR/Info.plist")
+  [ "$GOT" = "$WANT" ] || { echo "$KEY_NAME ist $GOT, VERSION ist $WANT: eine Nummer überall (docs/release.md)" >&2; exit 1; }
+done
+
 API_PRIVATE_KEYS_DIR="$DIR" xcrun altool --upload-app -f "$IPA" -t ios \
   --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

@@ -47,6 +47,21 @@ node scripts/updates.mjs windows-x86_64-portable sesam-remote.exe
 Linux entsprechend mit dem AppImage (`linux-x86_64`) und dem .deb-Paket (`linux-x86_64-deb`, eigenes Ziel: ohne
 Eintrag findet eine .deb-Installation kein Update, statt die AppImage als Paket zu installieren).
 
+## Eine Nummer überall
+
+Jeder Release trägt auf allen Plattformen dieselbe Nummer aus `VERSION`: Mac, Windows, Linux, iPhone und iPad,
+in «Über Sesam», in den Installern, in `latest.json`, im App Store (Version und Build) und auf der Website.
+
+- Nur `node scripts/release.mjs` setzt Nummern: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
+  `manager/Cargo.toml`, iOS `Info.plist` und `project.yml` (Anzeige- **und** Build-Nummer).
+- `release.mjs check` (pre-commit) bricht ab, wenn eine dieser Stellen abweicht.
+- `release.mjs publish` bricht ab, wenn der Release-Commit, `latest.json` oder eine Datei mit Version im Namen eine
+  andere Nummer trägt. Kam nach dem Release-Commit ein Fix dazu, von dem alle Dateien gebaut sind:
+  `node scripts/release.mjs publish <commit>`.
+- `scripts/asc-upload.sh` lädt nur hoch, wenn die App genau `VERSION` trägt. Keine Version nur für iOS, kein
+  Umbenennen einer Version in App Store Connect, kein zweiter Build unter derselben Nummer: Braucht es einen neuen
+  Build, gibt es einen neuen Release für alle.
+
 ## Veröffentlichen
 
 `node scripts/release.mjs publish` hängt alles aus `test-build/release/<Version>/github/` ans GitHub-Release:

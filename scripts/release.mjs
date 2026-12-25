@@ -88,6 +88,31 @@ export function setCargoLockVersion(text, name, version) {
   return text.replace(new RegExp(`(\\nname = "${name}"\\r?\\nversion = ")[^"]*(")`), `$1${version}$2`);
 }
 
+/** iOS (Info.plist, XcodeGen project.yml): Anzeige- und Build-Nummer sind beide die Version (eine Nummer überall). */
+export function setPlistVersion(text, version) {
+  return text.replace(/(<key>CFBundle(?:ShortVersionString|Version)<\/key>\s*<string>)[^<]*(<\/string>)/g, `$1${version}$2`);
+}
+export function setYamlVersion(text, version) {
+  return text.replace(/(CFBundle(?:ShortVersionString|Version):\s*)"?[^"\n]*"?/g, `$1"${version}"`);
+}
+
+/** Jede Stelle, die eine Versionsnummer trägt, mit ihrem Wert (fehlende Datei: ausgelassen). */
+export function mirrors(read, exists) {
+  const found = {};
+  const json = (f) => exists(f) && (found[f] = JSON.parse(read(f)).version);
+  const cargo = (f) => exists(f) && (found[f] = /\[package\][^[]*?\nversion\s*=\s*"([^"]*)"/.exec(read(f))?.[1]);
+  json("package.json");
+  json("src-tauri/tauri.conf.json");
+  cargo("src-tauri/Cargo.toml");
+  cargo("manager/Cargo.toml");
+  for (const f of ["src-tauri/gen/apple/sesam-remote_iOS/Info.plist", "src-tauri/gen/apple/project.yml"]) {
+    if (!exists(f)) continue;
+    const values = [...read(f).matchAll(/CFBundle(?:ShortVersionString|Version)(?:<\/key>\s*<string>|:\s*"?)([^<"\n]*)/g)].map((m) => m[1].trim());
+    found[f] = values.length && values.every((v) => v === values[0]) ? values[0] : values.join(" / ");
+  }
+  return found;
+}
+
 /** The installers of `version` that the Tauri build left (NSIS setup.exe, MSI). */
 export function installers(root, version) {
   const found = [];
@@ -117,12 +142,8 @@ function main() {
 
   if (mode === "check") {
     // pre-commit: every mirror carries VERSION; a number set by hand in one of them is caught here
-    const mirrors = {
-      "package.json": existsSync(at("package.json")) && JSON.parse(read("package.json")).version,
-      "src-tauri/tauri.conf.json": existsSync(at("src-tauri", "tauri.conf.json")) && JSON.parse(read("src-tauri", "tauri.conf.json")).version,
-      "src-tauri/Cargo.toml": existsSync(at("src-tauri", "Cargo.toml")) && /\[package\][^[]*?\nversion\s*=\s*"([^"]*)"/.exec(read("src-tauri", "Cargo.toml"))?.[1],
-    };
-    const off = Object.entries(mirrors).filter(([, v]) => v !== false && v !== current.split("-")[0]);
+    const found = mirrors((f) => read(...f.split("/")), (f) => existsSync(at(...f.split("/"))));
+    const off = Object.entries(found).filter(([, v]) => v !== current.split("-")[0]);
     if (off.length) throw new Error(`VERSION ist ${current}, aber ${off.map(([f, v]) => `${f} hat ${v}`).join(", ")}. Nummern setzt nur «node scripts/release.mjs».`);
     return;
   }
@@ -132,13 +153,17 @@ function main() {
     // later, this never carries unreleased commits onto `release`. Only what is on GitHub's
     // main is released, so the tag names a commit everybody can fetch.
     git("fetch", "--quiet", "origin", "main");
-    const head = git("log", "-1", "--format=%H", "--", "VERSION");
+    // ein Fix nach dem Release-Commit (gleiche Version, alle Dateien davon gebaut): «publish <commit>»
+    const head = process.argv[3] ? git("rev-parse", process.argv[3]) : git("log", "-1", "--format=%H", "--", "VERSION");
     if (!head || git("show", `${head}:VERSION`).trim() !== current) throw new Error("VERSION ist nicht committet.");
     try {
       git("merge-base", "--is-ancestor", head, "origin/main");
     } catch {
       throw new Error("Der Release-Commit ist noch nicht auf origin/main: zuerst pushen.");
     }
+    const atHead = mirrors((f) => git("show", `${head}:${f}`), (f) => { try { git("cat-file", "-e", `${head}:${f}`); return true; } catch { return false; } });
+    const wrong = Object.entries(atHead).filter(([, v]) => v !== current);
+    if (wrong.length) throw new Error(`Eine Nummer überall: ${current}, aber im Release-Commit ${wrong.map(([f, v]) => `${f} ${v}`).join(", ")}.`);
     const tag = `v${current}`;
     const body = entry(notes, current);
     // production deploys the branch `release`, never `main`: it only ever moves here, forward
@@ -154,6 +179,11 @@ function main() {
     // ohne Version im Namen, portable Fassungen, latest.json und Update-Dateien samt .sig, SHA256SUMS.txt.
     const prepared = at("test-build", "release", current, "github");
     const assets = existsSync(prepared) ? readdirSync(prepared).filter((f) => !f.startsWith(".") && f !== "release-text.md").map((f) => join(prepared, f)) : installers(root, current);
+    // Eine Nummer überall: latest.json und jede Datei mit Version im Namen tragen genau diese Version
+    const latest = assets.find((f) => f.endsWith("latest.json"));
+    if (latest && JSON.parse(readFileSync(latest, "utf8")).version !== current) throw new Error(`latest.json nennt nicht ${current}.`);
+    const other = assets.map((f) => f.split(/[\\/]/).pop()).filter((n) => /_\d+\.\d+\.\d+_/.test(n) && !n.includes(`_${current}_`));
+    if (other.length) throw new Error(`Dateien einer anderen Version: ${other.join(", ")}`);
     if (!assets.length) console.warn(`Kein Installer für ${current} gefunden (zuerst «npx tauri build»); das Release bekommt nur den Text.`);
     if (there) {
       // the entry is the source: a reworded line reaches the release that is already there
@@ -206,6 +236,19 @@ function main() {
       writeFileSync(at("src-tauri", "Cargo.lock"), setCargoLockVersion(read("src-tauri", "Cargo.lock"), name, version));
       staged.push("src-tauri/Cargo.lock");
     }
+  }
+  if (existsSync(at("manager", "Cargo.toml"))) {
+    writeFileSync(at("manager", "Cargo.toml"), setCargoVersion(read("manager", "Cargo.toml"), version));
+    staged.push("manager/Cargo.toml");
+    if (existsSync(at("manager", "Cargo.lock"))) {
+      writeFileSync(at("manager", "Cargo.lock"), setCargoLockVersion(read("manager", "Cargo.lock"), "sesam-manager", version));
+      staged.push("manager/Cargo.lock");
+    }
+  }
+  for (const [f, set] of [["src-tauri/gen/apple/sesam-remote_iOS/Info.plist", setPlistVersion], ["src-tauri/gen/apple/project.yml", setYamlVersion]]) {
+    if (!existsSync(at(...f.split("/")))) continue;
+    writeFileSync(at(...f.split("/")), set(read(...f.split("/")), version));
+    staged.push(f);
   }
   git("add", ...staged);
   console.log(`Release ${current} → ${version} (${date}).`);
