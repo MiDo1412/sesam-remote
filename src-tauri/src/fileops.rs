@@ -906,7 +906,7 @@ mod tests {
         std::fs::write(root.join("-dash.txt"), "x").unwrap();
         let r = root.to_str().unwrap();
         let has = |t: &str| sh(&format!("command -v {t}")).0 == 0;
-        for (fmt, out, tool) in [(Fmt::TarGz, "a.tar.gz", "tar"), (Fmt::Tar, "a.tar", "tar"), (Fmt::TarXz, "a.tar.xz", "xz"), (Fmt::Zip, "a.zip", "zip")] {
+        for (fmt, out, tool) in [(Fmt::TarGz, "a.tar.gz", "tar"), (Fmt::Tar, "a.tar", "tar"), (Fmt::TarXz, "a.tar.xz", "xz"), (Fmt::Zip, "a.zip", "zip"), (Fmt::TarBz2, "a.tar.bz2", "bzip2"), (Fmt::TarZst, "a.tar.zst", "zstd"), (Fmt::SevenZ, "a.7z", "7z")] {
             if !has(tool) {
                 continue;
             }
