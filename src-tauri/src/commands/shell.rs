@@ -163,6 +163,96 @@ pub(crate) async fn mosh_open(path: State<'_, LibraryPath>, shells: State<'_, ss
     Ok(sid)
 }
 
+// ---------- Gemeinsame Sitzung (src/share.rs) ----------
+
+/// Shell `sid` teilen; gibt den Link zurück. Läuft sie über SSH, kommt der Weg über den Server dazu.
+#[tauri::command]
+pub(crate) async fn share_start(path: State<'_, LibraryPath>, shells: State<'_, ssh::Shells>, sid: String, conn: String, name: String, on_event: Channel<share::HostEvent>) -> Result<String, String> {
+    let mut s = share::start(name, on_event).await?;
+    let ssh = shells.0.lock().await.get(&sid).map(|x| (x.handle(), x.remotes.clone()));
+    let port = s.port;
+    if let (Some((h, remotes)), Ok(c)) = (ssh, find(&path, &conn)) {
+        // Der Server vergibt mit russh keinen freien Port über eine schon benutzte Regel: zufällige Ports probieren.
+        for _ in 0..3 {
+            let mut r = [0u8; 2];
+            let _ = getrandom::fill(&mut r);
+            let rule = Rule::Remote { listen: 40000 + u16::from_be_bytes(r) % 20000, host: "127.0.0.1".into(), port };
+            if forward::open(&h, &rule, &remotes).await.is_ok() {
+                if let Rule::Remote { listen, .. } = &rule {
+                    (s.invite.s, s.invite.p) = (c.address.clone(), *listen);
+                }
+                s.remote = Some(rule);
+                break;
+            }
+        }
+    }
+    let link = s.invite.link();
+    share::SHARES.lock().unwrap().insert(sid, s);
+    Ok(link)
+}
+
+/// `data` in Base64: Ausgaben gehen so schneller über die Brücke als als Zahlenliste.
+#[tauri::command]
+pub(crate) fn share_send(sid: String, guest: u32, data: String, cols: Option<u16>, rows: Option<u16>) -> Result<(), String> {
+    use base64::Engine;
+    let data = base64::engine::general_purpose::STANDARD.decode(data).map_err(|e| e.to_string())?;
+    share::send(&sid, guest, data, cols.zip(rows))
+}
+#[tauri::command]
+pub(crate) fn share_permit(sid: String, guest: u32, allowed: bool, typing: bool) -> Result<(), String> {
+    share::permit(&sid, guest, allowed, typing)
+}
+#[tauri::command]
+pub(crate) async fn share_stop(shells: State<'_, ssh::Shells>, sid: String) -> Result<(), String> {
+    let gone = share::SHARES.lock().unwrap().remove(&sid);
+    if let Some(rule) = gone.and_then(|s| s.remote.clone()) {
+        let ssh = shells.0.lock().await.get(&sid).map(|x| (x.handle(), x.remotes.clone()));
+        if let Some((h, remotes)) = ssh {
+            forward::close_remote(&h, &rule, &remotes).await;
+        }
+    }
+    Ok(())
+}
+
+/// Name der geteilten Verbindung aus einem Link, für die Rückfrage vor dem Beitreten.
+#[tauri::command]
+pub(crate) fn share_info(link: String) -> Result<String, String> {
+    share::Invite::parse(&link).map(|i| i.n.chars().filter(|c| !c.is_control()).collect())
+}
+
+/// Einer gemeinsamen Sitzung beitreten: direkt, sonst über eine eigene SSH-Verbindung zum selben Server.
+#[tauri::command]
+pub(crate) async fn share_join(path: State<'_, LibraryPath>, link: String, name: String, on_event: Channel<ssh::ShellEvent>) -> Result<String, String> {
+    let mut i = share::Invite::parse(&link)?;
+    let mut line = share::direct(&i).await;
+    let mut hint = String::new();
+    if line.is_none() && i.p != 0 {
+        let host = i.s.to_lowercase();
+        let c = library::load(&path.0)?.into_iter().find(|c| c.ssh_port.is_some() && c.address.trim().to_lowercase() == host);
+        match c {
+            None => hint = format!(" Über den Server geht es auch: dafür braucht es eine eigene SSH-Verbindung zu {} in der Bibliothek.", i.s),
+            Some(c) => {
+                let h = Arc::new(ssh::connect(&ssh_target(&c, None)?).await.map_err(|e| {
+                    if e.starts_with(ssh::HOSTKEY_UNKNOWN) { format!("«{}» zuerst einmal selbst verbinden, damit Sesam den Server kennt.", c.name) } else { format!("{}: {e}", c.name) }
+                })?);
+                let (rule, task) = forward::open_free(&h, "127.0.0.1", i.p).await?;
+                if let Rule::Local { listen, .. } = rule {
+                    i.a = vec![([127, 0, 0, 1], listen).into()];
+                    line = share::direct(&i).await;
+                }
+                // Der Lauscher wird nicht mehr gebraucht; die offene Verbindung läuft in ihrem eigenen Task weiter.
+                task.abort();
+            }
+        }
+    }
+    let line = line.ok_or_else(|| format!("Nicht erreichbar. Beide müssen im selben Netz oder VPN sein, und die Freigabe muss noch laufen.{hint}"))?;
+    let relay = relay::Relay::new(on_event);
+    let sid = new_sid("share");
+    line::LINES.lock().unwrap().insert(sid.clone(), share::join(line, &name, relay.clone()));
+    relay::SHELLS.lock().unwrap().insert(sid.clone(), relay);
+    Ok(sid)
+}
+
 /// BREAK auf der Leitung (seriell und Telnet).
 #[tauri::command]
 pub(crate) fn line_break(sid: String) -> Result<(), String> {
@@ -338,6 +428,7 @@ pub(crate) async fn shell_close(shells: State<'_, ssh::Shells>, sid: String) -> 
         t.close();
     }
     line::LINES.lock().unwrap().remove(&sid);
+    share::SHARES.lock().unwrap().remove(&sid); // der Port auf dem Server endet mit der SSH-Verbindung
     if let Some(s) = shells.0.lock().await.remove(&sid) {
         s.close().await;
     }

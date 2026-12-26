@@ -38,6 +38,7 @@ mod ports;
 mod line;
 mod mosh;
 mod cloud;
+mod share;
 mod kube;
 mod record;
 #[cfg(target_os = "linux")]
@@ -426,6 +427,12 @@ pub fn run() {
             line_open,
             line_break,
             mosh_open,
+            share_start,
+            share_send,
+            share_permit,
+            share_stop,
+            share_info,
+            share_join,
             cloud_sync,
             cloud_secret,
             cloud_has_secret,

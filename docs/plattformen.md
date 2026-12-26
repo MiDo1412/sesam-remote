@@ -36,6 +36,7 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Assistent in der Shell (eigener Schlüssel oder lokales Modell) | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes über den Server | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes mit dem kubectl dieses Geräts | ✓ | ✓ | ✓ | – |
+| Gemeinsame Sitzung (Shell per Link teilen und mitmachen) | ✓ | ✓ | ✓ | ✓ |
 | Cloud-Inventar (Hetzner, Proxmox, AWS, Azure, OpenStack) | ✓ | ✓ | ✓ | ✓ |
 | Mosh (Shell über UDP, übersteht Netzwechsel und Ruhezustand) | ✓ | ✓ | ✓ | ✓ |
 | Telnet-Konsole | ✓ | ✓ | ✓ | ✓ |

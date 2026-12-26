@@ -103,6 +103,18 @@ Für Switches, Router und Geräte ohne SSH. In der Verbindung unter **Shell und 
 - **Unterbrechung senden** (BREAK) in der Werkzeugleiste, etwa um einen Cisco-Switch beim Start in ROMMON zu bringen.
 - Unter Linux braucht der Zugriff auf den Anschluss die Gruppe `dialout`: `sudo usermod -aG dialout $USER`, danach neu anmelden.
 
+## Gemeinsame Sitzung
+
+Der Knopf **Gemeinsame Sitzung** in einer Shell erstellt einen Link. Wer ihn in Sesam öffnet oder unter **Schnelle Verbindung** einfügt, bittet um Einlass; oben im Tab erscheint der Name mit **Zulassen** und **Ablehnen**.
+
+- Neue Personen schauen nur zu. **Darf tippen** schaltest du je Person ein und jederzeit wieder aus. Wer tippen darf, arbeitet mit deinen Rechten.
+- Alle sehen dieselbe Grösse wie du; die Schrift passt sich beim Gast an.
+- Der Link gilt, bis du die Freigabe beendest oder die Shell schliesst. Er enthält den Schlüssel: nur über einen Weg schicken, dem du vertraust.
+
+**Weg der Verbindung:** direkt im gleichen Netz oder VPN, sonst über den Server der geteilten SSH-Shell. Dafür braucht die andere Person dort eine eigene SSH-Anmeldung in Sesam, und der Server muss Weiterleitungen erlauben (`AllowTcpForwarding`). Lokale Terminals, Telnet, serielle Konsole und Mosh lassen sich nur direkt teilen. Fragt die Firewall des Computers beim ersten Teilen, muss sie Sesam zulassen. Auf iPhone und iPad endet die Freigabe, wenn das System Sesam im Hintergrund anhält.
+
+Ausschalten: Einstellungen › Funktionen, für alle Geräte mit `features.share`.
+
 ## Cloud-Inventar
 
 **Einstellungen › Funktionen › Cloud-Inventar** (oder Importieren › Aus der Cloud) holt die Maschinen deines Anbieters als Verbindungen: Linux mit Shell, Windows mit Desktop. Neue kommen von selbst dazu, Name und Adresse bleiben aktuell. Was du an einer Verbindung änderst, bleibt; löschst du eine, kommt sie nicht wieder.

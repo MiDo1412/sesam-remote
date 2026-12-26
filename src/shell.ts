@@ -1,5 +1,6 @@
 import { createAssistant } from "./assistant";
 import { features } from "./features";
+import { createShare, guestTab } from "./share";
 import { openKube } from "./kube";
 import { activeForwards, openForward, openPorts } from "./ports";
 import { dropFiles } from "./dropfiles";
@@ -42,6 +43,7 @@ const allShells = new Set<{ send: (d: string) => unknown; name: string; local: b
 
 export function shellTab(ctx: TabCtx): TabHandle {
   const c = ctx.conn;
+  if (c.id.startsWith("share:")) return guestTab(ctx); // bei jemandem zu Gast
   // Lokales Terminal (Pseudo-Verbindung «local:…») oder SSH.
   const local = localProfile(c);
   const via = local ? null : shellVia(c);
@@ -503,6 +505,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   const snipBtn = toolButton(ICON.typeClipboard, "Textbausteine", () => void snippets(), { secondary: true });
   const kb = createKeyboard({ pane: ctx.pane, input: term.textarea!, press: (k, m) => term.input(termSequence(k, m, term.modes.applicationCursorKeysMode)) });
   const assistant = features().assistant ? createAssistant({ host, term, conn: c, local: !!local, send }) : null;
+  const share = features().share ? createShare({ ctx, conn: c, local: !!local, term, sid: () => sid, snapshot: () => bufferText() }) : null;
   ctx.toolbar.append(
     toolButton(ICON.plus, "Neue Shell", () => ctx.openTab("shell", true), { shortcut: "Strg+Umschalt+T", secondary: true }),
     toolSep(),
@@ -513,6 +516,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
     snipBtn,
     bellBtn,
     ...(assistant ? [toolButton(ICON.assistant, "Assistent", () => assistant.toggle(), { secondary: true, shortcut: "Strg+Umschalt+J" })] : []),
+    ...(share ? [share.btn] : []),
     ...(!ssh ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
     ...(features().kubernetes && (local || ssh) ? [kubeBtn] : []),
     ...(local || ssh ? [] : [toolButton(ICON.disconnect, "Unterbrechung senden", () => sid && void invoke("line_break", { sid }).catch((e) => (status.textContent = String(e))), { secondary: true, shortcut: "BREAK" })]),
@@ -627,13 +631,15 @@ export function shellTab(ctx: TabCtx): TabHandle {
       if (e.kind === "data") {
         const bytes = new Uint8Array(e.data);
         term.write(bytes);
+        share?.feed(bytes);
         rec.feed(bytes);
         if (!local) cast.feed(bytes);
         onOutput(bytes);
       }
       else if (e.kind === "note") status.textContent = e.text;
-      else {
+      else if (e.kind === "closed") {
         cast.end();
+        share?.stop();
         status.textContent = e.reason;
         ctx.setState("closed");
         void offerHold();
@@ -697,6 +703,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   const bufferText = () => serialize.serialize({ scrollback: 2000 });
   return {
     reconnect() {
+      share?.stop();
       if (sid) api.shellClose(sid); // schliesst auch die Türen
       sid = null;
       doorsBtn.classList.remove("on");
@@ -717,6 +724,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
         for (let i = Math.max(0, end - 11); i <= end; i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
         saveShellPeek(c.id, lines);
       }
+      share?.stop();
       rec.flush();
       cast.end();
       hl.dispose();

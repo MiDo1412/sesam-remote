@@ -18,12 +18,14 @@ export interface Features {
   /** Maschinen aus der Cloud als Verbindungen, abgleichen alle … Minuten; 0 = nur auf Knopfdruck. */
   cloud: boolean;
   cloudMinutes: number;
+  /** Shell per Link teilen und mitmachen. */
+  share: boolean;
   assistant: boolean;
   /** Verbindungen, deren letzte Shell-Zeilen der Assistent mitlesen darf (IDs). */
   assistantRead: string[];
 }
 export const FEATURES = "sesam.features";
-const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, kubernetes: true, ports: true, telnet: true, serial: true, mosh: true, cloud: true, cloudMinutes: 60, assistant: true, assistantRead: [] };
+const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, kubernetes: true, ports: true, telnet: true, serial: true, mosh: true, cloud: true, cloudMinutes: 60, share: true, assistant: true, assistantRead: [] };
 
 export function features(): Features {
   try {

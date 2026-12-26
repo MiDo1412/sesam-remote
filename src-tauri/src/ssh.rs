@@ -13,6 +13,9 @@ use std::sync::{Arc, Mutex};
 pub enum ShellEvent {
     Data { data: Vec<u8> },
     Closed { reason: String },
+    /// Gemeinsame Sitzung (share.rs): Grösse der geteilten Shell bzw. ob der Gast tippen darf.
+    Size { cols: u16, rows: u16 },
+    Typing { allowed: bool },
     /// Hinweis für die Statuszeile, leer = weg.
     Note { text: String },
 }

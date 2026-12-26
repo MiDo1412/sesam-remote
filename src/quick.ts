@@ -1,4 +1,5 @@
 /** Schnelle Verbindung: nichts speichern, Passwort nur im Arbeitsspeicher, zuletzt genutzte Ziele ohne Zugangsdaten. */
+import { isShareLink, joinShare } from "./share";
 import { tr } from "./i18n";
 import { api, type Connection } from "./api";
 import { ICON } from "./icons";
@@ -112,6 +113,7 @@ export function initQuick(onSaveAsConnection: (c: Connection) => void) {
   for (const r of form.querySelectorAll<HTMLInputElement>("[name=kind]")) r.onchange = () => setKind(kind());
   f.port.oninput = () => (portTouched = true);
   f.address.oninput = () => {
+    if (isShareLink(f.address.value)) return (dlg.close(), void joinShare(f.address.value));
     const p = parseTarget(f.address.value);
     if (p.kind) setKind(p.kind);
     if (p.port) ((f.port.value = String(p.port)), (portTouched = true));

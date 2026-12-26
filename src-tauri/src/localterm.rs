@@ -161,11 +161,11 @@ mod tests {
                     }
                     out.extend(data)
                 }
-                crate::ssh::ShellEvent::Note { .. } => {}
                 ShellEvent::Closed { .. } => {
                     closed = true;
                     break;
                 }
+                _ => {}
             }
         }
         let text = String::from_utf8_lossy(&out);

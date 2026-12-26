@@ -160,7 +160,9 @@ export interface Group {
   color: string;
 }
 
-export type ShellEvent = { kind: "data"; data: number[] } | { kind: "closed"; reason: string } | { kind: "note"; text: string };
+export type ShellEvent = { kind: "data"; data: number[] } | { kind: "closed"; reason: string } | { kind: "note"; text: string }
+  /** Nur beim Gast einer gemeinsamen Sitzung (share.ts). */
+  | { kind: "size"; cols: number; rows: number } | { kind: "typing"; allowed: boolean };
 
 /** Präfix eines Fehlers bei unbekanntem Host: `HOSTKEY_UNKNOWN:<Algorithmus>|<SHA256-Fingerabdruck>` */
 export const HOSTKEY_UNKNOWN = "HOSTKEY_UNKNOWN:";

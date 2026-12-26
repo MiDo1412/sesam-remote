@@ -22,6 +22,7 @@ import { openPasswordless } from "./passwordless";
 import { unlockDesktop } from "./unlock";
 import { openPermissions } from "./permissions";
 import { isTouch } from "./osk";
+import { joinShare } from "./share";
 import { initQuick, quickConnection, PORT as QUICK_PORT, type QuickKind } from "./quick";
 import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
@@ -1116,6 +1117,7 @@ function handleLink(url: string, trusted = false) {
     if (u.host === "import") return void (trusted && importFromFile(u.searchParams.get("file") ?? "").catch((e) => tell("Nicht importiert", String(e))));
     const view = (u.searchParams.get("view") ?? "") as Connection["defaultView"];
     const fullscreen = u.searchParams.get("fullscreen") === "1";
+    if (u.host === "share") return void joinShare(url);
     if (u.host === "connect") return void connectLink(u.searchParams, view, fullscreen, trusted);
     const id = u.searchParams.get("id");
     const c = items.find((x) => x.id === id);
@@ -1891,6 +1893,7 @@ const palette = initPalette(() => [
   { label: "Shell-Gedächtnis durchsuchen …", keywords: "verlauf ausgabe befehl suchen history erinnern", run: () => openRecall() },
   { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
   { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },
+  ...(features().share ? [{ label: "Gemeinsamer Sitzung beitreten …", keywords: "teilen link co-pilot mitschauen einladung gast share", run: () => void joinShare() }] : []),
   { label: "Cloud-Inventar …", keywords: "hetzner proxmox aws ec2 azure openstack infomaniak ovh maschinen abgleichen", run: () => void openCloud() },
   { label: "Geplante Aufgaben …", keywords: "zeitplan cron automatisch wiederholen task", run: () => void openTasks() },
   { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },

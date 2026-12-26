@@ -231,9 +231,11 @@ let library: () => Connection[] = () => [];
 export const setLibrary = (f: () => Connection[]) => (library = f);
 const KIND_LABEL: Record<Kind, string> = { desktop: "Desktop", shell: "Shell", files: "Dateien" };
 
+/** Lokales Terminal oder Gast einer gemeinsamen Sitzung: kein Rechner der Bibliothek. */
+const pseudo = (id: string) => /^(local|share):/.test(id);
 /** Verbindung für `kind` zum selben Rechner: diese, wenn sie es kann, sonst ein Eintrag der Bibliothek mit derselben Adresse. */
 export function sameHost(conn: Connection, kind: Kind, all: Connection[] = library()): Connection | null {
-  if (conn.id.startsWith("local:")) return null;
+  if (pseudo(conn.id)) return null;
   const can = (c: Connection) => (kind === "desktop" ? !!desktopProtocol(c) : kind === "files" ? !!filesProtocol(c) : !!shellVia(c));
   if (can(conn)) return conn;
   const host = conn.address.trim().toLowerCase();
@@ -252,7 +254,7 @@ export function tabCommands(): Command[] {
 
 /** Offene Tabs (ohne minimierte) als Arbeitsbereich; null = keine Tabs. Schnelle Verbindungen gehören nicht dazu. */
 export function snapshotTabs(name: string): Workspace | null {
-  const list = tabs.filter((t) => !t.minimized && !t.ctx.conn.id.startsWith("quick-"));
+  const list = tabs.filter((t) => !t.minimized && !/^(quick-|share:)/.test(t.ctx.conn.id));
   if (!list.length) return null;
   const at = (t: Tab | null | undefined) => (t ? list.indexOf(t) : -1);
   const sp = split && at(split.a) >= 0 && at(split.b) >= 0 ? { a: at(split.a), b: at(split.b), dir: split.dir, ratio: split.ratio } : null;
@@ -491,7 +493,7 @@ export function openTab(conn: Connection, kind: Kind, fresh = false, extra?: Tab
     const c = sameHost(conn, k);
     if (c) return [toolButton(icons[k], KIND_LABEL[k], () => openTab(c, k), { shortcut: c === conn ? "dieses Gerät" : c.name, compact: true })];
     // Fehlt der Dienst: anbieten, ihn bei diesem Gerät einzurichten (öffnet «Bearbeiten»).
-    if (conn.id.startsWith("local:") || conn.id.startsWith("quick-") || detachedWindow) return [];
+    if (pseudo(conn.id) || conn.id.startsWith("quick-") || detachedWindow) return [];
     const add = toolButton(icons[k], `${KIND_LABEL[k]} einrichten …`, () => dispatchEvent(new CustomEvent("sesam:edit-connection", { detail: conn.id })), { shortcut: "für dieses Gerät", secondary: true });
     return [add];
   });
@@ -533,7 +535,7 @@ function reconnectBar(tab: Tab, was: Tab["state"]) {
   const aid = Object.assign(document.createElement("button"), { type: "button", textContent: "Erste Hilfe …" });
   aid.title = "Schritt für Schritt prüfen, wo die Verbindung hängt";
   aid.onclick = () => dispatchEvent(new CustomEvent("sesam:first-aid", { detail: { id: tab.ctx.conn.id, view: tab.kind } }));
-  bar.append(text, ...(tab.ctx.conn.id.startsWith("local:") ? [] : [aid]), btn);
+  bar.append(text, ...(pseudo(tab.ctx.conn.id) ? [] : [aid]), btn);
   tab.ctx.pane.append(bar);
 }
 
@@ -798,7 +800,7 @@ async function splitButtonClick(btn: HTMLElement) {
   const shellHere = cur.kind !== "shell" ? sameHost(cur.ctx.conn, "shell") : null;
   const items = [
     ...others.map((t, i) => ({ value: `tab:${t.ctx.id}`, label: tabTitle(t), icon: tabSvg(t), section: i === 0 ? `Neben «${tabTitle(cur)}» zeigen` : undefined, shortcut: t.minimized ? "minimiert" : undefined })),
-    ...(cur.kind === "shell" ? [{ value: "new-shell", label: cur.ctx.conn.id.startsWith("local:") ? "Weiteres Terminal" : `Weitere Shell zu ${cur.ctx.conn.name}`, icon: ICON.plus, section: "Neu daneben öffnen" }] : []),
+    ...(cur.kind === "shell" && !cur.ctx.conn.id.startsWith("share:") ? [{ value: "new-shell", label: cur.ctx.conn.id.startsWith("local:") ? "Weiteres Terminal" : `Weitere Shell zu ${cur.ctx.conn.name}`, icon: ICON.plus, section: "Neu daneben öffnen" }] : []),
     ...(shellHere ? [{ value: "host-shell", label: `Shell zu ${cur.ctx.conn.name}`, icon: ICON.shell, section: cur.kind === "shell" ? undefined : "Neu daneben öffnen" }] : []),
     ...(!isMobile && !detachedWindow && !cur.ctx.conn.id.startsWith("local:") ? [{ value: "terminal", label: "Lokales Terminal", icon: ICON.shell, section: cur.kind === "shell" || shellHere ? undefined : "Neu daneben öffnen" }] : []),
   ];
