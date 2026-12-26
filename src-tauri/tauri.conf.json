@@ -52,7 +52,8 @@
       "../LICENSE": "lizenzen/LICENSE.txt",
       "../docs/lizenzen/Inter-OFL.txt": "lizenzen/Inter-OFL.txt",
       "../docs/lizenzen/JetBrainsMono-OFL.txt": "lizenzen/JetBrainsMono-OFL.txt",
-      "../docs/lizenzen/FluentSystemIcons-MIT.txt": "lizenzen/FluentSystemIcons-MIT.txt"
+      "../docs/lizenzen/FluentSystemIcons-MIT.txt": "lizenzen/FluentSystemIcons-MIT.txt",
+      "../docs/lizenzen/Unicode-CLDR.txt": "lizenzen/Unicode-CLDR.txt"
     },
     "publisher": "Sesam Remote",
     "linux": {

@@ -40,7 +40,6 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Windows-Kurzbefehle senden:** Sperren, Ausführen, Explorer, Desktop, Aktive Anwendungen, Schnellmenü, Einstellungen, Bildschirmausschnitt.
 - **Als RDP-Datei speichern:** Verbindung für mstsc oder die Windows-App; der .rdp-Import übernimmt jetzt auch Darstellung, Ton, Mikrofon, Drucker, Startprogramm, Broker, Entra ID, KDC-Proxy und mehr.
 - **Alle Monitore beim Verbinden:** wie «Alle Monitore verwenden» in mstsc.
-
 - **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
 - **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
 - **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
@@ -71,6 +70,8 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ### Betrieb
 
+- **Noch nicht an echten Geräten geprüft:** RDP mit Apple Pencil, Smartcard, echtem Druckauftrag, Verbindungsbroker und mehreren Monitoren sowie RDP in der Mac-App. Rückmeldungen dazu helfen.
+- **Linux:** Das .deb empfiehlt `gstreamer1.0-plugins-bad` für die Aufzeichnung von Sitzungen.
 - **Eine Versionsnummer überall:** Mac, Windows, Linux, iPhone und iPad tragen dieselbe Nummer, auch im App Store (Version und Build). Das Release-Skript bricht bei einer Abweichung ab.
 - **Alle Einstellungen vorgebbar:** dazu `terminal.profileThemes`, `terminal.themes` (Windows-Terminal-Schemata) und `terminal.memoryExclude`.
 - Neue Schlüssel für `settings.json` und die Sesam-Verwaltung: `terminal.notify`, `terminal.highlight`, `terminal.highlightRules`, `terminal.snippets`, `terminal.record`, `terminal.recordDays`, `security.lockMinutes`; neues Verbindungsfeld `startupCommand` (docs/einstellungen.md, docs/verteilen.md).

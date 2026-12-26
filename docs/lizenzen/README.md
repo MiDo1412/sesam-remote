@@ -44,3 +44,9 @@ Standardfarben dieser Programme wieder, damit sich die Shell vertraut anfühlt.
 | Tango | Tango Desktop Project | gemeinfrei |
 
 Die Designs «Sesam Tiefsee», «Sesam Graphit», «Sesam Wald» und «Sesam Abend» (je hell und dunkel) sind eigene Farbwerte von Sesam.
+
+## Daten
+
+| Daten | Quelle | Lizenz | Verwendung |
+|---|---|---|---|
+| Zuordnung Windows-Zeitzonen zu IANA-Namen (`src-tauri/src/windowszones.txt`) | Unicode CLDR `windowsZones.xml` | Unicode License v3 (`Unicode-CLDR.txt`) | RDP meldet die Zeitzone unter dem Windows-Namen |
