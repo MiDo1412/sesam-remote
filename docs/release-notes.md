@@ -18,6 +18,8 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 
 ## In Arbeit
 
+## 26.12.3 — 2026-12-26
+
 ### Neu
 
 - **Beim Verbinden ausführen:** Je Verbindung Befehle, die Sesam nach dem Anmelden in jede neue Shell tippt, etwa `cd /var/www`. Auch in der Sesam-Verwaltung; aus Importen übernimmt Sesam sie nie.

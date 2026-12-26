@@ -1,6 +1,6 @@
 [package]
 name = "sesam-manager"
-version = "26.12.2"
+version = "26.12.3"
 edition = "2024"
 license = "MPL-2.0"
 description = "Sesam-Verwaltung: Verbindungen zentral pflegen und signiert an Sesam Remote verteilen"

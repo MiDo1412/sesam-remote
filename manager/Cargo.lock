@@ -988,7 +988,7 @@ dependencies = [
 
 [[package]]
 name = "sesam-manager"
-version = "26.12.2"
+version = "26.12.3"
 dependencies = [
  "argon2",
  "axum",

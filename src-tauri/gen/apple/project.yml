@@ -64,8 +64,8 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         NSFaceIDUsageDescription: Sesam zeigt gespeicherte Passwörter erst nach deiner Bestätigung.
         NSLocalNetworkUsageDescription: Sesam verbindet sich mit Rechnern in deinem Netzwerk (SSH, RDP, VNC und Dateien).
-        CFBundleShortVersionString: "26.12.2"
-        CFBundleVersion: "26.12.2"
+        CFBundleShortVersionString: "26.12.3"
+        CFBundleVersion: "26.12.3"
     entitlements:
       path: sesam-remote_iOS/sesam-remote_iOS.entitlements
     scheme:

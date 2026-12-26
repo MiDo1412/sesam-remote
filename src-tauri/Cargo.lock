@@ -6530,7 +6530,7 @@ dependencies = [
 
 [[package]]
 name = "sesam-remote"
-version = "26.12.2"
+version = "26.12.3"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm 0.11.1",
