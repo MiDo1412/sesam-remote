@@ -279,10 +279,10 @@ pub fn count_script(path: &str) -> Result<String, String> {
 pub fn hash_script(path: &str, algo: &str) -> Result<String, String> {
     let p = quote(path)?;
     Ok(match algo {
-        "md5" => format!("md5sum -- {p} 2>/dev/null | cut -d' ' -f1 || md5 -q -- {p}"),
-        "sha1" => format!("sha1sum -- {p} 2>/dev/null | cut -d' ' -f1 || shasum -a 1 -- {p} | cut -d' ' -f1"),
-        "sha256" => format!("sha256sum -- {p} 2>/dev/null | cut -d' ' -f1 || shasum -a 256 -- {p} | cut -d' ' -f1"),
-        "sha512" => format!("sha512sum -- {p} 2>/dev/null | cut -d' ' -f1 || shasum -a 512 -- {p} | cut -d' ' -f1"),
+        "md5" => format!("if command -v md5sum >/dev/null 2>&1; then md5sum -- {p} | cut -d' ' -f1; else md5 -q {p}; fi"),
+        "sha1" => format!("if command -v sha1sum >/dev/null 2>&1; then sha1sum -- {p}; else shasum -a 1 -- {p}; fi | cut -d' ' -f1"),
+        "sha256" => format!("if command -v sha256sum >/dev/null 2>&1; then sha256sum -- {p}; else shasum -a 256 -- {p}; fi | cut -d' ' -f1"),
+        "sha512" => format!("if command -v sha512sum >/dev/null 2>&1; then sha512sum -- {p}; else shasum -a 512 -- {p}; fi | cut -d' ' -f1"),
         _ => return Err("Unbekannte Prüfsumme".into()),
     })
 }
@@ -300,9 +300,10 @@ pub fn grep_script(dir: &str, text: &str, case: bool, hidden: bool) -> Result<St
     }
     let (d, t) = (quote(dir)?, quote(text)?);
     let i = if case { "" } else { "i" };
-    let h = if hidden { "" } else { " --exclude='.*' --exclude-dir='.?*'" };
+    // find statt grep -r: BSD-grep (macOS) vergleicht --exclude-dir mit dem ganzen Pfad «./…» und fände nichts.
+    let skip = if hidden { crate::sftp::TRASH } else { ".?*" };
     // Ausgabe relativ zum Ordner («./a/b» → «a/b»), Code 1 (keine Treffer) ist kein Fehler.
-    Ok(format!("cd -- {d} || exit 1; grep -rIl{i}F --exclude-dir={}{h} -e {t} . 2>/dev/null | head -n 500 | sed 's|^\\./||'; exit 0", crate::sftp::TRASH))
+    Ok(format!("cd -- {d} || exit 1; find . -name '{skip}' -prune -o -type f -exec grep -Il{i}F -e {t} {{}} + 2>/dev/null | head -n 500 | sed 's|^\\./||'; exit 0"))
 }
 
 /// Benutzer und Gruppen auf dem Server (für den Rechte-Dialog): Benutzer, eine Zeile «--», Gruppen.
@@ -944,14 +945,20 @@ mod tests {
         let (c, grep, e) = sh(&grep_script(r, "WELT", false, false).unwrap());
         assert_eq!(c, 0, "{e}");
         assert!(grep.lines().any(|l| l == "web site/index.html"), "{grep}");
-        let (_, h, _) = sh(&hash_script(&format!("{r}/web site/index.html"), "sha256").unwrap());
-        assert_eq!(h, local_hash(&format!("{r}/web site/index.html"), "sha256").unwrap());
+        std::fs::create_dir(root.join(".versteckt")).unwrap();
+        std::fs::write(root.join(".versteckt/w.txt"), "welt").unwrap();
+        assert!(!sh(&grep_script(r, "welt", true, false).unwrap()).1.contains("versteckt"));
+        assert!(sh(&grep_script(r, "welt", true, true).unwrap()).1.contains(".versteckt/w.txt"));
+        for algo in ["md5", "sha1", "sha256", "sha512"] {
+            let (_, h, _) = sh(&hash_script(&format!("{r}/web site/index.html"), algo).unwrap());
+            assert_eq!(h, local_hash(&format!("{r}/web site/index.html"), algo).unwrap(), "{algo}");
+        }
         let (c, free, _) = sh(&free_script(r).unwrap());
         assert!(c == 0 && free.split_whitespace().count() == 2, "{free}");
         let (c, props, _) = sh(&props_script(&format!("{r}/web site/index.html")).unwrap());
-        assert!(c == 0 && props.starts_with("regular file|10|"), "{props}");
+        assert!(c == 0 && props.to_lowercase().starts_with("regular file|10|"), "{props}");
         let (c, cnt, _) = sh(&count_script(&format!("{r}/web site")).unwrap());
-        assert!(c == 0 && cnt.starts_with("1 1 "), "{cnt}");
+        assert!(c == 0 && cnt.split_whitespace().take(2).eq(["1", "1"]), "{cnt}");
         let (c, o, _) = sh(OWNERS_SCRIPT);
         assert!(c == 0 && o.contains("root") && o.contains("\n--\n"), "{o}");
         let _ = std::fs::remove_dir_all(&root);
