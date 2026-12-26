@@ -18,7 +18,7 @@ pub fn local_timezone() -> TimezoneInfo {
     let start = Utc.with_ymd_and_hms(year, 1, 1, 0, 0, 0).unwrap();
     let (jan, jul) = (offset_at(start), offset_at(Utc.with_ymd_and_hms(year, 7, 1, 0, 0, 0).unwrap()));
     let std_off = jan.min(jul);
-    let name = iana_name();
+    let name = zone_name();
     let mut tz = TimezoneInfo { bias: -std_off, standard_name: name.clone(), daylight_name: name, ..Default::default() };
     if jan == jul {
         return tz;
@@ -66,9 +66,15 @@ fn system_time(month: u32, weekday: u32, day: u32, hour: u32, month_days: u32) -
     SystemTime { month: months[(month - 1) as usize], day_of_week: days[weekday as usize % 7], day: occ, hour: hour as u16, minute: 0, second: 0, milliseconds: 0 }
 }
 
-/// Name der Zeitzone (IANA, z. B. «Europe/Zurich»); Windows zeigt ihn nur an, höchstens 31 Zeichen.
-fn iana_name() -> String {
-    std::env::var("TZ").ok().filter(|t| !t.is_empty()).or_else(|| iana_time_zone::get_timezone().ok()).unwrap_or_default().chars().take(31).collect()
+/// Name der Zeitzone, wie Windows sie führt («W. Europe Standard Time»): nur dann übernimmt der Server sie, der
+/// IANA-Name («Europe/Zurich») bleibt ohne Wirkung (an Windows Server 2025 geprüft). Höchstens 31 Zeichen.
+fn zone_name() -> String {
+    let iana = std::env::var("TZ").ok().filter(|t| !t.is_empty()).or_else(|| iana_time_zone::get_timezone().ok()).unwrap_or_default();
+    windows_zone(&iana).unwrap_or(&iana).chars().take(31).collect()
+}
+
+fn windows_zone(iana: &str) -> Option<&'static str> {
+    include_str!("windowszones.txt").lines().filter(|l| !l.starts_with('#')).find_map(|l| l.split_once('=').filter(|(_, z)| z.split(' ').any(|z| z == iana)).map(|(w, _)| w))
 }
 
 /// Gerätename für den Server: eigener Name, sonst der Rechnername (NetBIOS: höchstens 15 Zeichen).
@@ -272,6 +278,14 @@ pub fn rdp_file(c: &Connection) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_zonennamen() {
+        for (i, w) in [("Europe/Zurich", "W. Europe Standard Time"), ("America/New_York", "Eastern Standard Time"), ("Asia/Kolkata", "India Standard Time"), ("Etc/UTC", "UTC")] {
+            assert_eq!(windows_zone(i), Some(w), "{i}");
+        }
+        assert_eq!(windows_zone("Mond/Krater"), None);
+    }
 
     #[test]
     fn zeitzone_mit_sommerzeit() {
