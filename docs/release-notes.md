@@ -62,6 +62,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 ### Behoben
 
 - **Ziehen im Dateifenster:** Die Spaltenüberschrift bleibt nicht mehr als heller Balken stehen.
+- **RDP, freigegebener Ordner ohne Ton:** Der Ordner erscheint auf Windows jetzt auch, wenn «Ton übertragen» aus ist.
 - **RDP, Verbindung bricht direkt nach dem Anmelden ab:** wenn der Server beim Wechsel der Auflösung schon Daten für Zwischenablage oder Geräte schickt.
 - **Umgeleitete Konsolenausgabe unter Windows:** `sesam --version > datei`, Pipes und `2>&1` erhalten die Ausgabe wieder.
 - **Abgeschnittene Listen in den Einstellungen:** Zeilen werden nicht mehr gestaucht.

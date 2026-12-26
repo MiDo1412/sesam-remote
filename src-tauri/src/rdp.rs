@@ -722,6 +722,10 @@ async fn connect_once(t: &Target, hop: &Hop, seen: &SeenCert) -> Result<(Connect
         connector = connector.with_static_channel(CliprdrClient::new(f.lock().unwrap().build_cliprdr_backend()));
     }
     if t.share.is_some() || !t.opts.printers.is_empty() || t.opts.smartcard || t.opts.drives {
+        // Windows meldet sich auf «rdpdr» nur, wenn der Client auch «rdpsnd» anbietet; ohne Ton darum ein stummer Kanal.
+        if !t.audio {
+            connector = connector.with_static_channel(ironrdp_rdpsnd::client::Rdpsnd::new(Box::new(ironrdp_rdpsnd::client::NoopRdpsndBackend)));
+        }
         connector = connector.with_static_channel(devices_channel(t)?);
     }
 
@@ -1441,7 +1445,8 @@ async fn active(
                             }
                             continue;
                         }
-                        if !touch_hint {
+                        // Windows öffnet den Touch-Kanal erst nach der Anmeldung: die erste Minute nichts melden.
+                        if !touch_hint && started.elapsed() > std::time::Duration::from_secs(60) {
                             touch_hint = true;
                             emit(Event::Info("Dieser Server nimmt keine Touch-Eingaben an: ein Finger bedient die Maus.".into()));
                         }
