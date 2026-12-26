@@ -392,6 +392,8 @@ const SETTINGS = [
     { key: "features.assistant", label: "Assistent (KI) in der Shell", type: "bool", hint: "Modell und Adresse wie bei «Fehler erklären»" },
     { key: "assistant.read", label: "Assistent darf mitlesen bei", type: "json", shape: "ids", hint: "IDs der Verbindungen, deren letzte Zeilen er bekommt; leere Liste [] = bei keiner", example: '["web01"]' },
     { key: "features.kubernetes", label: "Kubernetes in der Shell", type: "bool", hint: "Rechte kommen aus der kubeconfig" },
+    { key: "features.telnet", label: "Telnet-Konsole", type: "bool", hint: "Unverschlüsselt; aus, wo es das nicht mehr geben soll" },
+    { key: "features.serial", label: "Serielle Konsole", type: "bool", hint: "Nur an Computern" },
     { key: "features.ports", label: "Ports und Tunnel in der Shell", type: "bool", hint: "Aus: Weiterleitungen der Verbindung laufen trotzdem" },
   ] },
   { group: "Updates", items: [
@@ -429,7 +431,7 @@ const targetChip = (t, removable) => {
 };
 const connCount = (p) => p.content.connections?.length ?? 0;
 const setCount = (p) => Object.keys(p.content.settings ?? {}).length + Object.keys(p.content.defaults ?? {}).length;
-const services = (c) => [c.rdpPort && "RDP", c.vncPort && "VNC", c.sshPort && "SSH", c.ftpPort && "FTP"].filter(Boolean);
+const services = (c) => [c.rdpPort && "RDP", c.vncPort && "VNC", c.sshPort && "SSH", c.telnetPort && !c.sshPort && "Telnet", c.serial && !c.sshPort && !c.telnetPort && "Seriell", c.ftpPort && "FTP"].filter(Boolean);
 const newestVersion = () => state.devices.map((d) => d.version).filter(Boolean).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
 const deviceStatus = (d) => {
   const age = Date.now() / 1000 - d.last_seen;
@@ -774,7 +776,7 @@ const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g
 function editConnection(i) {
   const d = state.draft;
   const c = i === null ? { name: "", address: "" } : structuredClone(d.content.connections[i]);
-  const svc = [["rdp", "RDP", 3389, "devices"], ["vnc", "VNC", 5900, "devices"], ["ssh", "SSH", 22, "shell"], ["ftp", "FTP", 21, "folder"]];
+  const svc = [["rdp", "RDP", 3389, "devices"], ["vnc", "VNC", 5900, "devices"], ["ssh", "SSH", 22, "shell"], ["ftp", "FTP", 21, "folder"], ["telnet", "Telnet", 23, "shell"]];
   const tri = (k, label) => `<label class="field">${label}<select name="${k}"><option value="">Person entscheidet</option><option value="true" ${c[k] === true ? "selected" : ""}>Ein</option><option value="false" ${c[k] === false ? "selected" : ""}>Aus</option></select></label>`;
   // Auswahl mit festen Werten; "" heisst «Person entscheidet» (Feld fehlt in der Datei), die Werte gehen als JSON durch.
   const pick = (k, label, opts) => `<label class="field">${label}<select name="${k}" data-json="1"><option value="">Person entscheidet</option>${opts.map(([v, l]) => `<option value='${esc(JSON.stringify(v))}' ${k in c && c[k] === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
@@ -793,6 +795,7 @@ function editConnection(i) {
           <label class="field">Domäne (RDP)<input name="rdpDomain" value="${esc(c.rdpDomain || "")}" placeholder="FIRMA" /></label></div>
         <div class="grid2">${tri("sharedClipboard", "Gemeinsame Zwischenablage")}${tri("playAudio", "Ton übertragen")}</div>
         <label class="field">Beim Verbinden ausführen (Shell)<textarea name="startupCommand" rows="2" style="min-height:0" class="mono" spellcheck="false" placeholder="cd /srv/app&#10;sudo -i">${esc(c.startupCommand || "")}</textarea><small>Sesam tippt die Zeilen nach dem Anmelden in jede neue SSH-Shell. Keine Passwörter.</small></label>
+        <label class="field">Serielle Konsole<input name="serial" class="mono" value="${esc(c.serial || "")}" placeholder="COM3 9600 8N1 none" pattern="(COM\\d+|/dev/\\S+) \\d+ [5-8][NEOneo][12] (none|hardware|software)" /><small>Anschluss, Baudrate, Format, Flusssteuerung (none, hardware, software). SSH und Telnet gehen vor.</small></label>
         <div style="font-weight:500;margin-top:4px">Remotedesktop (RDP)</div>
         <div class="grid2">${pick("rdpPerformance", "Darstellung", [["", "Beste Qualität"], ["balanced", "Ausgewogen (ohne Hintergrundbild)"], ["low", "Langsame Leitung"]])}${pick("rdpScale", "Skalierung", [[0, "Wie das Gerät"], [100, "100 %"], [125, "125 %"], [150, "150 %"], [175, "175 %"], [200, "200 %"]])}</div>
         <div class="grid2">${pick("rdpPrinters", "Drucker", [["", "Nicht weitergeben"], ["default", "Standarddrucker"], ["all", "Alle Drucker"]])}${pick("rdpClipboard", "Richtung der Zwischenablage", [["", "In beide Richtungen"], ["toRemote", "Nur zum Remotecomputer"], ["fromRemote", "Nur vom Remotecomputer"]])}</div>
@@ -825,7 +828,7 @@ function editConnection(i) {
     e.preventDefault();
     const out = { ...c };
     const str = (k) => { const v = f[k].value.trim(); if (v) out[k] = v; else delete out[k]; };
-    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain", "rdpStartProgram", "rdpStartDir", "rdpLoadBalance", "startupCommand"].forEach(str);
+    ["name", "address", "group", "os", "rdpUser", "user", "rdpGateway", "rdpDomain", "rdpStartProgram", "rdpStartDir", "rdpLoadBalance", "startupCommand", "serial"].forEach(str);
     for (const sel of f.querySelectorAll("select[data-json]")) { if (sel.value) out[sel.name] = JSON.parse(sel.value); else delete out[sel.name]; }
     for (const [k] of svc) {
       const p = Number(f[k + "Port"].value);
@@ -834,7 +837,7 @@ function editConnection(i) {
         out[k + "Port"] = p;
       } else delete out[k + "Port"];
     }
-    if (!svc.some(([k]) => out[k + "Port"])) return ($("#cf-err", dlg).textContent = "Mindestens einen Dienst wählen.");
+    if (!out.serial && !svc.some(([k]) => out[k + "Port"])) return ($("#cf-err", dlg).textContent = "Mindestens einen Dienst wählen.");
     if (out.rdpPort && out.vncPort) out.desktopProtocol ??= "rdp";
     else delete out.desktopProtocol;
     for (const k of ["sharedClipboard", "playAudio", "rdpTimeZone", "rdpSmartcard", "rdpDrives", "rdpMicrophone", "rdpAllMonitors"]) { const v = f[k].value; if (v) out[k] = v === "true"; else delete out[k]; }

@@ -2,6 +2,7 @@
 import { features, saveFeatures, type Features } from "./features";
 import { tr } from "./i18n";
 import { enhanceSelect } from "./menu";
+import { isMobile } from "./titlebar";
 import { askNotify, openTasks, tasks } from "./watch";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -13,6 +14,7 @@ export function initFeaturePane() {
     const k = el.dataset.feature as keyof Features;
     if (el instanceof HTMLInputElement) {
       el.checked = !!f[k];
+      if (k === "serial") el.closest("label")!.hidden = isMobile;
       el.onchange = () => (saveFeatures({ [k]: el.checked }), el.checked && k === "pulseNotify" && void askNotify());
     } else {
       // Vorgabe der IT ausserhalb der Liste (z. B. 45 Minuten): als eigenen Eintrag zeigen.

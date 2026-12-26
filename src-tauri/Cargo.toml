@@ -117,6 +117,8 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 dirs = "7"
 arboard = "3"
 portable-pty = "0.9"
+# Serielle Konsole (src/line.rs), MPL-2.0; ohne libudev, die Anschlüsse stehen unter /sys
+serialport = { version = "4", default-features = false }
 # Automatische Updates (src/update.rs): offizielles Tauri-Plugin, Signatur ed25519 (minisign) Pflicht
 tauri-plugin-updater = "2"
 # Löschen im Dateifenster (diese Seite): in den Papierkorb von Finder, Explorer bzw. Freedesktop statt endgültig

@@ -86,6 +86,9 @@ pub(crate) async fn shell_write(shells: State<'_, ssh::Shells>, sid: String, dat
     if let Some(t) = local_term(&sid) {
         return t.write(&data);
     }
+    if let Some(r) = line::send(&sid, line::Cmd::Data(data.clone())) {
+        return r;
+    }
     shells.0.lock().await.get(&sid).ok_or("Shell geschlossen")?.write(data).await
 }
 
@@ -103,6 +106,35 @@ pub(crate) fn term_open(profile: localterm::Spec, cols: u16, rows: u16, on_event
     localterm::TERMS.lock().unwrap().insert(sid.clone(), term);
     relay::SHELLS.lock().unwrap().insert(sid.clone(), relay);
     Ok(sid)
+}
+
+/// Konsole über Telnet oder die serielle Schnittstelle (`via`: "telnet" | "serial").
+#[tauri::command]
+pub(crate) async fn line_open(path: State<'_, LibraryPath>, id: String, via: String, cols: u16, rows: u16, on_event: Channel<ssh::ShellEvent>) -> Result<String, String> {
+    let c = find(&path, &id)?;
+    let relay = relay::Relay::new(on_event);
+    let tx = match via.as_str() {
+        "telnet" => line::telnet(&c.address, c.telnet_port.ok_or("Telnet ist für diese Verbindung ausgeschaltet")?, cols, rows, relay.clone()).await?,
+        "serial" => line::serial(&line::parse_serial(&c.serial)?, relay.clone())?,
+        _ => return Err("Unbekannte Konsole".into()),
+    };
+    let sid = new_sid(&c.id);
+    touch(&path, &c.id);
+    line::LINES.lock().unwrap().insert(sid.clone(), tx);
+    relay::SHELLS.lock().unwrap().insert(sid.clone(), relay);
+    Ok(sid)
+}
+
+/// BREAK auf der Leitung (seriell und Telnet).
+#[tauri::command]
+pub(crate) fn line_break(sid: String) -> Result<(), String> {
+    line::send(&sid, line::Cmd::Break).ok_or("Keine serielle Verbindung")?
+}
+
+/// Serielle Anschlüsse dieses Computers, USB-Adapter zuerst.
+#[tauri::command]
+pub(crate) async fn serial_ports() -> Vec<line::Port> {
+    tauri::async_runtime::spawn_blocking(line::ports).await.unwrap_or_default()
 }
 
 /// Erkanntes Betriebssystem eintragen (nur wenn noch keins gewählt ist), für das Symbol in der Bibliothek.
@@ -255,6 +287,9 @@ pub(crate) async fn shell_resize(shells: State<'_, ssh::Shells>, sid: String, co
     if let Some(t) = local_term(&sid) {
         return t.resize(cols.min(u16::MAX as u32) as u16, rows.min(u16::MAX as u32) as u16);
     }
+    if let Some(r) = line::send(&sid, line::Cmd::Resize(cols.min(u16::MAX as u32) as u16, rows.min(u16::MAX as u32) as u16)) {
+        return r;
+    }
     shells.0.lock().await.get(&sid).ok_or("Shell geschlossen")?.resize(cols, rows).await
 }
 
@@ -264,6 +299,7 @@ pub(crate) async fn shell_close(shells: State<'_, ssh::Shells>, sid: String) -> 
     if let Some(t) = localterm::TERMS.lock().unwrap().remove(&sid) {
         t.close();
     }
+    line::LINES.lock().unwrap().remove(&sid);
     if let Some(s) = shells.0.lock().await.remove(&sid) {
         s.close().await;
     }

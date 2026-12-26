@@ -120,6 +120,12 @@ pub struct Connection {
     /// SSH-Keepalive in Sekunden, 0 = aus.
     pub ssh_keepalive: u32,
     pub ssh_compression: bool,
+    /// Telnet-Konsole (unverschlüsselt), `None` = aus.
+    pub telnet_port: Option<u16>,
+    /// Serielle Konsole an diesem Computer, z. B. «COM3 115200 8N1 none» (line.rs), leer = aus.
+    pub serial: String,
+    /// Shell über Mosh (UDP) statt über die SSH-Verbindung (mosh.rs).
+    pub mosh: bool,
     /// Portweiterleitungen der Shell, je eine Regel wie `L8080 localhost:80`, `R9000 localhost:3000`, `D1080`.
     pub forwards: Vec<String>,
     /// Sprungserver (ProxyJump): ID einer anderen Verbindung der Bibliothek, leer = direkt.
@@ -213,6 +219,9 @@ impl Default for Connection {
             ssh_legacy: false,
             ssh_keepalive: 0,
             ssh_compression: false,
+            telnet_port: None,
+            serial: String::new(),
+            mosh: false,
             forwards: Vec::new(),
             jump_host: String::new(),
             ssh_agent: false,
@@ -304,6 +313,12 @@ impl Connection {
         crate::vnc::quality_encodings(&self.vnc_quality)?;
         if !["ssh", "ftp"].contains(&self.files_via.as_str()) {
             return Err("Unbekannter Weg für Dateien".into());
+        }
+        if !self.serial.is_empty() {
+            crate::line::parse_serial(&self.serial)?;
+        }
+        if self.telnet_port == Some(0) {
+            return Err("Telnet: ungültiger Port".into());
         }
         if self.forwards.len() > 32 {
             return Err("Höchstens 32 Weiterleitungen".into());
@@ -536,6 +551,14 @@ pub fn merge(target: &mut Connection, source: &Connection) -> Result<Vec<&'stati
         target.forwards.clone_from(&source.forwards);
         target.jump_host.clone_from(&source.jump_host);
         taken.push("SSH");
+    }
+    if target.telnet_port.is_none() && source.telnet_port.is_some() {
+        target.telnet_port = source.telnet_port;
+        taken.push("Telnet");
+    }
+    if target.serial.is_empty() && !source.serial.is_empty() {
+        target.serial.clone_from(&source.serial);
+        taken.push("Seriell");
     }
     if target.ftp_port.is_none() && source.ftp_port.is_some() {
         target.ftp_port = source.ftp_port;

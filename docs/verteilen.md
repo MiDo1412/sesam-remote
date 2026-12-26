@@ -31,7 +31,7 @@ JSON, UTF-8. Am einfachsten in Sesam einrichten und exportieren; die Datei enth�
 - **`id`**: empfohlen, Buchstaben, Ziffern und `-`, höchstens 64 Zeichen. Fehlt sie, bildet Sesam eine feste ID aus Name
   und Adresse; ändert sich eines davon, gilt die Verbindung dann als neu.
 - **Felder**: dieselben wie in der Bibliothek (`library.rs`, `Connection`, Namen in camelCase), z. B. `name`, `address`,
-  `group`, `os`, `vncPort`, `sshPort`, `rdpPort`, `ftpPort`, `user`, `rdpUser`, `rdpDomain`, `rdpGateway`, `jumpHost`,
+  `group`, `os`, `vncPort`, `sshPort`, `rdpPort`, `ftpPort`, `telnetPort`, `serial` (`"COM3 9600 8N1 none"`), `user`, `rdpUser`, `rdpDomain`, `rdpGateway`, `jumpHost`,
   `forwards`, `defaultView`, `sharedClipboard`, `startupCommand` (Befehle nach dem Anmelden, eine Zeile je Befehl;
   nur aus verteilten Dateien und der Sesam-Verwaltung, «Importieren» lässt sie weg).
   Für RDP ausserdem `rdpPerformance` (`""`, `balanced`, `low`),

@@ -1,4 +1,6 @@
 import { invoke, Channel } from "@tauri-apps/api/core";
+import { features } from "./features";
+import { isMobile } from "./titlebar";
 
 export interface Connection {
   id: string;
@@ -88,6 +90,12 @@ export interface Connection {
   /** Sekunden, 0 = aus */
   sshKeepalive: number;
   sshCompression: boolean;
+  /** Telnet-Konsole, null = aus */
+  telnetPort: number | null;
+  /** Serielle Konsole an diesem Computer: «COM3 115200 8N1 none», "" = aus */
+  serial: string;
+  /** Shell über Mosh (UDP): bleibt bei Netzwechsel und Ruhezustand bestehen */
+  mosh: boolean;
   /** Portweiterleitungen der Shell: «L8080 localhost:80», «R9000 localhost:3000», «D1080» */
   forwards: string[];
   /** Sprungserver: ID einer anderen Verbindung, "" = direkt */
@@ -202,6 +210,16 @@ export type Progress =
 export const desktopProtocol = (c: Connection): "vnc" | "rdp" | null =>
   c.rdpPort && (!c.vncPort || c.desktopProtocol === "rdp") ? "rdp" : c.vncPort ? "vnc" : null;
 
+/** Womit «Shell» verbindet: SSH, sonst Telnet oder die serielle Schnittstelle (nur an Computern). */
+export const shellVia = (c: Connection): "ssh" | "telnet" | "serial" | null =>
+  c.sshPort ? "ssh" : c.telnetPort && features().telnet ? "telnet" : c.serial && !isMobile && features().serial ? "serial" : null;
+/** «SSH · 22», «Telnet · 23», «COM3 · 9600» für Anzeigen; "" ohne Shell. */
+export const shellLabel = (c: Connection) => {
+  const via = shellVia(c);
+  const [port, baud] = c.serial?.split(/ (?=\d+ \w{3} \w+$)/) ?? [];
+  return via === "ssh" ? `SSH · ${c.sshPort}` : via === "telnet" ? `Telnet · ${c.telnetPort}` : via === "serial" ? `${port} · ${baud?.split(" ")[0]}` : "";
+};
+
 /** Womit «Dateien» verbindet; wie `Connection::files_over_ftp` in library.rs. */
 export const filesProtocol = (c: Connection): "ssh" | "ftp" | null =>
   c.ftpPort && (!c.sshPort || c.filesVia === "ftp") ? "ftp" : c.sshPort ? "ssh" : null;
@@ -298,6 +316,11 @@ export const api = {
     const ch = new Channel<ShellEvent>();
     ch.onmessage = onEvent;
     return invoke<string>("term_open", { profile: { command: profile.command, args: profile.args, cwd: profile.cwd ?? null, env: profile.env ?? {} }, cols, rows, onEvent: ch });
+  },
+  lineOpen: (id: string, via: string, cols: number, rows: number, onEvent: (e: ShellEvent) => void) => {
+    const ch = new Channel<ShellEvent>();
+    ch.onmessage = onEvent;
+    return invoke<string>("line_open", { id, via, cols, rows, onEvent: ch });
   },
   shellWrite: (sid: string, data: Uint8Array) => invoke<void>("shell_write", { sid, data: Array.from(data) }),
   sshPromptAnswer: (id: number, answers: string[] | null) => invoke<void>("ssh_prompt_answer", { id, answers }),

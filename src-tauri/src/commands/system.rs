@@ -46,7 +46,7 @@ pub(crate) async fn desktop_via_ssh(c: &Connection, port: u16) -> Result<(String
 #[tauri::command]
 pub(crate) async fn conn_reach(path: State<'_, LibraryPath>, id: String) -> Result<Option<u32>, String> {
     let c = find(&path, &id)?;
-    let ports: Vec<u16> = [c.rdp_port, c.vnc_port, c.ssh_port, c.ftp_port].into_iter().flatten().collect();
+    let ports: Vec<u16> = [c.rdp_port, c.vnc_port, c.ssh_port, c.ftp_port, c.telnet_port].into_iter().flatten().collect();
     let ms = wake::reach(&c.address, &ports).await;
     if ms.is_some() && c.mac.is_empty() {
         let host = c.address.clone();

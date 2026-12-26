@@ -14,7 +14,8 @@ import { SerializeAddon } from "@xterm/addon-serialize";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import "@xterm/xterm/css/xterm.css";
-import { api, HOSTKEY_UNKNOWN } from "./api";
+import { api, HOSTKEY_UNKNOWN, shellLabel, shellVia } from "./api";
+import { invoke } from "@tauri-apps/api/core";
 import { ask, askHostKey, askText, tell } from "./ui";
 import { fallbackAnchor, openMenu } from "./menu";
 import { ICON } from "./icons";
@@ -43,7 +44,10 @@ export function shellTab(ctx: TabCtx): TabHandle {
   const c = ctx.conn;
   // Lokales Terminal (Pseudo-Verbindung «local:…») oder SSH.
   const local = localProfile(c);
-  ctx.setSub(local ? `Lokal · ${local.name} · ${local.cwd || "Benutzerordner"}` : `SSH · ${c.user}@${c.address}:${c.sshPort}`);
+  const via = local ? null : shellVia(c);
+  const ssh = !local && via !== "telnet" && via !== "serial";
+  const baseSub = local ? "" : ssh ? `SSH · ${c.user}@${c.address}:${c.sshPort}` : via === "telnet" ? `Telnet · ${c.address}:${c.telnetPort} · ${tr("unverschlüsselt")}` : shellLabel(c);
+  ctx.setSub(local ? `Lokal · ${local.name} · ${local.cwd || "Benutzerordner"}` : baseSub);
   if (local && !local.cwd) void api.localHome().then((h) => ctx.setSub(`Lokal · ${local.name} · ${h}`)).catch(() => {});
   const status = ctx.status;
   status.textContent = "Verbinde …";
@@ -78,7 +82,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   term.loadAddon(new Unicode11Addon());
   term.unicode.activeVersion = "11";
   // Adressen auf dem Server selbst (localhost:3000 …) öffnet der Türöffner über SSH, alles andere der Browser.
-  term.loadAddon(new WebLinksAddon((ev, uri) => (ev.ctrlKey || ev.metaKey) && (!local && localAddress(uri) ? void door(uri) : /^https?:\/\//.test(uri) && void openUrl(uri))));
+  term.loadAddon(new WebLinksAddon((ev, uri) => (ev.ctrlKey || ev.metaKey) && (ssh && localAddress(uri) ? void door(uri) : /^https?:\/\//.test(uri) && void openUrl(uri))));
   const serialize = new SerializeAddon();
   term.loadAddon(serialize);
   term.open(host);
@@ -183,13 +187,14 @@ export function shellTab(ctx: TabCtx): TabHandle {
     await dropPaths(ev.payload.paths);
   });
   // iPad: aus «Dateien» auf die Shell ziehen
-  dropFiles(ctx.pane, () => ctx.isActive() && !!sid && !local, (paths) => dropPaths(paths));
+  dropFiles(ctx.pane, () => ctx.isActive() && !!sid && ssh, (paths) => dropPaths(paths));
   async function dropPaths(paths: string[]) {
     if (!sid) return;
     if (local) {
       send(paths.map(quote).join(" "));
       return term.focus();
     }
+    if (!ssh) return void tell("Nicht hochgeladen", "Über Telnet und die serielle Schnittstelle gibt es keine Dateiübertragung.");
     const s = sid;
     const dir = cwd || (await askText("Wohin hochladen?", `Den aktuellen Ordner der Shell kennt Sesam nicht (die Shell meldet ihn nicht). Ordner auf ${c.name}; leer = Home.`, "Hochladen", ""));
     if (dir === null) return;
@@ -206,7 +211,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
 
   // ---------- Türöffner: lokale Dienste des Servers über SSH im Browser ----------
   const hint = navigator.userAgent.includes("Mac") ? "⌘-Klick" : "Strg+Klick";
-  if (!local)
+  if (ssh)
     term.registerLinkProvider({
       provideLinks(y, done) {
         // shortcut: Spalten = Zeichen, bei breiten Zeichen davor stimmt der Bereich nicht ganz; umgebrochene Zeilen nicht erkannt.
@@ -508,9 +513,10 @@ export function shellTab(ctx: TabCtx): TabHandle {
     snipBtn,
     bellBtn,
     ...(assistant ? [toolButton(ICON.assistant, "Assistent", () => assistant.toggle(), { secondary: true, shortcut: "Strg+Umschalt+J" })] : []),
-    ...(local ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
-    ...(features().kubernetes ? [kubeBtn] : []),
-    ...(local ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
+    ...(!ssh ? [] : [...(features().ports ? [doorsBtn] : []), ...(features().containers ? [contBtn] : [])]),
+    ...(features().kubernetes && (local || ssh) ? [kubeBtn] : []),
+    ...(local || ssh ? [] : [toolButton(ICON.disconnect, "Unterbrechung senden", () => sid && void invoke("line_break", { sid }).catch((e) => (status.textContent = String(e))), { secondary: true, shortcut: "BREAK" })]),
+    ...(!ssh ? [] : [toolButton(ICON.shell, "Gehaltene Sitzungen", () => void heldSessions(), { secondary: true, shortcut: "tmux auf dem Server" })]),
     toolButton(ICON.eye, "Gedächtnis für diese Verbindung ein/aus", () => {
       status.textContent = !toggleExclude(c) ? "Von der IT vorgegeben" : remembers(c) ? "Ausgaben dieser Verbindung kommen ins Gedächtnis." : termSettings().memory ? "Ausgaben dieser Verbindung werden nicht gemerkt." : "Das Gedächtnis ist in den Einstellungen ausgeschaltet.";
     }, { secondary: true }),
@@ -570,7 +576,6 @@ export function shellTab(ctx: TabCtx): TabHandle {
 
   // ---------- Rechner: Raspberry Pi, Temperatur, Unterspannung ----------
   // Einmal nach dem Verbinden, dann jede Minute, solange der Tab sichtbar ist (vcgencmd nur auf Raspberry Pi OS).
-  const baseSub = local ? "" : `SSH · ${c.user}@${c.address}:${c.sshPort}`;
   let hostTimer = 0;
   const watchHost = async () => {
     clearTimeout(hostTimer);
@@ -592,7 +597,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   /** Nach dem ersten Abbruch einer laufenden Shell einmal anbieten, sie künftig auf dem Server zu halten. */
   const offerHold = async () => {
     const key = `sesam.holdAsked.${c.id}`;
-    if (local || c.persistShell === "tmux" || c.id.startsWith("quick-") || localStorage.getItem(key)) return;
+    if (!ssh || c.persistShell === "tmux" || c.id.startsWith("quick-") || localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");
     if (!(await ask("Shell auf dem Server halten?", `Die Verbindung zu ${c.name} ist abgebrochen. Mit tmux auf dem Server läuft die Shell dort weiter, und Sesam hängt sie beim Neuverbinden wieder an; laufende Befehle gehen nicht verloren. Sesam installiert dafür nichts; fehlt tmux, läuft die Shell wie bisher.`, "Künftig halten", "Nein danke"))) return;
     await api.connSetPersist(c.id, true).catch(() => {});
@@ -645,6 +650,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
           handoffDone(at.token);
           api.shellResize(sid, term.cols, term.rows).catch(() => {});
         } else if (local) sid = await api.termOpen(local, term.cols || 80, term.rows || 24, onEvent);
+        else if (!ssh) sid = await api.lineOpen(c.id, via!, term.cols || 80, term.rows || 24, onEvent);
         else sid = await api.shellOpen(c.id, term.cols || 80, term.rows || 24, trust, onEvent, ctx.slot());
         status.textContent = "";
         flushEarly();
@@ -653,14 +659,14 @@ export function shellTab(ctx: TabCtx): TabHandle {
         // «Beim Verbinden ausführen» der Verbindung; gehaltene Shells (tmux) nur beim ersten Verbinden des Tabs, sonst
         // liefe es beim Wiederanhängen in die laufende Sitzung.
         // shortcut: eine gehaltene Sitzung aus einem früheren Tab bekommt die Zeilen trotzdem; erkennen hiesse tmux vorher fragen.
-        else if (!at && !local && c.startupCommand?.trim() && (c.persistShell !== "tmux" || !startedOnce)) {
+        else if (!at && ssh && c.startupCommand?.trim() && (c.persistShell !== "tmux" || !startedOnce)) {
           const lines = c.startupCommand.split("\n").map((l) => l.trim()).filter(Boolean);
           setTimeout(() => send(lines.join("\r") + "\r"), 400);
         }
         startedOnce = true;
         ctx.setState("connected");
         if (ctx.isActive()) term.focus();
-        if (!local) void (watchHost(), refreshDoors());
+        if (ssh) void (watchHost(), refreshDoors());
       } catch (e) {
         const msg = String(e);
         if (trust === null && msg.startsWith(HOSTKEY_UNKNOWN)) {
@@ -687,7 +693,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
       term.write("\r\n\x1b[2m— Neu verbinden —\x1b[0m\r\n");
       void connect();
     },
-    autoReconnect: !local,
+    autoReconnect: !local && via !== "serial",
     handoff: () => (sid ? { sid, state: bufferText() } : null),
     release() {
       handedOff = true;

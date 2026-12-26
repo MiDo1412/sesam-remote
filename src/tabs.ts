@@ -1,6 +1,6 @@
 /** Sitzungen als Tabs. «Bibliothek» und «Minimieren» lassen sie im Hintergrund weiterlaufen; erst «Trennen» beendet sie. */
 import { tr } from "./i18n";
-import { desktopProtocol, filesProtocol, type Connection, type Workspace } from "./api";
+import { desktopProtocol, filesProtocol, shellVia, type Connection, type Workspace } from "./api";
 import type { Command } from "./palette";
 import { ICON, onApple } from "./icons";
 import { openMenu, setFallbackAnchor } from "./menu";
@@ -234,7 +234,7 @@ const KIND_LABEL: Record<Kind, string> = { desktop: "Desktop", shell: "Shell", f
 /** Verbindung für `kind` zum selben Rechner: diese, wenn sie es kann, sonst ein Eintrag der Bibliothek mit derselben Adresse. */
 export function sameHost(conn: Connection, kind: Kind, all: Connection[] = library()): Connection | null {
   if (conn.id.startsWith("local:")) return null;
-  const can = (c: Connection) => (kind === "desktop" ? !!desktopProtocol(c) : kind === "files" ? !!filesProtocol(c) : !!c.sshPort);
+  const can = (c: Connection) => (kind === "desktop" ? !!desktopProtocol(c) : kind === "files" ? !!filesProtocol(c) : !!shellVia(c));
   if (can(conn)) return conn;
   const host = conn.address.trim().toLowerCase();
   return all.find((c) => c.id !== conn.id && c.address.trim().toLowerCase() === host && can(c)) ?? null;

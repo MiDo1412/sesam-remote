@@ -176,6 +176,7 @@ pub(crate) async fn conn_diagnose(path: State<'_, LibraryPath>, id: String, serv
         "rdp" => c.rdp_port,
         "vnc" => c.vnc_port,
         "ftp" => c.ftp_port,
+        "telnet" => c.telnet_port,
         _ => return Err("Unbekannter Dienst".into()),
     }
     .ok_or_else(|| format!("{} ist für «{}» ausgeschaltet", service.to_uppercase(), c.name))?;

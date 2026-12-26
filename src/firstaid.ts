@@ -3,6 +3,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { api, desktopProtocol, filesProtocol, type Connection } from "./api";
 import { openPermissions } from "./permissions";
+import { tell } from "./ui";
 
 interface Step {
   key: string;
@@ -12,14 +13,14 @@ interface Step {
   hint: "" | "wake" | "localnet" | "tunnel" | "creds" | "trust";
 }
 
-export type Service = "ssh" | "rdp" | "vnc" | "ftp";
-const LABEL: Record<Service, string> = { ssh: "SSH (Shell)", rdp: "RDP (Desktop)", vnc: "VNC (Desktop)", ftp: "FTP (Dateien)" };
+export type Service = "ssh" | "rdp" | "vnc" | "ftp" | "telnet";
+const LABEL: Record<Service, string> = { ssh: "SSH (Shell)", rdp: "RDP (Desktop)", vnc: "VNC (Desktop)", ftp: "FTP (Dateien)", telnet: "Telnet (Shell)" };
 
 /** Dienst passend zur Ansicht (Desktop, Shell, Dateien). */
 export function serviceOf(c: Connection, view: "desktop" | "shell" | "files"): Service | null {
   if (view === "desktop") return desktopProtocol(c);
   if (view === "files") return filesProtocol(c) === "ftp" ? "ftp" : c.sshPort ? "ssh" : null;
-  return c.sshPort ? "ssh" : null;
+  return c.sshPort ? "ssh" : c.telnetPort ? "telnet" : null;
 }
 
 export interface FirstAidActions {
@@ -29,7 +30,8 @@ export interface FirstAidActions {
 }
 
 export function openFirstAid(c: Connection, service: Service | null, act: FirstAidActions) {
-  const offered = (["rdp", "vnc", "ssh", "ftp"] as Service[]).filter((s) => ({ ssh: c.sshPort, rdp: c.rdpPort, vnc: c.vncPort, ftp: c.ftpPort })[s]);
+  const offered = (["rdp", "vnc", "ssh", "telnet", "ftp"] as Service[]).filter((s) => ({ telnet: c.telnetPort, ssh: c.sshPort, rdp: c.rdpPort, vnc: c.vncPort, ftp: c.ftpPort })[s]);
+  if (!offered.length) return void tell("Serielle Konsole", "Kabel und Adapter prüfen, dann Baudrate und Format mit dem Handbuch des Geräts vergleichen. Zeichensalat heisst fast immer: falsche Baudrate. Bleibt es leer, einmal Enter drücken.");
   let svc: Service = service && offered.includes(service) ? service : offered[0];
   const dlg = document.createElement("dialog");
   dlg.className = "first-aid";

@@ -1,5 +1,6 @@
 /** Befehlspalette (Strg+Umschalt+P, macOS ⌘⇧P): Verbindungen öffnen und Aktionen ausführen, per Tastatur filterbar. */
 import type { Connection } from "./api";
+import { shellVia } from "./api";
 
 export interface Command {
   label: string;
@@ -107,7 +108,7 @@ export function connectionCommands(c: Connection, open: (c: Connection, view: "d
   const out: Command[] = [];
   const hint = c.address;
   if (has.desktop) out.push({ label: `${c.name}: Desktop öffnen`, hint, keywords: `${c.group} rdp vnc`, run: () => open(c, "desktop") });
-  if (c.sshPort) out.push({ label: `${c.name}: Shell öffnen`, hint, keywords: `${c.group} ssh terminal`, run: () => open(c, "shell") });
+  if (shellVia(c)) out.push({ label: `${c.name}: Shell öffnen`, hint, keywords: `${c.group} ssh terminal telnet seriell`, run: () => open(c, "shell") });
   if (has.files) out.push({ label: `${c.name}: Dateien öffnen`, hint, keywords: `${c.group} sftp ftp`, run: () => open(c, "files") });
   return out;
 }

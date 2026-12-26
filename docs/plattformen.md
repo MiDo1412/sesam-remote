@@ -36,6 +36,8 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Assistent in der Shell (eigener Schlüssel oder lokales Modell) | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes über den Server | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes mit dem kubectl dieses Geräts | ✓ | ✓ | ✓ | – |
+| Telnet-Konsole | ✓ | ✓ | ✓ | ✓ |
+| Serielle Konsole (USB-Adapter, COM-Anschluss) | ✓ | ✓ | ✓ | – (iPadOS gibt Apps keinen Zugriff) |
 | Server-Puls, geplante Aufgaben (solange Sesam offen ist) | ✓ | ✓ | ✓ | ✓ |
 | Rechtsklick kopiert die Markierung (Einstellungen › Shell, aus) | ✓ | ✓ | ✓ | ✓ mit Maus/Trackpad |
 | Beim Verbinden ausführen (Befehle nach dem Anmelden) | ✓ | ✓ | ✓ | ✓ |

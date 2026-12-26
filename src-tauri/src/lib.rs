@@ -35,6 +35,7 @@ mod passwordless;
 mod perms;
 mod policy;
 mod ports;
+mod line;
 mod kube;
 mod record;
 #[cfg(target_os = "linux")]
@@ -420,6 +421,9 @@ pub fn run() {
             ai_key,
             ai_explain,
             ai_chat,
+            line_open,
+            line_break,
+            serial_ports,
             kube_open,
             kube_list,
             kube_act,

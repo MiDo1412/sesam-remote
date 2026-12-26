@@ -100,7 +100,7 @@ pub async fn network(host: &str, port: u16, service: &str, send: &impl Fn(Step))
         }
     };
     // RD-Gateway (HTTPS) grüsst nicht von selbst; der offene Port genügt hier, den Rest prüft die Anmeldung.
-    if service == "gateway" {
+    if service == "gateway" || service == "telnet" {
         return true;
     }
     let greet = "Begrüssung des Dienstes";

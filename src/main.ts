@@ -1,6 +1,7 @@
 import "./i18n"; // zuerst: übersetzt alles, was danach ins DOM kommt
 import { deText, locale, tr } from "./i18n";
-import { api, CERT_CHANGED, CERT_UNKNOWN, desktopProtocol, filesProtocol, ftpLabel, type Connection, type Group, type Workspace } from "./api";
+import { api, CERT_CHANGED, CERT_UNKNOWN, desktopProtocol, filesProtocol, shellLabel, shellVia, ftpLabel, type Connection, type Group, type Workspace } from "./api";
+import { features } from "./features";
 import { ICON } from "./icons";
 import { groupDot, groupMenu, initGroups, moveGroupBefore } from "./groups";
 import { shellTab } from "./shell";
@@ -267,7 +268,7 @@ const savePrefs = () => {
     /* nicht gemerkt */
   }
 };
-const services = (c: Connection) => [c.rdpPort && "RDP", c.vncPort && "VNC", c.sshPort && "SSH", c.ftpPort && "FTP"].filter(Boolean) as string[];
+const services = (c: Connection) => [c.rdpPort && "RDP", c.vncPort && "VNC", c.sshPort && "SSH", !c.sshPort && ({ telnet: "Telnet", serial: "Seriell" } as Record<string, string>)[shellVia(c) ?? ""], c.ftpPort && "FTP"].filter(Boolean) as string[];
 const byName = (a: Connection, b: Connection) => a.name.localeCompare(b.name, locale, { numeric: true });
 const SORT: Record<SortKey, (a: Connection, b: Connection) => number> = {
   name: byName,
@@ -404,7 +405,7 @@ function renderFoot() {
     ...(known.length ? [el("span", {}, `${known.filter((x) => reachOf.get(x.id) !== null).length} von ${known.length} erreichbar`)] : []),
   );
 }
-const canOpen = (c: Connection, v: "desktop" | "shell" | "files") => (v === "desktop" ? !!desktopProtocol(c) : v === "shell" ? !!c.sshPort : !!filesProtocol(c));
+const canOpen = (c: Connection, v: "desktop" | "shell" | "files") => (v === "desktop" ? !!desktopProtocol(c) : v === "shell" ? !!shellVia(c) : !!filesProtocol(c));
 function openPicked(c: Connection) {
   if (isPhone) return;
   const first = performance.now() - lastPick.t < DOUBLE_MS * 2 ? items.find((x) => x.id === lastPick.id) : undefined;
@@ -478,7 +479,7 @@ function render() {
   $("grid").replaceChildren(
     ...(list ? [] : visible).map((c) => {
       const proto = desktopProtocol(c);
-      const kind = proto ? proto.toUpperCase() : c.sshPort ? "Shell" : c.ftpPort ? "FTP" : "–";
+      const kind = proto ? proto.toUpperCase() : shellVia(c) ? "Shell" : c.ftpPort ? "FTP" : "–";
       const card = el(
         "button",
         { type: "button", class: "card", "aria-pressed": String(c.id === selected), "data-id": c.id },
@@ -585,7 +586,7 @@ function doorButtons(c: Connection) {
   return (
     [
       ["desktop", ICON.desktop, "Desktop", !!desktopProtocol(c)],
-      ["shell", ICON.shell, "Shell", !!c.sshPort],
+      ["shell", ICON.shell, "Shell", !!shellVia(c)],
       ["files", ICON.folder, "Dateien", !!filesProtocol(c)],
     ] as const
   )
@@ -864,7 +865,7 @@ function renderDetails() {
   closeBtn.onclick = () => setDetails(false);
   // Grosser Knopf = Standardansicht der Verbindung (sonst die erste, die es gibt); die anderen beiden darunter.
   const wake = reachOf.get(c.id) === null && !!c.mac;
-  const has = { desktop: !!desktopProtocol(c), shell: !!c.sshPort, files: !!filesProtocol(c) };
+  const has = { desktop: !!desktopProtocol(c), shell: !!shellVia(c), files: !!filesProtocol(c) };
   const VIEWS = ["desktop", "shell", "files"] as const;
   const main = mainView(c);
   const door = (v: (typeof VIEWS)[number], big: boolean) => {
@@ -888,7 +889,7 @@ function renderDetails() {
       fact("Adresse", c.address),
       fact("Benutzer", c.user || "–"),
       fact("Desktop", desktopProtocol(c) === "rdp" ? `RDP · ${c.rdpPort}` : c.vncPort ? `VNC · ${c.vncPort}` : "aus"),
-      fact("Shell", c.sshPort ? `SSH · ${c.sshPort}` : "aus"),
+      fact("Shell", shellLabel(c) || "aus"),
       fact("Dateien", filesProtocol(c) === "ftp" ? `${ftpLabel(c)} · ${c.ftpPort}` : c.sshPort ? `SFTP · ${c.sshPort}` : "aus"),
       fact("Anmeldung", c.hasPassword || c.hasKey || c.hasVncPassword || c.hasRdpPassword || c.credentialId || c.rdpCredentialId || c.vncCredentialId ? "Im Tresor" : "Keine gespeichert"),
       fact("Schlüssel", c.hasKey ? "Im Tresor" : "–"),
@@ -996,7 +997,7 @@ async function cardMenu(anchor: HTMLElement, c: Connection) {
   // Aufbau (Runde 17): Öffnen · Verbindung · Hilfe · Neu und Verknüpfungen · Löschen. Nur was geht, jeder Eintrag mit Symbol.
   const doors: [Connection["defaultView"], string, string, boolean][] = [
     ["desktop", ICON.desktop, "Desktop", !!desktopProtocol(c)],
-    ["shell", ICON.shell, "Shell", !!c.sshPort],
+    ["shell", ICON.shell, "Shell", !!shellVia(c)],
     ["files", ICON.folder, "Dateien", !!filesProtocol(c)],
   ];
   const usable = doors.filter((d) => d[3]);
@@ -1076,7 +1077,7 @@ function firstAid(c: Connection, service: Service | null) {
   openFirstAid(c, service, {
     edit: (x) => edit(x),
     wake: (x) => void wakeAndOpen(x),
-    connect: (x, svc) => open(x, svc === "ssh" ? "shell" : svc === "ftp" ? "files" : "desktop"),
+    connect: (x, svc) => open(x, svc === "ssh" || svc === "telnet" ? "shell" : svc === "ftp" ? "files" : "desktop"),
   });
 }
 addEventListener("sesam:first-aid", (e) => {
@@ -1154,7 +1155,7 @@ function openView(c: Connection, view: Connection["defaultView"], fullscreen = f
 
 /** Standardansicht, sonst die erste, die die Verbindung hat (Desktop kann ausgeschaltet sein). */
 function mainView(c: Connection): Connection["defaultView"] {
-  const has = { desktop: !!desktopProtocol(c), shell: !!c.sshPort, files: !!filesProtocol(c) };
+  const has = { desktop: !!desktopProtocol(c), shell: !!shellVia(c), files: !!filesProtocol(c) };
   return has[c.defaultView] ? c.defaultView : (["desktop", "shell", "files"] as const).find((v) => has[v]) ?? "desktop";
 }
 function open(c: Connection, view: Connection["defaultView"]) {
@@ -1267,6 +1268,9 @@ const blank = (): Connection => ({
   sshLegacy: false,
   sshKeepalive: 0,
   sshCompression: false,
+  telnetPort: null,
+  serial: "",
+  mosh: false,
   forwards: [],
   jumpHost: "",
   mac: "",
@@ -1331,7 +1335,8 @@ function edit(c: Connection | null, asNew = false) {
   syncRdpTarget();
   f.rdpPassword.value = "";
   form.querySelector<HTMLInputElement>(`[name=desktopProtocol][value=${editing.desktopProtocol}]`)!.checked = true;
-  f.sshOn.checked = editing.sshPort !== null;
+  f.sshOn.checked = editing.sshPort !== null || !!editing.telnetPort || !!editing.serial;
+  setLine(editing);
   f.sshPort.value = String(editing.sshPort ?? 22);
   f.ftpOn.checked = editing.ftpPort !== null;
   f.ftpPort.value = String(editing.ftpPort ?? 21);
@@ -1463,7 +1468,9 @@ $("editor-search").addEventListener("input", (e) => findOption((e.target as HTML
 /** Formularnamen für Felder, die im Formular anders heissen (Schalter plus Port, Auswahl statt Ja/Nein). */
 const LOCK_NAMES: Record<string, string[]> = {
   vncPort: ["vncOn", "vncPort"],
-  sshPort: ["sshOn", "sshPort"],
+  sshPort: ["sshOn", "sshPort", "shellVia"],
+  telnetPort: ["sshOn", "telnetPort", "shellVia"],
+  serial: ["sshOn", "serialPort", "serialBaud", "serialMode", "serialFlow", "shellVia"],
   rdpPort: ["rdpOn", "rdpPort"],
   ftpPort: ["ftpOn", "ftpPort"],
   ftpActive: ["ftpMode"],
@@ -1522,15 +1529,63 @@ function showPwHint(prefix: "pw" | "vnc-pw" | "rdp-pw" | "gw-pw", stored: boolea
 function syncDesktopRow() {
   const on = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).checked;
   $("desktop-protocol-row").hidden = !(on("vncOn") && on("rdpOn"));
-  $("files-via-row").hidden = !(on("sshOn") && on("ftpOn"));
+  const via = form.querySelector<HTMLInputElement>("[name=shellVia]:checked")?.value ?? "ssh";
+  const ssh = on("sshOn") && via === "ssh";
+  for (const e of form.querySelectorAll<HTMLElement>("[data-via]")) e.hidden = e.dataset.via !== via;
+  for (const e of form.querySelectorAll<HTMLElement>("[data-ssh-only]")) e.hidden = !ssh;
+  // Eine reine serielle Konsole hat keine Netzwerkadresse.
+  (form.elements.namedItem("address") as HTMLInputElement).required = !(on("sshOn") && via === "serial");
+  $("files-via-row").hidden = !(ssh && on("ftpOn"));
   // Erweitert: nur die Gruppen der Dienste, die diese Verbindung benutzt (sonst stand bei FTP alles zu RDP und SSH da).
   $("rdp-advanced").hidden = !on("rdpOn");
   $("rdp-display").hidden = !on("rdpOn");
   $("rdp-devices").hidden = !on("rdpOn");
-  $("ssh-advanced").hidden = !on("sshOn");
+  $("ssh-advanced").hidden = !ssh;
   $("advanced").hidden = !(on("rdpOn") || on("vncOn") || on("ftpOn"));
 }
 for (const n of ["vncOn", "rdpOn", "sshOn", "ftpOn"]) (form.elements.namedItem(n) as HTMLInputElement).addEventListener("change", syncDesktopRow);
+
+// ---------- Shell über SSH, Telnet oder seriell ----------
+const lineMenus = ["serialBaud", "serialMode", "serialFlow"].map((n) => enhanceSelect(formEls.namedItem(n) as HTMLSelectElement));
+for (const r of form.querySelectorAll<HTMLInputElement>("[name=shellVia]"))
+  r.addEventListener("change", () => {
+    servicesTouched = true;
+    syncDesktopRow();
+    if (r.value === "serial") void loadSerialPorts();
+  });
+/** Angeschlossene serielle Anschlüsse vorschlagen; der erste USB-Adapter wird eingetragen, wenn noch keiner gewählt ist. */
+async function loadSerialPorts() {
+  const list = await invoke<{ name: string; label: string }[]>("serial_ports").catch(() => []);
+  $("serial-ports").replaceChildren(...list.map((p) => el("option", { value: p.name }, p.label)));
+  const inp = formEls.namedItem("serialPort") as HTMLInputElement;
+  if (!inp.value && list[0]?.label) inp.value = list[0].name;
+  $("serial-note").textContent = list.length ? list.filter((p) => p.label).map((p) => `${p.name}: ${p.label}`).join(" · ") : "Kein Anschluss gefunden. Adapter einstecken und das Feld neu anklicken.";
+}
+(formEls.namedItem("serialPort") as HTMLInputElement).addEventListener("focus", () => void loadSerialPorts());
+function setLine(c: Connection) {
+  const f = form.elements as unknown as Record<string, HTMLInputElement>;
+  const m = /^(.*) (\d+) (\w{3}) (\w+)$/.exec(c.serial ?? "");
+  const via = c.sshPort ? "ssh" : c.telnetPort ? "telnet" : c.serial ? "serial" : "ssh";
+  form.querySelector<HTMLInputElement>(`[name=shellVia][value=${via}]`)!.checked = true;
+  // Ausgeschaltet (Einstellungen › Funktionen) oder auf diesem Gerät nicht möglich: nur zeigen, wenn die Verbindung es nutzt.
+  const offer: Record<string, boolean> = { ssh: true, telnet: features().telnet, serial: features().serial && !isMobile };
+  let n = 0;
+  for (const r of form.querySelectorAll<HTMLInputElement>("[name=shellVia]")) {
+    const show = offer[r.value] || r.value === via;
+    r.closest("label")!.hidden = !show;
+    n += Number(show);
+  }
+  $("shell-via-row").hidden = n < 2;
+  f.telnetPort.value = String(c.telnetPort ?? 23);
+  f.serialPort.value = m?.[1] ?? "";
+  for (const [k, v] of [["serialBaud", m?.[2] ?? "115200"], ["serialMode", m?.[3] ?? "8N1"], ["serialFlow", m?.[4] ?? "none"]]) {
+    const sel = formEls.namedItem(k) as HTMLSelectElement;
+    if (![...sel.options].some((o) => o.value === v)) sel.add(new Option(v, v));
+    sel.value = v;
+  }
+  lineMenus.forEach((x) => x.sync());
+  if (via === "serial") void loadSerialPorts();
+}
 // Implizites FTPS läuft meist auf 990, die anderen auf 21.
 ftpSecurity.addEventListener("change", () => {
   const p = formEls.namedItem("ftpPort") as HTMLInputElement;
@@ -1601,13 +1656,18 @@ form.onsubmit = async (ev) => {
   const s = (k: string) => String(fd.get(k) ?? "").trim();
   const port = (on: string, k: string) => (fd.get(on) ? Number(s(k)) || null : null);
   const ed = editing;
+  const via = s("shellVia");
+  const serial = fd.get("sshOn") && via === "serial" ? [s("serialPort"), s("serialBaud"), s("serialMode"), s("serialFlow")].join(" ") : "";
+  if (serial && !s("serialPort")) return void ($("editor-error").textContent = "Bitte den seriellen Anschluss wählen.");
   const c: Connection = {
     ...editing,
     name: s("name"),
     group: s("group"),
-    address: s("address"),
+    address: s("address") || serial.split(" ")[0],
     vncPort: port("vncOn", "vncPort"),
-    sshPort: port("sshOn", "sshPort"),
+    sshPort: via === "ssh" ? port("sshOn", "sshPort") : null,
+    telnetPort: via === "telnet" ? port("sshOn", "telnetPort") : null,
+    serial,
     rdpPort: port("rdpOn", "rdpPort"),
     rdpDomain: s("rdpDomain"),
     rdpUser: fd.get("rdpOwn") ? s("rdpUser") : "",

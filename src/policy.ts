@@ -128,6 +128,8 @@ const CONTROLS: Record<string, string> = {
   "features.assistant": "[data-feature=assistant]",
   "assistant.read": "", // Häkchen je Verbindung im Assistenten (assistant.ts)
   "features.kubernetes": "[data-feature=kubernetes]",
+  "features.telnet": "[data-feature=telnet]",
+  "features.serial": "[data-feature=serial]",
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

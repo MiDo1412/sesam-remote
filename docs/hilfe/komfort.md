@@ -84,6 +84,15 @@ Der Knopf **Kubernetes** in der Shell zeigt Pods, Anwendungen (Deployments, Stat
 - **Port öffnen …** startet `kubectl port-forward` in einem neuen Tab und holt den Port über SSH hierher. Strg+C im Tab beendet ihn.
 - **Neu starten**, **Skalieren …** und **Pod löschen …** fragen vorher.
 
+## Telnet und serielle Konsole
+
+Für Switches, Router und Geräte ohne SSH. In der Verbindung unter **Shell und Dateien** bei «Über» **Telnet** oder **Seriell** wählen.
+
+- **Seriell** (nur an Computern): Adapter einstecken, Sesam schlägt den Anschluss vor. Die Baudrate steht im Handbuch des Geräts; oft 9600 (Switches) oder 115200 (Raspberry Pi, Router). Zeichensalat heisst fast immer: falsche Baudrate. Bleibt es leer, einmal Enter drücken.
+- **Telnet** ist unverschlüsselt: Passwort und Eingaben kann jeder im selben Netz mitlesen. Nur für Geräte ohne SSH.
+- **Unterbrechung senden** (BREAK) in der Werkzeugleiste, etwa um einen Cisco-Switch beim Start in ROMMON zu bringen.
+- Unter Linux braucht der Zugriff auf den Anschluss die Gruppe `dialout`: `sudo usermod -aG dialout $USER`, danach neu anmelden.
+
 ## Server-Puls
 
 Einstellungen › Funktionen › **Zustand der Server prüfen**: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate
