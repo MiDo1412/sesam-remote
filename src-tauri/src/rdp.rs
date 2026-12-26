@@ -546,7 +546,7 @@ impl tokio::io::AsyncWrite for Stream {
     }
 }
 /// Kette gegen die Vertrauensstellen des Systems (macOS und iPad: Schlüsselbund, Windows: Zertifikatspeicher).
-fn system_trusts(chain: &[rustls::pki_types::CertificateDer<'_>], host: &str) -> bool {
+pub fn system_trusts(chain: &[rustls::pki_types::CertificateDer<'_>], host: &str) -> bool {
     use rustls::client::danger::ServerCertVerifier;
     let Some((leaf, rest)) = chain.split_first() else { return false };
     let Ok(name) = rustls::pki_types::ServerName::try_from(host.to_string()) else { return false };

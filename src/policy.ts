@@ -131,6 +131,9 @@ const CONTROLS: Record<string, string> = {
   "features.telnet": "[data-feature=telnet]",
   "features.mosh": "[data-feature=mosh]",
   "features.serial": "[data-feature=serial]",
+  "features.cloud": "[data-feature=cloud]",
+  "cloud.minutes": "[data-feature=cloudMinutes]",
+  "cloud.sources": "", // Dialog zeigt sie gesperrt, das Token trägt jede Person selbst ein (cloud.ts)
   "ai.model": "#settings-ai-model",
   "ai.url": "#settings-ai-url, [name=aiProvider]",
 };

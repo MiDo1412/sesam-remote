@@ -2,6 +2,7 @@
 import { features, saveFeatures, type Features } from "./features";
 import { tr } from "./i18n";
 import { enhanceSelect } from "./menu";
+import { openCloud, sources } from "./cloud";
 import { isMobile } from "./titlebar";
 import { askNotify, openTasks, tasks } from "./watch";
 
@@ -19,7 +20,7 @@ export function initFeaturePane() {
     } else {
       // Vorgabe der IT ausserhalb der Liste (z. B. 45 Minuten): als eigenen Eintrag zeigen.
       const v = String(f[k]);
-      if (![...el.options].some((o) => o.value === v)) el.add(new Option(k === "pulseMinutes" ? tr("Alle {} Minuten").replace("{}", v) : `${v} %`, v));
+      if (![...el.options].some((o) => o.value === v)) el.add(new Option(k !== "pulseDisk" ? tr("Alle {} Minuten").replace("{}", v) : `${v} %`, v));
       el.value = v;
       el.onchange = () => {
         saveFeatures({ [k]: Number(el.value) });
@@ -35,4 +36,11 @@ export function initFeaturePane() {
   };
   count();
   $("settings-tasks").onclick = () => void openTasks().then(() => document.querySelector("dialog:has(.tasks)")?.addEventListener("close", count));
+  const clouds = () => ($("settings-cloud-state").textContent = sources().map((x) => x.name).join(", ") || tr("Noch keine"));
+  clouds();
+  $("settings-cloud").onclick = () => void openCloud();
+  removeEventListener("sesam:cloud", cloudState);
+  cloudState = clouds;
+  addEventListener("sesam:cloud", cloudState);
 }
+let cloudState: () => void = () => {};

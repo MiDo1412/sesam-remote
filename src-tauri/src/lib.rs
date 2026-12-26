@@ -37,6 +37,7 @@ mod policy;
 mod ports;
 mod line;
 mod mosh;
+mod cloud;
 mod kube;
 mod record;
 #[cfg(target_os = "linux")]
@@ -425,6 +426,11 @@ pub fn run() {
             line_open,
             line_break,
             mosh_open,
+            cloud_sync,
+            cloud_secret,
+            cloud_has_secret,
+            cloud_unhide,
+            cloud_forget,
             serial_ports,
             kube_open,
             kube_list,

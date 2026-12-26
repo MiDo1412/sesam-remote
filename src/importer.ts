@@ -1,5 +1,7 @@
 // Verbindungen übernehmen: eigene SSH-Konfiguration, eine Datei (.rdp oder ssh config) oder Geräte im lokalen Netz.
 // Die Vorschläge kommen aus src-tauri/src/import.rs; hier wählt man aus, gespeichert wird wie im Formular.
+import { openCloud } from "./cloud";
+import { features } from "./features";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api, type Connection } from "./api";
@@ -111,9 +113,11 @@ export async function openImport(anchor?: HTMLElement) {
     ...(config ? [{ value: "config", label: "Aus meiner SSH-Konfiguration" }] : []),
     { value: "file", label: "Datei wählen (Sesam-Export, .rdp oder SSH-Konfiguration) …" },
     ...(isMobile ? [] : [{ value: "net", label: "Im Netzwerk suchen" }]),
+    ...(features().cloud ? [{ value: "cloud", label: "Aus der Cloud (Hetzner, Proxmox, AWS, Azure …) …" }] : []),
   ]).finally(() => anchor || at.remove());
   try {
     if (v === "config" && config) await fromFile(config);
+    else if (v === "cloud") await openCloud();
     else if (v === "net") await fromNetwork();
     else if (v === "file") {
       const file = await openDialog({ multiple: false, directory: false });

@@ -120,6 +120,9 @@ pub struct Connection {
     /// SSH-Keepalive in Sekunden, 0 = aus.
     pub ssh_keepalive: u32,
     pub ssh_compression: bool,
+    /// Aus dem Cloud-Inventar (cloud.rs): `<Quelle>/<Maschine>`, leer = eigene Verbindung; dazu der Name beim Anbieter.
+    pub cloud: String,
+    pub cloud_name: String,
     /// Telnet-Konsole (unverschlüsselt), `None` = aus.
     pub telnet_port: Option<u16>,
     /// Serielle Konsole an diesem Computer, z. B. «COM3 115200 8N1 none» (line.rs), leer = aus.
@@ -219,6 +222,8 @@ impl Default for Connection {
             ssh_legacy: false,
             ssh_keepalive: 0,
             ssh_compression: false,
+            cloud: String::new(),
+            cloud_name: String::new(),
             telnet_port: None,
             serial: String::new(),
             mosh: false,

@@ -46,6 +46,7 @@ ist, was auf dem Branch `release` liegt; dorthin bringt es `node scripts/release
 - **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
 - **Assistent in der Shell:** In Worten sagen, was geschehen soll, und einen Befehl zur Prüfung bekommen, mit eigenem API-Schlüssel oder lokalem Modell. Nichts läuft ohne deinen Klick; mitlesen darf er nur, wo du es erlaubst.
 - **Kubernetes:** Pods, Anwendungen und Dienste eines Clusters aus der Shell, über kubectl, k3s oder microk8s auf dem Server oder diesem Computer. Shell im Pod, Protokoll, neu starten, skalieren, Port hier öffnen.
+- **Cloud-Inventar:** Maschinen von Hetzner Cloud, Proxmox VE, Amazon EC2, Microsoft Azure und OpenStack (z. B. Infomaniak) erscheinen von selbst als Verbindungen, Name und Adresse bleiben aktuell. Sesam liest nur; das Token liegt im Tresor.
 - **Mosh:** Die Shell übersteht Netzwechsel, Ruhezustand und schlechte Leitungen ohne Neuverbinden, auch auf iPhone und iPad. Sesam bringt den Mosh-Client mit; fehlt Mosh auf dem Server, läuft die Shell wie bisher über SSH.
 - **Telnet und serielle Konsole:** Switches, Router und Geräte ohne SSH, direkt als Verbindung in der Bibliothek. Seriell mit Vorschlag des eingesteckten USB-Adapters, Baudrate, Format, Flusssteuerung und BREAK.
 - **Ports und Tunnel:** Die Shell findet die Dienste, die auf dem Server lauschen, und öffnet sie per Schalter hier, auf Wunsch bei jedem Verbinden. Dazu eigene Tunnel in beide Richtungen und SOCKS5.

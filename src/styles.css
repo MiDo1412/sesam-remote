@@ -1308,7 +1308,9 @@ dialog.player .player-sheet { width: min(1100px, calc(100vw - 48px)); display: g
 .multi-opts label { display: flex; align-items: center; gap: var(--s-2); }
 .tasks .row-actions { align-items: center; }
 .tasks .cert-row small { display: block; }
-.tasks small.bad { color: var(--danger); }
+.tasks small.bad, .cloud small.bad { color: var(--danger); }
+.cloud small { display: block; }
+.cloud .link { font-size: 12px; }
 .task-result { padding: 0 var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); max-height: 40vh; overflow: auto; }
 
 /* Assistent unter der Shell */

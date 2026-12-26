@@ -137,11 +137,53 @@ pub async fn post(url: &str, ctype: &str, headers: &str, body: &[u8], wait: Dura
     parse_http(&raw.map_err(|_| format!("{host}: keine Antwort"))??)
 }
 
+/// Antwort von `request`.
+pub struct Reply {
+    pub status: u16,
+    head: String,
+    pub body: Vec<u8>,
+}
+impl Reply {
+    pub fn header(&self, name: &str) -> Option<String> {
+        self.head.lines().skip(1).find_map(|l| l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()))
+    }
+}
+
+/// HTTPS-Anfrage an eine Verwaltungsschnittstelle (src/cloud.rs), Antwort bis 32 MB. Kennt das System das Zertifikat nicht,
+/// gilt nur der bestätigte Fingerabdruck `pin`; ohne ihn kommt `CERT_UNKNOWN:<SHA256>`, bevor ein Byte Anmeldung fliesst.
+pub async fn request(method: &str, url: &str, ctype: &str, headers: &str, body: &[u8], wait: Duration, pin: &str) -> Result<Reply, String> {
+    let url = url::Url::parse(url).map_err(|e| e.to_string())?;
+    if url.scheme() != "https" {
+        return Err("Adresse muss mit https:// beginnen".into());
+    }
+    let host = url.host_str().ok_or("Adresse ohne Host")?.trim_matches(['[', ']']).to_string();
+    let port = url.port_or_known_default().unwrap_or(443);
+    let work = async {
+        let tcp = tokio::time::timeout(TIMEOUT, TcpStream::connect((host.as_str(), port))).await.map_err(|_| format!("{host}: Zeitüberschreitung"))?.map_err(|e| format!("{host}: {e}"))?;
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (tls, _) = ironrdp_tls::upgrade_with_certificate_validation(tcp, &host, ironrdp_tls::CertificateValidation::DangerouslyAcceptInvalidCertificate).await.map_err(|e| format!("TLS zu {host}: {e}"))?;
+        let chain = tls.get_ref().1.peer_certificates().unwrap_or_default();
+        let fp = chain.first().map(|c| crate::vnc::tls::fingerprint(c)).ok_or_else(|| format!("TLS zu {host}: kein Zertifikat"))?;
+        if pin != fp && !crate::rdp::system_trusts(chain, &host) {
+            return Err(format!("{}{fp}", if pin.is_empty() { crate::vnc::tls::CERT_UNKNOWN } else { crate::vnc::tls::CERT_CHANGED }));
+        }
+        exchange_max(tls, &request_bytes(method, &url, body, ctype, headers), 32 << 20).await
+    };
+    let raw = tokio::time::timeout(wait, work).await.map_err(|_| format!("{host}: keine Antwort"))??;
+    let (status, body) = parse_http(&raw)?;
+    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap_or(0);
+    Ok(Reply { status, head: String::from_utf8_lossy(&raw[..end]).into_owned(), body })
+}
+
 fn http_request(url: &url::Url, body: &[u8], ctype: &str, headers: &str) -> Vec<u8> {
+    request_bytes("POST", url, body, ctype, headers)
+}
+
+fn request_bytes(method: &str, url: &url::Url, body: &[u8], ctype: &str, headers: &str) -> Vec<u8> {
     let path = &url[url::Position::BeforePath..url::Position::AfterQuery];
     let host = &url[url::Position::BeforeHost..url::Position::AfterPort];
     let mut r = format!(
-        "POST {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: {ctype}\r\n{headers}Content-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
+        "{method} {} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: Sesam Remote\r\nContent-Type: {ctype}\r\n{headers}Content-Length: {}\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n",
         if path.is_empty() { "/" } else { path },
         body.len()
     )
@@ -150,17 +192,21 @@ fn http_request(url: &url::Url, body: &[u8], ctype: &str, headers: &str) -> Vec<
     r
 }
 
-async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(mut s: S, req: &[u8]) -> Result<Vec<u8>, String> {
+async fn exchange<S: AsyncRead + AsyncWrite + Unpin>(s: S, req: &[u8]) -> Result<Vec<u8>, String> {
+    exchange_max(s, req, MAX_REPLY).await
+}
+
+async fn exchange_max<S: AsyncRead + AsyncWrite + Unpin>(mut s: S, req: &[u8], max: usize) -> Result<Vec<u8>, String> {
     s.write_all(req).await.map_err(|e| e.to_string())?;
     s.flush().await.map_err(|e| e.to_string())?;
     let mut raw = Vec::new();
     // Server schliessen nach «Connection: close»; manche TLS-Gegenstellen ohne close_notify, das ist hier unkritisch.
-    let r = (&mut s).take(MAX_REPLY as u64 + 1).read_to_end(&mut raw).await;
+    let r = (&mut s).take(max as u64 + 1).read_to_end(&mut raw).await;
     if let Err(e) = r
         && raw.is_empty() {
             return Err(e.to_string());
         }
-    if raw.len() > MAX_REPLY {
+    if raw.len() > max {
         return Err("Antwort zu gross".into());
     }
     Ok(raw)

@@ -103,6 +103,20 @@ Für Switches, Router und Geräte ohne SSH. In der Verbindung unter **Shell und 
 - **Unterbrechung senden** (BREAK) in der Werkzeugleiste, etwa um einen Cisco-Switch beim Start in ROMMON zu bringen.
 - Unter Linux braucht der Zugriff auf den Anschluss die Gruppe `dialout`: `sudo usermod -aG dialout $USER`, danach neu anmelden.
 
+## Cloud-Inventar
+
+**Einstellungen › Funktionen › Cloud-Inventar** (oder Importieren › Aus der Cloud) holt die Maschinen deines Anbieters als Verbindungen: Linux mit Shell, Windows mit Desktop. Neue kommen von selbst dazu, Name und Adresse bleiben aktuell. Was du an einer Verbindung änderst, bleibt; löschst du eine, kommt sie nicht wieder.
+
+Sesam liest nur. Lege deshalb einen Zugang nur mit Leserechten an:
+
+- **Hetzner Cloud:** Projekt › Sicherheit › API-Tokens, Berechtigung «Lesen».
+- **Proxmox VE:** API-Token mit der Rolle PVEAuditor auf `/vms`. Adressen kommen vom QEMU-Gast-Agent; bis Proxmox VE 8 braucht das Token dafür zusätzlich `VM.Monitor`.
+- **Amazon EC2:** IAM-Benutzer mit `ec2:DescribeInstances` und `ec2:DescribeRegions`.
+- **Microsoft Azure:** App-Registrierung mit Client-Geheimnis und der Rolle «Leser» auf dem Abonnement.
+- **OpenStack** (Infomaniak, OVHcloud …): Anwendungs-Zugangsdaten mit der Rolle «reader».
+
+Maschinen ohne Adresse (ausgeschaltet, kein Gast-Agent) zeigt der Dialog an und nimmt sie auf, sobald sie eine haben.
+
 ## Server-Puls
 
 Einstellungen › Funktionen › **Zustand der Server prüfen**: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate

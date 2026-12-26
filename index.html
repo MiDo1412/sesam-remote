@@ -602,6 +602,12 @@
             <label class="set-row"><span class="set-label" data-tip="Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen. Läuft, solange Sesam offen ist.">Aufgaben ausführen</span><input class="switch" type="checkbox" data-feature="tasks" /></label>
             <div class="set-row"><span class="set-label">Aufgaben<small class="set-sub" id="settings-tasks-state"></small></span><button type="button" id="settings-tasks">Verwalten …</button></div>
           </div>
+          <h3 class="set-head">Cloud-Inventar</h3>
+          <div class="set-group">
+            <label class="set-row"><span class="set-label" data-tip="Maschinen bei Hetzner Cloud, Proxmox, Amazon EC2, Azure und OpenStack (z. B. Infomaniak) als Verbindungen. Sesam liest nur.">Maschinen aus der Cloud</span><input class="switch" type="checkbox" data-feature="cloud" /></label>
+            <label class="set-row"><span class="set-label" data-tip="Neue Maschinen kommen dazu, Adresse und Name folgen dem Anbieter. Nur solange Sesam offen ist.">Abgleichen</span><span class="set-ctl"><select data-feature="cloudMinutes"><option value="0">Nur auf Knopfdruck</option><option value="15">Alle 15 Minuten</option><option value="60">Stündlich</option><option value="360">Alle 6 Stunden</option><option value="1440">Täglich</option></select></span></label>
+            <div class="set-row"><span class="set-label">Quellen<small class="set-sub" id="settings-cloud-state"></small></span><button type="button" id="settings-cloud">Verwalten …</button></div>
+          </div>
           <h3 class="set-head">In der Shell</h3>
           <div class="set-group">
             <label class="set-row"><span class="set-label" data-tip="In Worten sagen, was geschehen soll, und einen Befehl zur Prüfung bekommen. Mit deinem API-Schlüssel oder einem lokalen Modell (Shell › Fehler erklären). Nichts läuft ohne deinen Klick.">Assistent</span><input class="switch" type="checkbox" data-feature="assistant" /></label>

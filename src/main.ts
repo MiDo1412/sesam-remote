@@ -27,6 +27,7 @@ import { runOnTarget } from "./setup";
 import { initFieldHelp } from "./fieldhelp";
 import { openRecall } from "./recall";
 import { initWatch, openTasks } from "./watch";
+import { initCloud, openCloud } from "./cloud";
 import { checkHealth, healthChart, healthFacts, healthOf, needsAttention, openMulti } from "./fleet";
 import { forgetShellPeek, forgetThumb, OS_CHOICES, osIcon, renderThumb } from "./thumbs";
 import { adoptFromConnection, initCreds, openCred, pickKeyFile } from "./creds";
@@ -1268,6 +1269,8 @@ const blank = (): Connection => ({
   sshLegacy: false,
   sshKeepalive: 0,
   sshCompression: false,
+  cloud: "",
+  cloudName: "",
   telnetPort: null,
   serial: "",
   mosh: false,
@@ -1795,6 +1798,7 @@ const syncSoon = (ms = 8000) => {
   }, ms);
 };
 if (!detachedWindow && !settingsWindow) {
+  initCloud();
   initWatch(() => items, () => render());
   syncSoon(1500);
   // iPad/iPhone: beim Zurückkehren in den Vordergrund gleich abgleichen (im Hintergrund läuft nichts).
@@ -1887,6 +1891,7 @@ const palette = initPalette(() => [
   { label: "Shell-Gedächtnis durchsuchen …", keywords: "verlauf ausgabe befehl suchen history erinnern", run: () => openRecall() },
   { label: "Zustand aller Server prüfen", keywords: "health last platte updates neustart überwachung", run: () => void fleetHealth(sshIn(null)) },
   { label: "Befehl auf mehreren Servern …", keywords: "alle gruppe parallel ausführen vergleich", run: () => openMulti(filter.kind === "all" ? sshIn(null) : shown.filter((c) => c.sshPort), filter.kind === "all" ? "Befehl auf allen Servern" : `Befehl auf «${filterTitle()}»`) },
+  { label: "Cloud-Inventar …", keywords: "hetzner proxmox aws ec2 azure openstack infomaniak ovh maschinen abgleichen", run: () => void openCloud() },
   { label: "Geplante Aufgaben …", keywords: "zeitplan cron automatisch wiederholen task", run: () => void openTasks() },
   { label: "Tabs als Arbeitsbereich sichern …", keywords: "workspace anordnung merken speichern", run: () => void saveWorkspace() },
   { label: "Alle Tabs …", hint: keyLabel("Strg+Umschalt+A"), keywords: "sitzungen übersicht suchen wechseln", run: () => setTimeout(() => palette.open(tabCommands, "Tab suchen …")) },

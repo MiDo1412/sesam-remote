@@ -90,6 +90,9 @@ export interface Connection {
   /** Sekunden, 0 = aus */
   sshKeepalive: number;
   sshCompression: boolean;
+  /** Aus dem Cloud-Inventar: «<Quelle>/<Maschine>», "" = eigene; Name beim Anbieter */
+  cloud: string;
+  cloudName: string;
   /** Telnet-Konsole, null = aus */
   telnetPort: number | null;
   /** Serielle Konsole an diesem Computer: «COM3 115200 8N1 none», "" = aus */

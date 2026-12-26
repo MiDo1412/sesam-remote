@@ -94,6 +94,9 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `features.mosh` | `true`, `false` | Funktionen › Mosh |
 | `features.telnet` | `true`, `false` | Funktionen › Telnet |
 | `features.serial` | `true`, `false` | Funktionen › Serielle Konsole |
+| `features.cloud` | `true`, `false` | Funktionen › Maschinen aus der Cloud |
+| `cloud.minutes` | 0 bis 10080; `0` = nur auf Knopfdruck | Funktionen › Abgleichen |
+| `cloud.sources` | Liste `{"id": "prod", "name": "Produktion", "kind": "hetzner"}`; `kind` = `hetzner`, `proxmox`, `aws`, `azure`, `openstack`; je nach Anbieter `url`, `account`, `tenant`, `region`, `fingerprint`; dazu `group`, `user`, `address` = `private`, `remove` = `"true"`. Ohne Geheimnis, das trägt jede Person einmal ein | Funktionen › Quellen |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |
 
 Nicht vorgebbar sind Werte mit Geheimnissen: Passwörter, der API-Schlüssel für «Fehler erklären», die Tresor-Datei

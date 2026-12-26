@@ -206,6 +206,7 @@ pub(crate) fn library_delete(path: State<LibraryPath>, id: String) -> Result<(),
     if let Some(c) = items.iter().find(|c| c.id == id && !c.managed.is_empty()) {
         return Err(format!("«{}» verteilt die IT ({}); entfernen lässt sie sich nur dort.", c.name, c.managed));
     }
+    let cloud = items.iter().find(|c| c.id == id).map(|c| c.cloud.clone()).unwrap_or_default();
     if library::remove(&mut items, &id) {
         vault::delete(&id, Kind::Password)?;
         vault::delete(&id, Kind::SshKey)?;
@@ -213,8 +214,99 @@ pub(crate) fn library_delete(path: State<LibraryPath>, id: String) -> Result<(),
         vault::delete(&id, Kind::RdpPassword)?;
         vault::delete(&id, Kind::GatewayPassword)?;
         library::save(&path.0, &items)?;
+        // Aus dem Cloud-Inventar: gelöscht heisst, der nächste Abgleich bringt sie nicht zurück.
+        if !cloud.is_empty() {
+            let mut hidden = cloud_hidden(&path);
+            hidden.push(cloud);
+            library::save(&cloud_hidden_path(&path), &hidden)?;
+        }
     }
     Ok(())
+}
+
+// ---------- Cloud-Inventar (src/cloud.rs) ----------
+
+fn cloud_hidden_path(path: &LibraryPath) -> PathBuf {
+    path.0.with_file_name("cloud-hidden.json")
+}
+fn cloud_hidden(path: &LibraryPath) -> Vec<String> {
+    std::fs::read_to_string(cloud_hidden_path(path)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+/// Tresor-ID des Geheimnisses einer Quelle.
+fn cloud_vault(id: &str) -> Result<String, String> {
+    if id.is_empty() || id.len() > 40 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("Quelle: ungültige ID".into());
+    }
+    Ok(format!("cloudsrc-{id}"))
+}
+
+/// Eine Quelle abfragen und die Bibliothek angleichen. `secret` nur beim Prüfen einer neuen Quelle (gespeichert wird es
+/// erst nach dem ersten Erfolg), sonst aus dem Tresor.
+#[tauri::command]
+pub(crate) async fn cloud_sync(path: State<'_, LibraryPath>, source: cloud::Source, secret: Option<String>) -> Result<cloud::Report, String> {
+    let vid = cloud_vault(&source.id)?;
+    let key = match &secret {
+        Some(s) => s.trim().to_string(),
+        None => vault::get(&vid, Kind::Password)?.unwrap_or_default(),
+    };
+    diag::add_secret(&key);
+    let found = cloud::machines(&source, &key).await?;
+    if secret.is_some() {
+        vault::set(&vid, Kind::Password, &key)?;
+    }
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut items = library::load(&path.0)?;
+    let before = serde_json::to_string(&items).unwrap_or_default();
+    let group = if source.group.trim().is_empty() { source.name.trim() } else { source.group.trim() };
+    let (report, removed) = cloud::apply(&mut items, &source, &found, &cloud_hidden(&path), group);
+    if serde_json::to_string(&items).unwrap_or_default() != before {
+        library::save(&path.0, &items)?;
+    }
+    for id in removed {
+        for k in [Kind::Password, Kind::SshKey, Kind::VncPassword, Kind::RdpPassword, Kind::GatewayPassword] {
+            let _ = vault::delete(&id, k);
+        }
+    }
+    Ok(report)
+}
+
+#[tauri::command]
+pub(crate) fn cloud_secret(id: String, secret: String) -> Result<(), String> {
+    vault::set(&cloud_vault(&id)?, Kind::Password, secret.trim())
+}
+#[tauri::command]
+pub(crate) fn cloud_has_secret(ids: Vec<String>) -> Vec<String> {
+    ids.into_iter().filter(|id| cloud_vault(id).and_then(|v| vault::get(&v, Kind::Password)).is_ok_and(|s| s.is_some())).collect()
+}
+/// Gelöschte Maschinen einer Quelle beim nächsten Abgleich wieder aufnehmen.
+#[tauri::command]
+pub(crate) fn cloud_unhide(path: State<LibraryPath>, id: String) -> Result<(), String> {
+    let mut hidden = cloud_hidden(&path);
+    hidden.retain(|h| !h.starts_with(&format!("{id}/")));
+    library::save(&cloud_hidden_path(&path), &hidden)
+}
+/// Quelle entfernen: Geheimnis weg; ihre Verbindungen gehen mit (`connections`) oder werden eigene.
+#[tauri::command]
+pub(crate) fn cloud_forget(path: State<LibraryPath>, id: String, connections: bool) -> Result<(), String> {
+    vault::delete(&cloud_vault(&id)?, Kind::Password)?;
+    cloud_unhide(path.clone(), id.clone())?;
+    let _g = LIBRARY_LOCK.lock().unwrap();
+    let mut items = library::load(&path.0)?;
+    let mine = format!("{id}/");
+    if connections {
+        for c in items.iter().filter(|c| c.cloud.starts_with(&mine)) {
+            for k in [Kind::Password, Kind::SshKey, Kind::VncPassword, Kind::RdpPassword, Kind::GatewayPassword] {
+                let _ = vault::delete(&c.id, k);
+            }
+        }
+        items.retain(|c| !c.cloud.starts_with(&mine));
+    } else {
+        for c in items.iter_mut().filter(|c| c.cloud.starts_with(&mine)) {
+            c.cloud.clear();
+            c.cloud_name.clear();
+        }
+    }
+    library::save(&path.0, &items)
 }
 
 pub(crate) fn groups_path(path: &LibraryPath) -> PathBuf {

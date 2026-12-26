@@ -13,6 +13,8 @@ pub const FORMAT: &str = "sesam-connections-1";
 /// Felder, die nur auf dem Gerät gelten. Eine Datei setzt sie nie, ein Export schreibt sie nie.
 const LOCAL: &[&str] = &[
     "id",
+    "cloud",
+    "cloudName",
     "credentialId",
     "rdpCredentialId",
     "vncCredentialId",
@@ -158,7 +160,7 @@ fn upn() -> Option<String> {
     None
 }
 
-fn fnv(s: &str) -> u64 {
+pub fn fnv(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
