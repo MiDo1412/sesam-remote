@@ -22,7 +22,7 @@
 <meta property="og:url" content="https://sesam-remote.app/anleitung/zugangsdaten.html">
 <meta property="og:image" content="https://sesam-remote.app/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" type="text/markdown" href="/anleitung/zugangsdaten.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Welche Zugangsdaten brauche ich?","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/zugangsdaten.html","dateModified":"2026-12-25","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Welche Zugangsdaten?","item":"https://sesam-remote.app/anleitung/zugangsdaten.html"}]}]}</script>
+<link rel="alternate" type="text/markdown" href="/anleitung/zugangsdaten.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Welche Zugangsdaten brauche ich?","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/zugangsdaten.html","dateModified":"2026-12-26","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Welche Zugangsdaten?","item":"https://sesam-remote.app/anleitung/zugangsdaten.html"}]}]}</script>
 </head>
 <body class="no-js docs">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -84,7 +84,7 @@ in Keeper. Sesam holt sie bei jedem Verbinden und behält sie nur kurz im Arbeit
 <ol>
 <li>In Keeper (Admin oder Besitzer des Ordners): <em>Secrets Manager › Application anlegen</em>, einen geteilten Ordner
 mit den Server-Einträgen freigeben und unter <em>Devices</em> ein Einmal-Token erzeugen.</li>
-<li>In Sesam: <em>Einstellungen › Zugangsdaten › Keeper verbinden …</em> und das Token einfügen (z. B. <code>EU:…</code>).
+<li>In Sesam: <em>Einstellungen › Zugangsdaten › Keeper › Verbinden …</em> und das Token einfügen (z. B. <code>EU:…</code>).
 Statt eines Tokens geht auch eine Base64-Konfiguration aus Keeper.</li>
 <li><strong>Aus Keeper übernehmen …</strong> wählt einen Eintrag. Er erscheint wie andere Zugangsdaten und lässt sich
 Verbindungen zuweisen. Passwort und Schlüssel änderst du in Keeper, nicht in Sesam.</li>
@@ -99,7 +99,7 @@ zeigen. Sesam legt dafür beim ersten Verbinden selbst den passenden Zugangsdate
 <h2 id="ohne-schluesselbund-verschluesselte-datei">Ohne Schlüsselbund: verschlüsselte Datei</h2>
 <p>Unter Linux ohne Secret Service (Server, Raspberry Pi OS Lite, schlanke Fenstermanager) und im portablen Betrieb
 kann Sesam Passwörter und Schlüssel in der Datei <code>tresor.sesam</code> im Datenordner ablegen: <em>Einstellungen ›
-Zugangsdaten › Verschlüsselte Datei verwenden …</em>. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
+Zugangsdaten › Geheimnisse › Verschlüsselte Datei …</em>. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
 bei jedem Start fragt. Ohne dieses Passwort sind die Geheimnisse verloren; lege darum zusätzlich eine Sicherung an.</p>
 <p class="src">Dieselbe Anleitung steht in der App unter <em>Hilfe</em>. Als <a href="/anleitung/zugangsdaten.md">Markdown</a>.</p></article></div>
 </main>

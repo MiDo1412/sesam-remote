@@ -33,10 +33,10 @@
     workspaces_list: () => [{ name:"Wetterstation", tabs:[{conn:"5",kind:"desktop"},{conn:"5",kind:"shell"}], active:0 }],
     health_list: () => [],
     settings_policy: () => ({ settings:{}, defaults:{}, stores:{}, sources:[], errors:[] }),
-    update_status: () => ({ current:"26.12.2", auto:true, locked:false, checking:false, ready:null, install:"onQuit", error:null }),
+    update_status: () => ({ current:"26.12.3", auto:true, locked:false, checking:false, ready:null, install:"onQuit", error:null }),
     managed_status: () => ({ location:"", sources:[], errors:[] }),
     "plugin:event|listen": () => Math.floor(Math.random()*1e6),
-    "plugin:app|version": () => "26.12.2",
+    "plugin:app|version": () => "26.12.3",
     "plugin:os|platform": () => "macos",
   };
   const I = window.__TAURI_INTERNALS__ = {
@@ -62,7 +62,9 @@
   H.shell_open = (a) => { setTimeout(() => window.__send(a.onEvent, { kind:"data", data: enc(window.__shellText || "") }, 0), 300); return "s1"; };
   H.term_open = H.shell_open;
   H.shell_probe = () => ({ model:"", osId:"ubuntu", temp:null, undervoltNow:false, undervoltSinceBoot:false });
-  H.shell_held_list = () => []; H.shell_door_list = () => [];
+  H.shell_held_list = () => []; H.shell_door_list = () => []; H.shell_forwards = () => [];
+  H.ai_key = () => true;
+  H.ai_chat = () => "Zeigt die zehn grössten Ordner unter /var, der grösste zuunterst. Ändert nichts.\n```sh\nsudo du -xh --max-depth=2 /var | sort -h | tail -n 10\n```";
   const desk = (a) => {
     setTimeout(() => {
       const cv = window.__desktopCanvas(); const W = cv.width, Hh = cv.height;

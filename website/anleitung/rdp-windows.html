@@ -22,7 +22,7 @@
 <meta property="og:url" content="https://sesam-remote.app/anleitung/rdp-windows.html">
 <meta property="og:image" content="https://sesam-remote.app/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" type="text/markdown" href="/anleitung/rdp-windows.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"RDP mit Windows","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/rdp-windows.html","dateModified":"2026-12-25","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"RDP mit Windows","item":"https://sesam-remote.app/anleitung/rdp-windows.html"}]}]}</script>
+<link rel="alternate" type="text/markdown" href="/anleitung/rdp-windows.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"RDP mit Windows","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/rdp-windows.html","dateModified":"2026-12-26","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"RDP mit Windows","item":"https://sesam-remote.app/anleitung/rdp-windows.html"}]}]}</script>
 </head>
 <body class="no-js docs">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -44,6 +44,31 @@ hinzufügen.</p>
 <li>Domäne: nur in einer Firmendomäne, sonst leer lassen.</li>
 <li>Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats zum Bestätigen.</li>
 </ul>
+<h2 id="mehr-als-der-desktop">Mehr als der Desktop</h2>
+<p>Unter <em>Bearbeiten › Erweitert</em> gibt es dieselben Einstellungen wie in mstsc, nur übersichtlicher:</p>
+<ul>
+<li><strong>Darstellung:</strong> «Ausgewogen» lässt das Hintergrundbild weg, «Langsame Leitung» auch Designs und Animationen und
+überträgt 16-Bit-Farben. Für Mobilfunk oder schwache VPNs.</li>
+<li><strong>Skalierung:</strong> Schrift und Symbole drüben fest auf 100 bis 300 %, sonst wie dieser Bildschirm.</li>
+<li><strong>Tastatur:</strong> Das Layout, das Windows annimmt, vor allem am Anmeldebildschirm. «Wie dieses Gerät» liest es selbst.</li>
+<li><strong>Gerätename:</strong> So heisst dieses Gerät drüben (<code>%CLIENTNAME%</code>), wichtig für Lizenzen und Druckerzuordnung.</li>
+<li><strong>Zeitzone:</strong> Windows zeigt deine Ortszeit, wenn auf dem Server die Richtlinie <em>Umleitung der Zeitzone
+zulassen</em> an ist (Computerkonfiguration › Administrative Vorlagen › Windows-Komponenten › Remotedesktopdienste ›
+Remotedesktopsitzungs-Host › Geräte- und Ressourcenumleitung).</li>
+<li><strong>Startprogramm:</strong> Windows startet nur dieses Programm statt des Desktops; mit Arbeitsordner.</li>
+<li><strong>Verbindungsbroker:</strong> Für Remotedesktopdienste mit Sammlungen. Am einfachsten die .rdp-Datei der Firma importieren,
+dann steht der Wert schon drin.</li>
+<li><strong>Drucker:</strong> Standarddrucker oder alle. Unter Windows braucht der Server den Treiber des Druckers (ohne Easy Print);
+unter macOS und Linux erscheint drüben der Drucker «Sesam», der hier am Standarddrucker druckt.</li>
+<li><strong>Smartcards</strong> und <strong>alle Laufwerke</strong> (nur Sesam unter Windows).</li>
+<li><strong>Zwischenablage:</strong> in beide Richtungen, nur zum Remotecomputer oder nur von ihm, z. B. wenn keine Daten den
+Server verlassen sollen.</li>
+<li><strong>Alle Monitore:</strong> gleich über alle Bildschirme, wie <em>Alle Monitore verwenden</em>.</li>
+</ul>
+<p>In der Sitzung: <strong>Windows-Touch</strong> (Touch-Menü) gibt Finger, Gesten und Stift mit Druck und Neigung an Windows weiter,
+wie an einem Tablet. Unter <em>Tasten</em> sind Win+L, Win+R, Win+E, Win+D, Win+Tab, Win+X, Win+I und Win+Umschalt+S
+dazugekommen. <strong>Aufzeichnen</strong> speichert die Sitzung als Video (unter Linux mit dem Paket gstreamer1.0-plugins-bad). Im Kontextmenü der Verbindung: <strong>Als RDP-Datei
+speichern</strong> für mstsc oder Kollegen ohne Sesam (ohne Passwort).</p>
 <h2 id="nur-pin-oder-kennwortloses-microsoft-konto">Nur PIN oder kennwortloses Microsoft-Konto</h2>
 <p>Windows nimmt bei Remotedesktop <strong>kein Windows Hello</strong>: keine PIN, kein Gesicht, kein Fingerabdruck. Es
 braucht ein Kennwort. Meldest du dich am PC nur mit PIN an, hast du zwei Wege:</p>

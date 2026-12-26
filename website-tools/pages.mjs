@@ -182,7 +182,9 @@ writeFileSync(`${OUT}/404.html`, page({ path: "404.html", title: "Seite nicht ge
 // ---------- Startseite: Version, Neuigkeiten, Fragen ----------
 {
   let html = readFileSync(`${OUT}/index.html`, "utf8");
-  const top = latest.sections.flatMap((s) => [...s.md.matchAll(/^- \*\*(.+?):\*\* (.+)$/gm)].map(([, t, d]) => ({ g: s.title, t, d }))).slice(0, 5);
+  // Diese Zeilen stehen auf der Startseite zuerst; ohne Treffer in der neuesten Version die ersten fünf.
+  const FIRST = ["Assistent in der Shell", "Gemeinsame Sitzung", "Cloud-Inventar", "Archive im Dateifenster", "Server-Puls"];
+  const top = latest.sections.flatMap((s) => [...s.md.matchAll(/^- \*\*(.+?):\*\* (.+)$/gm)].map(([, t, d]) => ({ g: s.title, t, d }))).sort((a, b) => FIRST.includes(b.t) - FIRST.includes(a.t)).slice(0, 5);
   const neu = `<!--neu-->
   <p class="ver-big big">${latest.version}<small>Veröffentlicht am ${deDate(latest.date)}.</small></p>
   <div><h2 class="big">Neu in dieser Version</h2><ul class="notes">${top.map((x) => `<li><span class="tag g-${slug(x.g)}">${esc(x.g)}</span><div><b>${esc(x.t)}</b><p>${esc(plain(x.d))}</p></div></li>`).join("")}</ul><a class="more" href="/versionen.html">Alle Versionshinweise lesen</a></div>

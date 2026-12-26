@@ -22,7 +22,7 @@
 <meta property="og:url" content="https://sesam-remote.app/anleitung/komfort.html">
 <meta property="og:image" content="https://sesam-remote.app/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" type="text/markdown" href="/anleitung/komfort.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Komfortfunktionen","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/komfort.html","dateModified":"2026-12-25","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Komfortfunktionen","item":"https://sesam-remote.app/anleitung/komfort.html"}]}]}</script>
+<link rel="alternate" type="text/markdown" href="/anleitung/komfort.md"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Komfortfunktionen","inLanguage":"de-CH","url":"https://sesam-remote.app/anleitung/komfort.html","dateModified":"2026-12-26","about":{"@id":"https://sesam-remote.app/#app"},"proficiencyLevel":"Beginner","publisher":{"@type":"Organization","name":"Sesam Remote","url":"https://sesam-remote.app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sesam Remote","item":"https://sesam-remote.app/"},{"@type":"ListItem","position":2,"name":"Anleitung","item":"https://sesam-remote.app/anleitung/"},{"@type":"ListItem","position":3,"name":"Komfortfunktionen","item":"https://sesam-remote.app/anleitung/komfort.html"}]}]}</script>
 </head>
 <body class="no-js docs">
 <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -59,8 +59,88 @@
 <p>In jeder Shell unter <strong>…</strong>:</p>
 <ul>
 <li><strong>Textbausteine:</strong> häufige Befehle je Verbindung speichern und mit einem Klick einfügen. Endet ein Baustein mit <code>\n</code>, wird er gleich ausgeführt. Keine Passwörter speichern, die Bausteine liegen unverschlüsselt.</li>
+<li><strong>Textbausteine für alle Verbindungen:</strong> unter <em>Einstellungen › Shell</em>, mit Namen, auf Wunsch nur für eine Gruppe oder ein System. Jede Zeile wird ausgeführt. <code>{{Name}}</code> fragt beim Einfügen nach einem Wert (<code>journalctl -u {{Dienst}} -f</code>), <code>{{host}}</code>, <code>{{user}}</code> und <code>{{name}}</code> setzt Sesam selbst ein. Die IT kann Bausteine über die Konfigurationsdatei oder die Sesam-Verwaltung vorgeben (<code>terminal.snippets</code>).</li>
 <li><strong>An alle Shells senden:</strong> Was du tippst, geht zusätzlich an alle anderen offenen Shells, etwa um dasselbe Update auf mehreren Servern zu starten. Nochmals wählen schaltet es aus.</li>
 </ul>
+<h2 id="beim-verbinden-ausfuehren">Beim Verbinden ausführen</h2>
+<p>Im Blatt der Verbindung unter <em>Shell und Dateien</em>: Zeilen, die Sesam nach dem Anmelden in jede neue SSH-Shell tippt, zum Beispiel <code>cd /var/www</code> oder <code>sudo -i</code>. Bei einer gehaltenen Shell (tmux) nur beim ersten Verbinden des Tabs, damit nichts in eine laufende Sitzung geht. Aus einer importierten Datei übernimmt Sesam diese Zeilen nie; von der IT verteilte Verbindungen dürfen sie mitbringen.</p>
+<h2 id="wecker">Wecker</h2>
+<p>Läuft ein Befehl länger als 15 Sekunden und du bist in einem anderen Tab oder Programm, markiert Sesam den Tab und meldet sich im Dock (macOS) bzw. in der Taskleiste (Windows, Linux), sobald die Eingabeaufforderung zurück ist. Ebenso beim Klingelzeichen der Shell. Der Knopf <strong>Wecker</strong> in der Shell meldet gezielt, wenn der laufende Befehl fertig ist oder ein bestimmter Text erscheint (etwa «Build succeeded» oder «ERROR»). Ausschalten unter <em>Einstellungen › Shell</em>.</p>
+<h2 id="leuchtstift">Leuchtstift</h2>
+<p>Fehler (rot), Warnungen (gelb) und Erfolgsmeldungen (grün) hinterlegt Sesam in neuen Zeilen der Shell, in den Farben des Farbschemas; Deutsch und Englisch. Eigene Regeln (regulärer Ausdruck und Farbe) unter <em>Einstellungen › Shell › Regeln</em>. In Vollbild-Programmen wie vim, less oder htop bleibt alles, wie es ist.</p>
+<h2 id="assistent">Assistent</h2>
+<p>Der Knopf <strong>Assistent</strong> in der Shell (Strg+Umschalt+J) nimmt entgegen, was geschehen soll, etwa «grösste Ordner unter /var zeigen», und schlägt einen Befehl vor. <strong>Einsetzen</strong> schreibt ihn in die Eingabezeile, <strong>Ausführen</strong> fragt vorher nach; riskante Befehle sind rot markiert. Danach kann er die Ausgabe auswerten.</p>
+<ul>
+<li>Er braucht deinen API-Schlüssel oder die Adresse eines lokalen Modells (<em>Einstellungen › Shell › Fehler erklären</em>).</li>
+<li>Er bekommt nur deine Frage und die Art des Systems. <strong>Shell mitlesen</strong> schickt je Verbindung zusätzlich die letzten 60 Zeilen mit; gespeicherte Passwörter und Angaben wie <code>password=…</code> ersetzt Sesam vorher.</li>
+<li>Ausschalten: <em>Einstellungen › Funktionen › Assistent</em>.</li>
+</ul>
+<h2 id="container">Container</h2>
+<p>Läuft auf dem Server Docker oder Podman, listet der Knopf <strong>Container</strong> in der Shell alle Container, laufende zuerst. Pro Container: <strong>Shell im Container</strong> (neuer Tab mit bash, sonst sh), <strong>Protokoll verfolgen</strong>, <strong>Neu starten</strong>, <strong>Stoppen</strong> bzw. <strong>Starten</strong>. Ist der Benutzer nicht in der Gruppe <code>docker</code>, nimmt Sesam <code>sudo</code>, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.</p>
+<h2 id="kubernetes">Kubernetes</h2>
+<p>Der Knopf <strong>Kubernetes</strong> in der Shell zeigt Pods, Anwendungen (Deployments, StatefulSets, DaemonSets) und Dienste, Probleme zuoberst. Sesam nimmt das <code>kubectl</code> auf dem Server, auch von k3s und microk8s, im lokalen Terminal das dieses Computers. Es gelten die Rechte deiner kubeconfig; Sesam installiert nichts.</p>
+<ul>
+<li><strong>Shell im Pod</strong>, <strong>Protokoll verfolgen</strong> und <strong>Beschreiben</strong> öffnen einen neuen Tab.</li>
+<li><strong>Port öffnen …</strong> startet <code>kubectl port-forward</code> in einem neuen Tab und holt den Port über SSH hierher. Strg+C im Tab beendet ihn.</li>
+<li><strong>Neu starten</strong>, <strong>Skalieren …</strong> und <strong>Pod löschen …</strong> fragen vorher.</li>
+</ul>
+<h2 id="mosh">Mosh</h2>
+<p>Mit <strong>Mosh</strong> (in der Verbindung unter «Dienste») bleibt die Shell offen, wenn das WLAN wechselt, das Gerät schläft oder die Leitung aussetzt. Sesam meldet sich über SSH an, startet <code>mosh-server</code> und führt die Shell danach verschlüsselt über UDP.</p>
+<ul>
+<li>Auf dem Server: Paket <code>mosh</code> installieren (<code>sudo apt install mosh</code>, <code>brew install mosh</code>), UDP 60000–61000 in der Firewall öffnen.</li>
+<li>Fehlt etwas davon, läuft die Shell über SSH; der Grund steht unten in der Statuszeile.</li>
+<li>Mosh überträgt nur den sichtbaren Bildschirm. Zum Zurückblättern <code>tmux</code> oder <code>less</code> auf dem Server benutzen.</li>
+<li>Container, Kubernetes, Ports und Hochladen laufen weiter über SSH. Nach einem Netzwechsel brauchen sie «Neu verbinden».</li>
+<li>Über einen Sprungserver geht Mosh nicht.</li>
+</ul>
+<h2 id="telnet-und-serielle-konsole">Telnet und serielle Konsole</h2>
+<p>Für Switches, Router und Geräte ohne SSH. In der Verbindung unter <strong>Shell und Dateien</strong> bei «Über» <strong>Telnet</strong> oder <strong>Seriell</strong> wählen.</p>
+<ul>
+<li><strong>Seriell</strong> (nur an Computern): Adapter einstecken, Sesam schlägt den Anschluss vor. Die Baudrate steht im Handbuch des Geräts; oft 9600 (Switches) oder 115200 (Raspberry Pi, Router). Zeichensalat heisst fast immer: falsche Baudrate. Bleibt es leer, einmal Enter drücken.</li>
+<li><strong>Telnet</strong> ist unverschlüsselt: Passwort und Eingaben kann jeder im selben Netz mitlesen. Nur für Geräte ohne SSH.</li>
+<li><strong>Unterbrechung senden</strong> (BREAK) in der Werkzeugleiste, etwa um einen Cisco-Switch beim Start in ROMMON zu bringen.</li>
+<li>Unter Linux braucht der Zugriff auf den Anschluss die Gruppe <code>dialout</code>: <code>sudo usermod -aG dialout $USER</code>, danach neu anmelden.</li>
+</ul>
+<h2 id="gemeinsame-sitzung">Gemeinsame Sitzung</h2>
+<p>Der Knopf <strong>Gemeinsame Sitzung</strong> in einer Shell erstellt einen Link. Wer ihn in Sesam öffnet oder unter <strong>Schnelle Verbindung</strong> einfügt, bittet um Einlass; oben im Tab erscheint der Name mit <strong>Zulassen</strong> und <strong>Ablehnen</strong>.</p>
+<ul>
+<li>Neue Personen schauen nur zu. <strong>Darf tippen</strong> schaltest du je Person ein und jederzeit wieder aus. Wer tippen darf, arbeitet mit deinen Rechten.</li>
+<li>Alle sehen dieselbe Grösse wie du; die Schrift passt sich beim Gast an.</li>
+<li>Der Link gilt, bis du die Freigabe beendest oder die Shell schliesst. Er enthält den Schlüssel: nur über einen Weg schicken, dem du vertraust.</li>
+</ul>
+<p><strong>Weg der Verbindung:</strong> direkt im gleichen Netz oder VPN, sonst über den Server der geteilten SSH-Shell. Dafür braucht die andere Person dort eine eigene SSH-Anmeldung in Sesam, und der Server muss Weiterleitungen erlauben (<code>AllowTcpForwarding</code>). Lokale Terminals, Telnet, serielle Konsole und Mosh lassen sich nur direkt teilen. Fragt die Firewall des Computers beim ersten Teilen, muss sie Sesam zulassen. Auf iPhone und iPad endet die Freigabe, wenn das System Sesam im Hintergrund anhält.</p>
+<p>Ausschalten: Einstellungen › Funktionen, für alle Geräte mit <code>features.share</code>.</p>
+<h2 id="cloud-inventar">Cloud-Inventar</h2>
+<p><strong>Einstellungen › Funktionen › Cloud-Inventar</strong> (oder Importieren › Aus der Cloud) holt die Maschinen deines Anbieters als Verbindungen: Linux mit Shell, Windows mit Desktop. Neue kommen von selbst dazu, Name und Adresse bleiben aktuell. Was du an einer Verbindung änderst, bleibt; löschst du eine, kommt sie nicht wieder.</p>
+<p>Sesam liest nur. Lege deshalb einen Zugang nur mit Leserechten an:</p>
+<ul>
+<li><strong>Hetzner Cloud:</strong> Projekt › Sicherheit › API-Tokens, Berechtigung «Lesen».</li>
+<li><strong>Proxmox VE:</strong> API-Token mit der Rolle PVEAuditor auf <code>/vms</code>. Adressen kommen vom QEMU-Gast-Agent; bis Proxmox VE 8 braucht das Token dafür zusätzlich <code>VM.Monitor</code>.</li>
+<li><strong>Amazon EC2:</strong> IAM-Benutzer mit <code>ec2:DescribeInstances</code> und <code>ec2:DescribeRegions</code>.</li>
+<li><strong>Microsoft Azure:</strong> App-Registrierung mit Client-Geheimnis und der Rolle «Leser» auf dem Abonnement.</li>
+<li><strong>OpenStack</strong> (Infomaniak, OVHcloud …): Anwendungs-Zugangsdaten mit der Rolle «reader».</li>
+</ul>
+<p>Maschinen ohne Adresse (ausgeschaltet, kein Gast-Agent) zeigt der Dialog an und nimmt sie auf, sobald sie eine haben.</p>
+<h2 id="server-puls">Server-Puls</h2>
+<p>Einstellungen › Funktionen › <strong>Zustand der Server prüfen</strong>: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate
+aller Verbindungen mit SSH von selbst, solange Sesam offen ist. Es meldet nur Neues; ein Ausfall zählt erst nach zwei
+Versuchen. Die Details einer Verbindung zeigen den Verlauf und schätzen, wann die Platte voll ist.</p>
+<ul>
+<li>Von selbst geht es nur mit gespeicherter Anmeldung, ohne Einmalcode und ohne Sicherheitsschlüssel zum Berühren.</li>
+<li><strong>Platte warnt ab</strong> bestimmt, ab wann «Braucht Aufmerksamkeit» erscheint.</li>
+</ul>
+<h2 id="geplante-aufgaben">Geplante Aufgaben</h2>
+<p>Befehlspalette › <strong>Geplante Aufgaben …</strong>: Befehle täglich, werktags, wöchentlich oder alle … Minuten auf einem Server,
+einer Gruppe oder allen. Sesam zeigt das letzte Ergebnis und meldet Fehler, Änderungen oder jeden Lauf. Aufgaben laufen
+nur, solange Sesam offen ist; «Verpasste Termine nachholen» holt den letzten Termin beim nächsten Start nach.</p>
+<h2 id="auf-vielen-servern-ausrollen">Auf vielen Servern ausrollen</h2>
+<p>Befehlspalette › <strong>Befehl auf mehreren Servern …</strong> oder Rechtsklick auf eine Gruppe. «Zuerst nur ein Server» führt den
+Befehl auf dem ersten aus und wartet dann auf dich, «Beim ersten Fehler anhalten» nimmt einen Server nach dem anderen.
+Ergebnisse lassen sich als CSV sichern, der Befehl als Aufgabe planen.</p>
+<h2 id="aufzeichnung">Aufzeichnung</h2>
+<p>Unter <em>Einstellungen › Shell › Aufzeichnung</em> zeichnet Sesam jede SSH-Shell mit Zeit auf, im offenen Format asciicast v2 (wie asciinema). <strong>Ansehen …</strong> listet die Aufzeichnungen; der Abspieler kürzt lange Pausen, spielt schneller (bis 8×) und springt mit dem Regler. Die Dateien liegen unverschlüsselt im Ordner <code>recordings</code> neben der Bibliothek und werden nach der eingestellten Zeit gelöscht; eine Datei wird höchstens 200 MB gross. Passwörter, die der Server beim Tippen nicht anzeigt, stehen nicht darin. Befehlspalette: «Aufzeichnungen der Shell …».</p>
+<h2 id="sesam-sperren">Sesam sperren</h2>
+<p>Unter <em>Einstellungen › Sicherheit › Sesam sperren nach</em> deckt Sesam nach 5 bis 60 Minuten ohne Bedienung alle Fenster zu; Sitzungen laufen darunter weiter. Entsperren mit Touch ID, Face ID oder dem Gerätepasswort (Mac, iPad, iPhone) bzw. Windows Hello. Unter Linux und auf Windows ohne Hello ist die Sperre ein Sichtschutz ohne Prüfung. Sofort sperren: Befehlspalette › «Sesam sperren».</p>
 <h2 id="verbindungsqualitaet">Verbindungsqualität</h2>
 <p>Im Desktop-Tab steht oben links, wie viele Bildaktualisierungen pro Sekunde ankommen, wie viele Bilddaten das sind (entpackt) und die Latenz zum Rechner. Fährst du mit der Maus darüber, erscheinen die Werte ausführlich.</p>
 <h2 id="zwischenablage-verlauf">Zwischenablage-Verlauf</h2>

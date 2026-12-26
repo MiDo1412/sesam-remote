@@ -4,7 +4,7 @@
 
 Website: https://sesam-remote.app/ (Deutsch). App-Name im System: «Sesam Remote», kurz «Sesam». Kategorie: Dienstprogramme / Remote Desktop.
 
-Aktuelle Version: 26.12.2 vom 2026-12-25.
+Aktuelle Version: 26.12.3 vom 2026-12-26.
 
 ## Bezug
 
@@ -34,12 +34,23 @@ Aktuelle Version: 26.12.2 vom 2026-12-25.
 - Konsole: Befehl `sesam` im Windows-Ausführen-Dialog, in cmd, PowerShell und im Linux-Terminal (.deb; Mac und AppImage einmal einrichten). `sesam-remote "Name"`, `sesam-remote rdp://host --user name`, `--view`, `--fullscreen`, `--credential`, `--workspace`, `--list`, `--import`, `--export`. Links `sesam://connect?proto=ssh&host=…`.
 - MCP: `sesam-remote --mcp` ist ein MCP-Server für KI-Assistenten (Verbindungen auflisten und öffnen, Serverzustand lesen); Befehle nur bei Verbindungen mit «KI darf Befehle ausführen» (ab Werk aus); gibt nie Zugangsdaten heraus.
 - Firmen: Verbindungen exportieren und importieren; Verbindungen und Einstellungen als Dateien im Verwaltungsordner per Intune oder Script vorgeben (iPhone/iPad über App-Konfiguration), vorgegebene Felder gesperrt; freiwillige, selbst gehostete Sesam-Verwaltung mit Web-Oberfläche je Entra-Gruppe.
+- Assistent in der Shell: schlägt aus Worten einen Befehl vor, mit eigenem Anthropic-Schlüssel oder lokalem Modell (Ollama, LM Studio); führt nichts ohne Klick aus; liest die Shell nur je Verbindung erlaubt mit.
+- Container (Docker, Podman) und Kubernetes (kubectl, k3s, microk8s) aus der Shell: Shell, Protokoll, neu starten, skalieren, Port öffnen.
+- Gemeinsame Sitzung: laufende Shell per Link teilen, Personen einzeln zulassen, wahlweise mittippen; verschlüsselt, direkt oder über den gemeinsamen SSH-Server.
+- Ports und Tunnel: Dienste des Servers finden und per Schalter lokal öffnen; eigene Tunnel lokal, entfernt, SOCKS5.
+- Mosh (alle Plattformen, Client eingebaut); Telnet; serielle Konsole (macOS, Windows, Linux).
+- Wecker, Leuchtstift, Befehle beim Verbinden, Textbausteine mit Platzhaltern, Shell-Aufzeichnung (asciicast v2) mit Abspieler.
+- Dateifenster: Archive (ZIP mit AES-256, TAR, TAR.GZ/XZ/BZ2/ZST, 7Z) lokal und auf dem Server, kopieren und verschieben, Mehrfach-Umbenennen, Prüfsummen, Suche im Inhalt, Rechte mit Vorlagen.
+- Server-Puls (Zustand automatisch prüfen, Verlauf, Vorhersage für volle Platten) und geplante Aufgaben, beides solange Sesam offen ist; Befehle gestaffelt ausrollen.
+- Cloud-Inventar: Maschinen von Hetzner Cloud, Proxmox VE, Amazon EC2, Microsoft Azure und OpenStack als Verbindungen, nur lesend.
+- RDP-Extras: Darstellung nach Leitung, Skalierung, Tastaturlayout, Zeitzone, Startprogramm, Verbindungsbroker, Drucker (nicht iPhone/iPad), alle Laufwerke (Windows), Windows-Touch, Zwischenablage nur in eine Richtung, Aufzeichnung als Video, .rdp-Dateien lesen und schreiben.
 - RDP: Anmeldung mit Microsoft Entra ID, auf dem Windows-Anmeldebildschirm, Passkeys und Windows Hello an den Remotecomputer weiterreichen.
 
 ## Sicherheit und Datenschutz
 
 - Passwörter und SSH-Schlüssel liegen verschlüsselt im Schlüsselbund des Betriebssystems (Schlüsselbund von macOS, iOS und iPadOS, Windows-Anmeldeinformationsverwaltung, Linux Secret Service); ohne Schlüsselbund oder portabel wahlweise in der verschlüsselten Datei tresor.sesam; Keeper Secrets Manager als Quelle (Geheimnisse bleiben in Keeper, inkl. SSH-Einmalcode). Die Verbindungsliste enthält keine Geheimnisse.
 - Zugangsdaten sind mehreren Verbindungen zuweisbar; SSH-Schlüssel kann Sesam erzeugen und installieren.
+- Sesam sperren nach Inaktivität: Touch ID, Face ID, Windows Hello; unter Linux Sichtschutz ohne Prüfung.
 - Kein Konto, kein Vermittlungsserver, keine Telemetrie. Sicherung als mit Passwort verschlüsselte .sesam-Datei.
 
 ## Einschränkungen auf iPhone und iPad (durch iOS und iPadOS)
@@ -61,7 +72,7 @@ Mozilla Public License 2.0. Schriften: Systemschriften (Segoe UI Variable, SF Pr
 - [Versionshinweise](https://sesam-remote.app/versionen.html): alle Versionen mit Datum, neueste zuerst; Feed: https://sesam-remote.app/versionen.xml
 - [Alles in einer Datei](https://sesam-remote.app/llms-full.txt): diese Übersicht, die ganze Anleitung und die letzten Versionshinweise
 
-# Anleitung (Stand 26.12.2)
+# Anleitung (Stand 26.12.3)
 
 ---
 Quelle: https://sesam-remote.app/anleitung/zugangsdaten.html
@@ -107,7 +118,7 @@ in Keeper. Sesam holt sie bei jedem Verbinden und behält sie nur kurz im Arbeit
 
 1. In Keeper (Admin oder Besitzer des Ordners): *Secrets Manager › Application anlegen*, einen geteilten Ordner
    mit den Server-Einträgen freigeben und unter *Devices* ein Einmal-Token erzeugen.
-2. In Sesam: *Einstellungen › Zugangsdaten › Keeper verbinden …* und das Token einfügen (z. B. `EU:…`).
+2. In Sesam: *Einstellungen › Zugangsdaten › Keeper › Verbinden …* und das Token einfügen (z. B. `EU:…`).
    Statt eines Tokens geht auch eine Base64-Konfiguration aus Keeper.
 3. **Aus Keeper übernehmen …** wählt einen Eintrag. Er erscheint wie andere Zugangsdaten und lässt sich
    Verbindungen zuweisen. Passwort und Schlüssel änderst du in Keeper, nicht in Sesam.
@@ -126,7 +137,7 @@ zeigen. Sesam legt dafür beim ersten Verbinden selbst den passenden Zugangsdate
 
 Unter Linux ohne Secret Service (Server, Raspberry Pi OS Lite, schlanke Fenstermanager) und im portablen Betrieb
 kann Sesam Passwörter und Schlüssel in der Datei `tresor.sesam` im Datenordner ablegen: *Einstellungen ›
-Zugangsdaten › Verschlüsselte Datei verwenden …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
+Zugangsdaten › Geheimnisse › Verschlüsselte Datei …*. Sie ist mit einem eigenen Passwort verschlüsselt, nach dem Sesam
 bei jedem Start fragt. Ohne dieses Passwort sind die Geheimnisse verloren; lege darum zusätzlich eine Sicherung an.
 
 ---
@@ -265,6 +276,33 @@ hinzufügen.
 - Benutzer: das Windows-Konto. Bei einem Microsoft-Konto die E-Mail-Adresse.
 - Domäne: nur in einer Firmendomäne, sonst leer lassen.
 - Beim ersten Verbinden zeigt Sesam den Fingerabdruck des Zertifikats zum Bestätigen.
+
+## Mehr als der Desktop
+
+Unter *Bearbeiten › Erweitert* gibt es dieselben Einstellungen wie in mstsc, nur übersichtlicher:
+
+- **Darstellung:** «Ausgewogen» lässt das Hintergrundbild weg, «Langsame Leitung» auch Designs und Animationen und
+  überträgt 16-Bit-Farben. Für Mobilfunk oder schwache VPNs.
+- **Skalierung:** Schrift und Symbole drüben fest auf 100 bis 300 %, sonst wie dieser Bildschirm.
+- **Tastatur:** Das Layout, das Windows annimmt, vor allem am Anmeldebildschirm. «Wie dieses Gerät» liest es selbst.
+- **Gerätename:** So heisst dieses Gerät drüben (`%CLIENTNAME%`), wichtig für Lizenzen und Druckerzuordnung.
+- **Zeitzone:** Windows zeigt deine Ortszeit, wenn auf dem Server die Richtlinie *Umleitung der Zeitzone
+  zulassen* an ist (Computerkonfiguration › Administrative Vorlagen › Windows-Komponenten › Remotedesktopdienste ›
+  Remotedesktopsitzungs-Host › Geräte- und Ressourcenumleitung).
+- **Startprogramm:** Windows startet nur dieses Programm statt des Desktops; mit Arbeitsordner.
+- **Verbindungsbroker:** Für Remotedesktopdienste mit Sammlungen. Am einfachsten die .rdp-Datei der Firma importieren,
+  dann steht der Wert schon drin.
+- **Drucker:** Standarddrucker oder alle. Unter Windows braucht der Server den Treiber des Druckers (ohne Easy Print);
+  unter macOS und Linux erscheint drüben der Drucker «Sesam», der hier am Standarddrucker druckt.
+- **Smartcards** und **alle Laufwerke** (nur Sesam unter Windows).
+- **Zwischenablage:** in beide Richtungen, nur zum Remotecomputer oder nur von ihm, z. B. wenn keine Daten den
+  Server verlassen sollen.
+- **Alle Monitore:** gleich über alle Bildschirme, wie *Alle Monitore verwenden*.
+
+In der Sitzung: **Windows-Touch** (Touch-Menü) gibt Finger, Gesten und Stift mit Druck und Neigung an Windows weiter,
+wie an einem Tablet. Unter *Tasten* sind Win+L, Win+R, Win+E, Win+D, Win+Tab, Win+X, Win+I und Win+Umschalt+S
+dazugekommen. **Aufzeichnen** speichert die Sitzung als Video (unter Linux mit dem Paket gstreamer1.0-plugins-bad). Im Kontextmenü der Verbindung: **Als RDP-Datei
+speichern** für mstsc oder Kollegen ohne Sesam (ohne Passwort).
 
 ## Nur PIN oder kennwortloses Microsoft-Konto
 
@@ -518,7 +556,13 @@ Nach dem ersten Abbruch einer Shell fragt Sesam einmal, ob es sie künftig halte
 
 Startest du auf dem Server etwas, das nur dort lauscht (ein Entwicklungsserver, Grafana, die Weboberfläche eines Geräts), zeigt die Shell meist eine Adresse wie `http://localhost:3000`, `127.0.0.1:8080`, `0.0.0.0:8000` oder `[::1]:9000`. Fährst du mit der Maus darüber, unterstreicht Sesam sie; ⌘-Klick (Mac) bzw. Strg+Klick öffnet sie im Browser dieses Computers. Dafür leitet Sesam einen freien Port auf `127.0.0.1` hier über die bestehende SSH-Verbindung zu diesem Port auf dem Server weiter; im Netz ist dabei nichts zusätzlich offen.
 
-Offene Türen zeigt der Knopf mit der Weltkugel im Sitzungskopf: dort lassen sie sich erneut öffnen oder schliessen. Mit der Shell schliessen sich auch ihre Türen.
+Mit der Shell schliessen sich auch ihre Türen.
+
+## Ports und Tunnel
+
+Der Knopf **Ports und Tunnel** in der Shell listet die Dienste, die auf dem Server lauschen, mit Programm und Port. Ein Schalter öffnet den Dienst auf diesem Gerät, wenn möglich unter demselben Port (Ports unter 1024 plus 8000, also 80 auf 8080); die Weltkugel öffnet ihn im Browser. Die **Stecknadel** öffnet den Tunnel bei jedem Verbinden wieder.
+
+**Neuer Tunnel …** öffnet Dienste im Netz des Servers (etwa eine Datenbank), umgekehrt einen Dienst von hier auf dem Server, oder einen SOCKS5-Proxy, der alles über den Server schickt. Tunnel lauschen hier nur auf `127.0.0.1` und enden mit der Shell. Programme anderer Benutzer sieht Sesam nur, wenn sudo ohne Passwort erlaubt ist.
 
 ## Papierkorb auf dem Server und Rückgängig
 
@@ -628,7 +672,114 @@ Bricht eine RDP-Verbindung ab, etwa durch WLAN-Wechsel oder Ruhezustand, verbind
 In jeder Shell unter **…**:
 
 - **Textbausteine:** häufige Befehle je Verbindung speichern und mit einem Klick einfügen. Endet ein Baustein mit `\n`, wird er gleich ausgeführt. Keine Passwörter speichern, die Bausteine liegen unverschlüsselt.
+- **Textbausteine für alle Verbindungen:** unter *Einstellungen › Shell*, mit Namen, auf Wunsch nur für eine Gruppe oder ein System. Jede Zeile wird ausgeführt. `{{Name}}` fragt beim Einfügen nach einem Wert (`journalctl -u {{Dienst}} -f`), `{{host}}`, `{{user}}` und `{{name}}` setzt Sesam selbst ein. Die IT kann Bausteine über die Konfigurationsdatei oder die Sesam-Verwaltung vorgeben (`terminal.snippets`).
 - **An alle Shells senden:** Was du tippst, geht zusätzlich an alle anderen offenen Shells, etwa um dasselbe Update auf mehreren Servern zu starten. Nochmals wählen schaltet es aus.
+
+## Beim Verbinden ausführen
+
+Im Blatt der Verbindung unter *Shell und Dateien*: Zeilen, die Sesam nach dem Anmelden in jede neue SSH-Shell tippt, zum Beispiel `cd /var/www` oder `sudo -i`. Bei einer gehaltenen Shell (tmux) nur beim ersten Verbinden des Tabs, damit nichts in eine laufende Sitzung geht. Aus einer importierten Datei übernimmt Sesam diese Zeilen nie; von der IT verteilte Verbindungen dürfen sie mitbringen.
+
+## Wecker
+
+Läuft ein Befehl länger als 15 Sekunden und du bist in einem anderen Tab oder Programm, markiert Sesam den Tab und meldet sich im Dock (macOS) bzw. in der Taskleiste (Windows, Linux), sobald die Eingabeaufforderung zurück ist. Ebenso beim Klingelzeichen der Shell. Der Knopf **Wecker** in der Shell meldet gezielt, wenn der laufende Befehl fertig ist oder ein bestimmter Text erscheint (etwa «Build succeeded» oder «ERROR»). Ausschalten unter *Einstellungen › Shell*.
+
+## Leuchtstift
+
+Fehler (rot), Warnungen (gelb) und Erfolgsmeldungen (grün) hinterlegt Sesam in neuen Zeilen der Shell, in den Farben des Farbschemas; Deutsch und Englisch. Eigene Regeln (regulärer Ausdruck und Farbe) unter *Einstellungen › Shell › Regeln*. In Vollbild-Programmen wie vim, less oder htop bleibt alles, wie es ist.
+
+## Assistent
+
+Der Knopf **Assistent** in der Shell (Strg+Umschalt+J) nimmt entgegen, was geschehen soll, etwa «grösste Ordner unter /var zeigen», und schlägt einen Befehl vor. **Einsetzen** schreibt ihn in die Eingabezeile, **Ausführen** fragt vorher nach; riskante Befehle sind rot markiert. Danach kann er die Ausgabe auswerten.
+
+- Er braucht deinen API-Schlüssel oder die Adresse eines lokalen Modells (*Einstellungen › Shell › Fehler erklären*).
+- Er bekommt nur deine Frage und die Art des Systems. **Shell mitlesen** schickt je Verbindung zusätzlich die letzten 60 Zeilen mit; gespeicherte Passwörter und Angaben wie `password=…` ersetzt Sesam vorher.
+- Ausschalten: *Einstellungen › Funktionen › Assistent*.
+
+## Container
+
+Läuft auf dem Server Docker oder Podman, listet der Knopf **Container** in der Shell alle Container, laufende zuerst. Pro Container: **Shell im Container** (neuer Tab mit bash, sonst sh), **Protokoll verfolgen**, **Neu starten**, **Stoppen** bzw. **Starten**. Ist der Benutzer nicht in der Gruppe `docker`, nimmt Sesam `sudo`, wenn es ohne Passwort erlaubt ist; sonst sagt Sesam, was fehlt. Sesam installiert nichts auf dem Server.
+
+## Kubernetes
+
+Der Knopf **Kubernetes** in der Shell zeigt Pods, Anwendungen (Deployments, StatefulSets, DaemonSets) und Dienste, Probleme zuoberst. Sesam nimmt das `kubectl` auf dem Server, auch von k3s und microk8s, im lokalen Terminal das dieses Computers. Es gelten die Rechte deiner kubeconfig; Sesam installiert nichts.
+
+- **Shell im Pod**, **Protokoll verfolgen** und **Beschreiben** öffnen einen neuen Tab.
+- **Port öffnen …** startet `kubectl port-forward` in einem neuen Tab und holt den Port über SSH hierher. Strg+C im Tab beendet ihn.
+- **Neu starten**, **Skalieren …** und **Pod löschen …** fragen vorher.
+
+## Mosh
+
+Mit **Mosh** (in der Verbindung unter «Dienste») bleibt die Shell offen, wenn das WLAN wechselt, das Gerät schläft oder die Leitung aussetzt. Sesam meldet sich über SSH an, startet `mosh-server` und führt die Shell danach verschlüsselt über UDP.
+
+- Auf dem Server: Paket `mosh` installieren (`sudo apt install mosh`, `brew install mosh`), UDP 60000–61000 in der Firewall öffnen.
+- Fehlt etwas davon, läuft die Shell über SSH; der Grund steht unten in der Statuszeile.
+- Mosh überträgt nur den sichtbaren Bildschirm. Zum Zurückblättern `tmux` oder `less` auf dem Server benutzen.
+- Container, Kubernetes, Ports und Hochladen laufen weiter über SSH. Nach einem Netzwechsel brauchen sie «Neu verbinden».
+- Über einen Sprungserver geht Mosh nicht.
+
+## Telnet und serielle Konsole
+
+Für Switches, Router und Geräte ohne SSH. In der Verbindung unter **Shell und Dateien** bei «Über» **Telnet** oder **Seriell** wählen.
+
+- **Seriell** (nur an Computern): Adapter einstecken, Sesam schlägt den Anschluss vor. Die Baudrate steht im Handbuch des Geräts; oft 9600 (Switches) oder 115200 (Raspberry Pi, Router). Zeichensalat heisst fast immer: falsche Baudrate. Bleibt es leer, einmal Enter drücken.
+- **Telnet** ist unverschlüsselt: Passwort und Eingaben kann jeder im selben Netz mitlesen. Nur für Geräte ohne SSH.
+- **Unterbrechung senden** (BREAK) in der Werkzeugleiste, etwa um einen Cisco-Switch beim Start in ROMMON zu bringen.
+- Unter Linux braucht der Zugriff auf den Anschluss die Gruppe `dialout`: `sudo usermod -aG dialout $USER`, danach neu anmelden.
+
+## Gemeinsame Sitzung
+
+Der Knopf **Gemeinsame Sitzung** in einer Shell erstellt einen Link. Wer ihn in Sesam öffnet oder unter **Schnelle Verbindung** einfügt, bittet um Einlass; oben im Tab erscheint der Name mit **Zulassen** und **Ablehnen**.
+
+- Neue Personen schauen nur zu. **Darf tippen** schaltest du je Person ein und jederzeit wieder aus. Wer tippen darf, arbeitet mit deinen Rechten.
+- Alle sehen dieselbe Grösse wie du; die Schrift passt sich beim Gast an.
+- Der Link gilt, bis du die Freigabe beendest oder die Shell schliesst. Er enthält den Schlüssel: nur über einen Weg schicken, dem du vertraust.
+
+**Weg der Verbindung:** direkt im gleichen Netz oder VPN, sonst über den Server der geteilten SSH-Shell. Dafür braucht die andere Person dort eine eigene SSH-Anmeldung in Sesam, und der Server muss Weiterleitungen erlauben (`AllowTcpForwarding`). Lokale Terminals, Telnet, serielle Konsole und Mosh lassen sich nur direkt teilen. Fragt die Firewall des Computers beim ersten Teilen, muss sie Sesam zulassen. Auf iPhone und iPad endet die Freigabe, wenn das System Sesam im Hintergrund anhält.
+
+Ausschalten: Einstellungen › Funktionen, für alle Geräte mit `features.share`.
+
+## Cloud-Inventar
+
+**Einstellungen › Funktionen › Cloud-Inventar** (oder Importieren › Aus der Cloud) holt die Maschinen deines Anbieters als Verbindungen: Linux mit Shell, Windows mit Desktop. Neue kommen von selbst dazu, Name und Adresse bleiben aktuell. Was du an einer Verbindung änderst, bleibt; löschst du eine, kommt sie nicht wieder.
+
+Sesam liest nur. Lege deshalb einen Zugang nur mit Leserechten an:
+
+- **Hetzner Cloud:** Projekt › Sicherheit › API-Tokens, Berechtigung «Lesen».
+- **Proxmox VE:** API-Token mit der Rolle PVEAuditor auf `/vms`. Adressen kommen vom QEMU-Gast-Agent; bis Proxmox VE 8 braucht das Token dafür zusätzlich `VM.Monitor`.
+- **Amazon EC2:** IAM-Benutzer mit `ec2:DescribeInstances` und `ec2:DescribeRegions`.
+- **Microsoft Azure:** App-Registrierung mit Client-Geheimnis und der Rolle «Leser» auf dem Abonnement.
+- **OpenStack** (Infomaniak, OVHcloud …): Anwendungs-Zugangsdaten mit der Rolle «reader».
+
+Maschinen ohne Adresse (ausgeschaltet, kein Gast-Agent) zeigt der Dialog an und nimmt sie auf, sobald sie eine haben.
+
+## Server-Puls
+
+Einstellungen › Funktionen › **Zustand der Server prüfen**: Sesam prüft Platte, Speicher, Last, Updates und Zertifikate
+aller Verbindungen mit SSH von selbst, solange Sesam offen ist. Es meldet nur Neues; ein Ausfall zählt erst nach zwei
+Versuchen. Die Details einer Verbindung zeigen den Verlauf und schätzen, wann die Platte voll ist.
+
+- Von selbst geht es nur mit gespeicherter Anmeldung, ohne Einmalcode und ohne Sicherheitsschlüssel zum Berühren.
+- **Platte warnt ab** bestimmt, ab wann «Braucht Aufmerksamkeit» erscheint.
+
+## Geplante Aufgaben
+
+Befehlspalette › **Geplante Aufgaben …**: Befehle täglich, werktags, wöchentlich oder alle … Minuten auf einem Server,
+einer Gruppe oder allen. Sesam zeigt das letzte Ergebnis und meldet Fehler, Änderungen oder jeden Lauf. Aufgaben laufen
+nur, solange Sesam offen ist; «Verpasste Termine nachholen» holt den letzten Termin beim nächsten Start nach.
+
+## Auf vielen Servern ausrollen
+
+Befehlspalette › **Befehl auf mehreren Servern …** oder Rechtsklick auf eine Gruppe. «Zuerst nur ein Server» führt den
+Befehl auf dem ersten aus und wartet dann auf dich, «Beim ersten Fehler anhalten» nimmt einen Server nach dem anderen.
+Ergebnisse lassen sich als CSV sichern, der Befehl als Aufgabe planen.
+
+## Aufzeichnung
+
+Unter *Einstellungen › Shell › Aufzeichnung* zeichnet Sesam jede SSH-Shell mit Zeit auf, im offenen Format asciicast v2 (wie asciinema). **Ansehen …** listet die Aufzeichnungen; der Abspieler kürzt lange Pausen, spielt schneller (bis 8×) und springt mit dem Regler. Die Dateien liegen unverschlüsselt im Ordner `recordings` neben der Bibliothek und werden nach der eingestellten Zeit gelöscht; eine Datei wird höchstens 200 MB gross. Passwörter, die der Server beim Tippen nicht anzeigt, stehen nicht darin. Befehlspalette: «Aufzeichnungen der Shell …».
+
+## Sesam sperren
+
+Unter *Einstellungen › Sicherheit › Sesam sperren nach* deckt Sesam nach 5 bis 60 Minuten ohne Bedienung alle Fenster zu; Sitzungen laufen darunter weiter. Entsperren mit Touch ID, Face ID oder dem Gerätepasswort (Mac, iPad, iPhone) bzw. Windows Hello. Unter Linux und auf Windows ohne Hello ist die Sperre ein Sichtschutz ohne Prüfung. Sofort sperren: Befehlspalette › «Sesam sperren».
 
 ## Verbindungsqualität
 
@@ -735,6 +886,60 @@ Andere MCP-Programme starten denselben Befehl mit `--mcp` über stdio.
 ---
 
 # Versionshinweise
+
+## 26.12.3 (2026-12-26)
+
+
+
+### Neu
+
+- **Beim Verbinden ausführen:** Je Verbindung Befehle, die Sesam nach dem Anmelden in jede neue Shell tippt, etwa `cd /var/www`. Auch in der Sesam-Verwaltung; aus Importen übernimmt Sesam sie nie.
+- **Wecker:** Ein langer Befehl in einem Tab im Hintergrund ist fertig, die Shell klingelt oder ein gesuchter Text erscheint: Sesam markiert den Tab und meldet sich im Dock bzw. in der Taskleiste.
+- **Leuchtstift:** Fehler rot, Warnungen gelb, Erfolg grün hinterlegt, in den Farben des Schemas; eigene Regeln möglich.
+- **Container:** Docker- und Podman-Container des Servers aus der Shell öffnen, ihr Protokoll verfolgen, starten, stoppen, neu starten.
+- **Textbausteine für alle Verbindungen:** mit Namen, für eine Gruppe oder ein System, mit Platzhaltern wie `{{Dienst}}`; die IT kann sie vorgeben.
+- **Shell-Aufzeichnung:** SSH-Shells mit Zeit im Format asciicast aufzeichnen und in Sesam abspielen (bis 8×, Pausen gekürzt).
+- **Sesam sperren:** nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.
+- **Archive im Dateifenster:** ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST und 7Z erstellen, entpacken und ansehen, auf dem Computer und direkt auf dem Server. ZIP lokal auch mit Passwort (AES-256).
+- **Kopieren und verschieben wie im Explorer:** Ausschneiden, Kopieren, Einfügen, Duplizieren, auf Ordner ziehen (mit Alt kopieren), Verknüpfungen, mehrere Dateien nach Muster umbenennen.
+- **Eigenschaften und Suche:** Grösse, Zeiten, Besitzer, Prüfsumme mit Vergleich, Suche im Inhalt der Dateien, freier Speicher je Seite.
+- **Berechtigungen:** Vorlagen, Benutzer und Gruppen des Servers zur Auswahl, Ordner und Dateien getrennt setzen.
+- **Sitzungen in der Übersicht trennen:** Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.
+- **RDP wie mstsc, nur mehr:** Darstellung je nach Leitung, feste Skalierung, Tastaturlayout, Gerätename, Zeitzone mit Sommerzeit, Startprogramm mit Arbeitsordner und Verbindungsbroker (Remotedesktopdienste). Alles unter *Bearbeiten › Erweitert*, in der Verwaltung und in verteilten Dateien.
+- **Drucker, Smartcards und Laufwerke über RDP:** Standarddrucker oder alle Drucker (macOS/Linux: Drucker «Sesam» an den Standarddrucker), unter Windows auch Smartcards und alle Laufwerke.
+- **Windows-Touch:** Finger, Gesten und Stift (Druck, Neigung, Radierer) gehen wie an einem Windows-Tablet an den Remotecomputer; auf dem iPad auch der Apple Pencil. Ohne Touch beim Server bedient ein Finger die Maus.
+- **Zwischenablage nur in eine Richtung:** nur zum oder nur vom Remotecomputer.
+- **Sitzung aufzeichnen:** Desktop (RDP und VNC) als Video speichern (Linux: Paket `gstreamer1.0-plugins-bad`).
+- **Windows-Kurzbefehle senden:** Sperren, Ausführen, Explorer, Desktop, Aktive Anwendungen, Schnellmenü, Einstellungen, Bildschirmausschnitt.
+- **Als RDP-Datei speichern:** Verbindung für mstsc oder die Windows-App; der .rdp-Import übernimmt jetzt auch Darstellung, Ton, Mikrofon, Drucker, Startprogramm, Broker, Entra ID, KDC-Proxy und mehr.
+- **Alle Monitore beim Verbinden:** wie «Alle Monitore verwenden» in mstsc.
+- **Server-Puls:** Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.
+- **Geplante Aufgaben:** Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.
+- **Sicher ausrollen:** Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.
+- **Assistent in der Shell:** In Worten sagen, was geschehen soll, und einen Befehl zur Prüfung bekommen, mit eigenem API-Schlüssel oder lokalem Modell. Nichts läuft ohne deinen Klick; mitlesen darf er nur, wo du es erlaubst.
+- **Kubernetes:** Pods, Anwendungen und Dienste eines Clusters aus der Shell, über kubectl, k3s oder microk8s auf dem Server oder diesem Computer. Shell im Pod, Protokoll, neu starten, skalieren, Port hier öffnen.
+- **Gemeinsame Sitzung:** Eine laufende Shell per Link zeigen, jede Person einzeln zulassen und auf Wunsch mittippen lassen. Verschlüsselt und direkt im gleichen Netz, im VPN oder über den gemeinsamen SSH-Server, ohne Dienst dazwischen.
+- **Cloud-Inventar:** Maschinen von Hetzner Cloud, Proxmox VE, Amazon EC2, Microsoft Azure und OpenStack (z. B. Infomaniak) erscheinen von selbst als Verbindungen, Name und Adresse bleiben aktuell. Sesam liest nur; das Token liegt im Tresor.
+- **Mosh:** Die Shell übersteht Netzwechsel, Ruhezustand und schlechte Leitungen ohne Neuverbinden, auch auf iPhone und iPad. Sesam bringt den Mosh-Client mit; fehlt Mosh auf dem Server, läuft die Shell wie bisher über SSH.
+- **Telnet und serielle Konsole:** Switches, Router und Geräte ohne SSH, direkt als Verbindung in der Bibliothek. Seriell mit Vorschlag des eingesteckten USB-Adapters, Baudrate, Format, Flusssteuerung und BREAK.
+- **Ports und Tunnel:** Die Shell findet die Dienste, die auf dem Server lauschen, und öffnet sie per Schalter hier, auf Wunsch bei jedem Verbinden. Dazu eigene Tunnel in beide Richtungen und SOCKS5.
+- **Einstellungen › Funktionen:** Zusätze einzeln ein- und ausschalten, auch per Konfigurationsdatei und Verwaltung.
+
+### Verbessert
+
+- **Dialog bei gleichen Namen:** Jede Wahl sagt in einer Zeile, was mit der vorhandenen Datei passiert. Beim Ersetzen kommt sie in den Papierkorb, wo es einen gibt.
+- **Sicherer .rdp-Import:** «Alle Laufwerke» und Smartcards kommen aus fremden Dateien nie mit.
+- **Einstellungen neu geordnet:** Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.
+- **Erscheinungsbild und Terminal-Designs mit Vorschau:** Automatisch, Hell und Dunkel als Vorschaubilder; jedes Terminal-Profil zeigt sein Design.
+- **Zugangsdaten übersichtlicher:** Suche, Neu und Sicherung in einer Leiste; Abgleich, Tresor und Keeper als Zeilen mit Status.
+
+### Behoben
+
+- **Ziehen im Dateifenster:** Die Spaltenüberschrift bleibt nicht mehr als heller Balken stehen.
+- **RDP, freigegebener Ordner ohne Ton:** Der Ordner erscheint auf Windows jetzt auch, wenn «Ton übertragen» aus ist.
+- **RDP, Verbindung bricht direkt nach dem Anmelden ab:** wenn der Server beim Wechsel der Auflösung schon Daten für Zwischenablage oder Geräte schickt.
+- **Umgeleitete Konsolenausgabe unter Windows:** `sesam --version > datei`, Pipes und `2>&1` erhalten die Ausgabe wieder.
+- **Abgeschnittene Listen in den Einstellungen:** Zeilen werden nicht mehr gestaucht.
 
 ## 26.12.2 (2026-12-25)
 
@@ -930,11 +1135,3 @@ Terminal ohne verschluckte Buchstaben, eine verständliche geteilte Ansicht und 
 - **Benutzer in der Bibliothek:** Mit gespeicherten Zugangsdaten zeigen Karte und Details den Benutzer dieser Zugangsdaten, auch gleich nach einer Änderung im Tresor.
 - **Doppelklick in der Bibliothek:** Beim ersten Klick erscheinen die Details und die Karten rücken. Der Doppelklick öffnet jetzt trotzdem die angeklickte Verbindung und nicht die, die danach unter dem Zeiger liegt.
 - **Geteilte Ansicht mit Remote-Bild:** Mit der Maus über das Remote-Bild im anderen Teil zu fahren, nahm der Shell nicht mehr die Tastatur weg.
-
-## 26.11.7 (2026-11-14)
-
-Das iPad zeigt seine Versionsnummer wieder richtig an, und der App Store fragt nicht mehr bei jedem Build nach der Verschlüsselung.
-
-### Behoben
-
-- **Versionsanzeige auf dem iPad:** Ein Release-Build zeigt unter «Über Sesam» wieder seine Nummer statt der nächsten als «Entwicklungsstand» (26.11.6 aus TestFlight zeigte «26.11.7 Entwicklungsstand»).

@@ -215,7 +215,8 @@ details > :last-child { padding-bottom: 20px; }
 .prose li { margin: 6px 0; }
 .prose :not(pre) > code { background: var(--code-bg); padding: 2px 6px; border-radius: 6px; }
 .prose table { background: var(--card); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
-.prose td, .prose th { overflow-wrap: anywhere; }
+.prose td, .prose th, .page li code { overflow-wrap: anywhere; }
+.page td, .page th { overflow-wrap: break-word; hyphens: auto; }
 .code { position: relative; }
 .code pre { background: #141716; color: #e6ece9; padding: 16px 18px; padding-right: 96px; border-radius: 12px; overflow-x: auto; line-height: 1.6; margin: 0; }
 .copy { position: absolute; top: 9px; right: 9px; font: 600 .8125rem var(--font); min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; transition: background-color .2s; }
@@ -247,7 +248,7 @@ details > :last-child { padding-bottom: 20px; }
 .page ol, .page ul { padding-left: 22px; }
 .page li { margin: 6px 0; }
 .page details { margin-top: 8px; }
-.page table { margin-top: 18px; background: var(--card); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.page table { margin: 18px 0; background: var(--card); border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .lead-sm { font-size: 1.25rem; line-height: 1.4; margin-top: 18px; color: var(--muted); }
 .chipnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 36px; }
 .chipnav a { padding: 9px 15px; border-radius: var(--r-ctl); background: var(--card); box-shadow: 0 0 0 1px var(--line); text-decoration: none; font-weight: 600; font-size: .9375rem; }
@@ -279,4 +280,13 @@ details > :last-child { padding-bottom: 20px; }
   body.home .top { position: sticky; }
   .door .panel, .btn, .step, .tiles a { transition: none; }
   .hint i { animation: none; }
+}
+
+/* Dreispaltige Tabellen (Datenschutz) auf dem Handy untereinander */
+@media (max-width: 760px) {
+  .page table, .page tbody, .page tr, .page tr > * { display: block; width: auto; }
+  .page thead { position: absolute; clip-path: inset(50%); }
+  .page tr { padding: 14px 16px; border-top: 1px solid var(--line); }
+  .page tbody tr:first-child { border-top: 0; }
+  .page tr > * { padding: 2px 0; border: 0; }
 }

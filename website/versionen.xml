@@ -3,7 +3,55 @@
 <title>Sesam Remote – Versionshinweise</title>
 <id>https://sesam-remote.app/versionen.html</id>
 <link href="https://sesam-remote.app/versionen.html"/><link rel="self" href="https://sesam-remote.app/versionen.xml"/>
-<updated>2026-12-25T00:00:00Z</updated>
+<updated>2026-12-26T00:00:00Z</updated>
+<entry><title>Sesam Remote 26.12.3</title><id>https://sesam-remote.app/versionen.html#v26-12-3</id><link href="https://sesam-remote.app/versionen.html#v26-12-3"/><updated>2026-12-26T00:00:00Z</updated><author><name>Sesam Remote</name></author><content type="html">&#60;h3&#62;Neu&#60;/h3&#62;&#60;ul&#62;
+&#60;li&#62;&#60;strong&#62;Beim Verbinden ausführen:&#60;/strong&#62; Je Verbindung Befehle, die Sesam nach dem Anmelden in jede neue Shell tippt, etwa &#60;code&#62;cd /var/www&#60;/code&#62;. Auch in der Sesam-Verwaltung; aus Importen übernimmt Sesam sie nie.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Wecker:&#60;/strong&#62; Ein langer Befehl in einem Tab im Hintergrund ist fertig, die Shell klingelt oder ein gesuchter Text erscheint: Sesam markiert den Tab und meldet sich im Dock bzw. in der Taskleiste.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Leuchtstift:&#60;/strong&#62; Fehler rot, Warnungen gelb, Erfolg grün hinterlegt, in den Farben des Schemas; eigene Regeln möglich.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Container:&#60;/strong&#62; Docker- und Podman-Container des Servers aus der Shell öffnen, ihr Protokoll verfolgen, starten, stoppen, neu starten.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Textbausteine für alle Verbindungen:&#60;/strong&#62; mit Namen, für eine Gruppe oder ein System, mit Platzhaltern wie &#60;code&#62;{{Dienst}}&#60;/code&#62;; die IT kann sie vorgeben.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Shell-Aufzeichnung:&#60;/strong&#62; SSH-Shells mit Zeit im Format asciicast aufzeichnen und in Sesam abspielen (bis 8×, Pausen gekürzt).&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Sesam sperren:&#60;/strong&#62; nach Minuten ohne Bedienung alles zudecken, entsperren mit Touch ID, Face ID oder Windows Hello; auch sofort über die Befehlspalette.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Archive im Dateifenster:&#60;/strong&#62; ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST und 7Z erstellen, entpacken und ansehen, auf dem Computer und direkt auf dem Server. ZIP lokal auch mit Passwort (AES-256).&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Kopieren und verschieben wie im Explorer:&#60;/strong&#62; Ausschneiden, Kopieren, Einfügen, Duplizieren, auf Ordner ziehen (mit Alt kopieren), Verknüpfungen, mehrere Dateien nach Muster umbenennen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Eigenschaften und Suche:&#60;/strong&#62; Grösse, Zeiten, Besitzer, Prüfsumme mit Vergleich, Suche im Inhalt der Dateien, freier Speicher je Seite.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Berechtigungen:&#60;/strong&#62; Vorlagen, Benutzer und Gruppen des Servers zur Auswahl, Ordner und Dateien getrennt setzen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Sitzungen in der Übersicht trennen:&#60;/strong&#62; Jede offene Sitzung hat ein ×, dazu Rechtsklick-Menü und «Alle trennen», auch im Verbindungsmenü und in der Befehlspalette.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;RDP wie mstsc, nur mehr:&#60;/strong&#62; Darstellung je nach Leitung, feste Skalierung, Tastaturlayout, Gerätename, Zeitzone mit Sommerzeit, Startprogramm mit Arbeitsordner und Verbindungsbroker (Remotedesktopdienste). Alles unter &#60;em&#62;Bearbeiten › Erweitert&#60;/em&#62;, in der Verwaltung und in verteilten Dateien.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Drucker, Smartcards und Laufwerke über RDP:&#60;/strong&#62; Standarddrucker oder alle Drucker (macOS/Linux: Drucker «Sesam» an den Standarddrucker), unter Windows auch Smartcards und alle Laufwerke.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Windows-Touch:&#60;/strong&#62; Finger, Gesten und Stift (Druck, Neigung, Radierer) gehen wie an einem Windows-Tablet an den Remotecomputer; auf dem iPad auch der Apple Pencil. Ohne Touch beim Server bedient ein Finger die Maus.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Zwischenablage nur in eine Richtung:&#60;/strong&#62; nur zum oder nur vom Remotecomputer.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Sitzung aufzeichnen:&#60;/strong&#62; Desktop (RDP und VNC) als Video speichern (Linux: Paket &#60;code&#62;gstreamer1.0-plugins-bad&#60;/code&#62;).&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Windows-Kurzbefehle senden:&#60;/strong&#62; Sperren, Ausführen, Explorer, Desktop, Aktive Anwendungen, Schnellmenü, Einstellungen, Bildschirmausschnitt.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Als RDP-Datei speichern:&#60;/strong&#62; Verbindung für mstsc oder die Windows-App; der .rdp-Import übernimmt jetzt auch Darstellung, Ton, Mikrofon, Drucker, Startprogramm, Broker, Entra ID, KDC-Proxy und mehr.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Alle Monitore beim Verbinden:&#60;/strong&#62; wie «Alle Monitore verwenden» in mstsc.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Server-Puls:&#60;/strong&#62; Auf Wunsch prüft Sesam den Zustand der Server von selbst (alle 15 Minuten bis täglich) und meldet nur Neues: Platte wird voll, Zertifikat läuft ab, Neustart nötig, Server weg oder wieder da. Verlauf und Vorhersage «Platte in etwa … Tagen voll» in den Details.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Geplante Aufgaben:&#60;/strong&#62; Befehle zu festen Zeiten auf einem Server, einer Gruppe oder allen, mit Ergebnis und Mitteilung bei Fehlern oder Änderungen. Läuft, solange Sesam offen ist.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Sicher ausrollen:&#60;/strong&#62; Befehl auf mehreren Servern zuerst nur auf einem ausführen, beim ersten Fehler anhalten, Ergebnisse als CSV sichern oder als Aufgabe planen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Assistent in der Shell:&#60;/strong&#62; In Worten sagen, was geschehen soll, und einen Befehl zur Prüfung bekommen, mit eigenem API-Schlüssel oder lokalem Modell. Nichts läuft ohne deinen Klick; mitlesen darf er nur, wo du es erlaubst.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Kubernetes:&#60;/strong&#62; Pods, Anwendungen und Dienste eines Clusters aus der Shell, über kubectl, k3s oder microk8s auf dem Server oder diesem Computer. Shell im Pod, Protokoll, neu starten, skalieren, Port hier öffnen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Gemeinsame Sitzung:&#60;/strong&#62; Eine laufende Shell per Link zeigen, jede Person einzeln zulassen und auf Wunsch mittippen lassen. Verschlüsselt und direkt im gleichen Netz, im VPN oder über den gemeinsamen SSH-Server, ohne Dienst dazwischen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Cloud-Inventar:&#60;/strong&#62; Maschinen von Hetzner Cloud, Proxmox VE, Amazon EC2, Microsoft Azure und OpenStack (z. B. Infomaniak) erscheinen von selbst als Verbindungen, Name und Adresse bleiben aktuell. Sesam liest nur; das Token liegt im Tresor.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Mosh:&#60;/strong&#62; Die Shell übersteht Netzwechsel, Ruhezustand und schlechte Leitungen ohne Neuverbinden, auch auf iPhone und iPad. Sesam bringt den Mosh-Client mit; fehlt Mosh auf dem Server, läuft die Shell wie bisher über SSH.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Telnet und serielle Konsole:&#60;/strong&#62; Switches, Router und Geräte ohne SSH, direkt als Verbindung in der Bibliothek. Seriell mit Vorschlag des eingesteckten USB-Adapters, Baudrate, Format, Flusssteuerung und BREAK.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Ports und Tunnel:&#60;/strong&#62; Die Shell findet die Dienste, die auf dem Server lauschen, und öffnet sie per Schalter hier, auf Wunsch bei jedem Verbinden. Dazu eigene Tunnel in beide Richtungen und SOCKS5.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Einstellungen › Funktionen:&#60;/strong&#62; Zusätze einzeln ein- und ausschalten, auch per Konfigurationsdatei und Verwaltung.&#60;/li&#62;
+&#60;/ul&#62;
+&#60;h3&#62;Verbessert&#60;/h3&#62;&#60;ul&#62;
+&#60;li&#62;&#60;strong&#62;Dialog bei gleichen Namen:&#60;/strong&#62; Jede Wahl sagt in einer Zeile, was mit der vorhandenen Datei passiert. Beim Ersetzen kommt sie in den Papierkorb, wo es einen gibt.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Sicherer .rdp-Import:&#60;/strong&#62; «Alle Laufwerke» und Smartcards kommen aus fremden Dateien nie mit.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Einstellungen neu geordnet:&#60;/strong&#62; Gruppen wie in den Systemeinstellungen, Beschriftung links und Bedienelement rechts, Erklärungen in ⓘ-Hilfen statt langer Absätze. Schalter statt Ein/Aus-Menüs, Schriftgrösse mit − und +, Schriftart aus den installierten Schriften.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Erscheinungsbild und Terminal-Designs mit Vorschau:&#60;/strong&#62; Automatisch, Hell und Dunkel als Vorschaubilder; jedes Terminal-Profil zeigt sein Design.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Zugangsdaten übersichtlicher:&#60;/strong&#62; Suche, Neu und Sicherung in einer Leiste; Abgleich, Tresor und Keeper als Zeilen mit Status.&#60;/li&#62;
+&#60;/ul&#62;
+&#60;h3&#62;Behoben&#60;/h3&#62;&#60;ul&#62;
+&#60;li&#62;&#60;strong&#62;Ziehen im Dateifenster:&#60;/strong&#62; Die Spaltenüberschrift bleibt nicht mehr als heller Balken stehen.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;RDP, freigegebener Ordner ohne Ton:&#60;/strong&#62; Der Ordner erscheint auf Windows jetzt auch, wenn «Ton übertragen» aus ist.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;RDP, Verbindung bricht direkt nach dem Anmelden ab:&#60;/strong&#62; wenn der Server beim Wechsel der Auflösung schon Daten für Zwischenablage oder Geräte schickt.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Umgeleitete Konsolenausgabe unter Windows:&#60;/strong&#62; &#60;code&#62;sesam --version &#38;gt; datei&#60;/code&#62;, Pipes und &#60;code&#62;2&#38;gt;&#38;amp;1&#60;/code&#62; erhalten die Ausgabe wieder.&#60;/li&#62;
+&#60;li&#62;&#60;strong&#62;Abgeschnittene Listen in den Einstellungen:&#60;/strong&#62; Zeilen werden nicht mehr gestaucht.&#60;/li&#62;
+&#60;/ul&#62;
+</content></entry>
 <entry><title>Sesam Remote 26.12.2</title><id>https://sesam-remote.app/versionen.html#v26-12-2</id><link href="https://sesam-remote.app/versionen.html#v26-12-2"/><updated>2026-12-25T00:00:00Z</updated><author><name>Sesam Remote</name></author><content type="html">&#60;h3&#62;Neu&#60;/h3&#62;&#60;ul&#62;
 &#60;li&#62;&#60;strong&#62;Kurzbefehl «sesam»:&#60;/strong&#62; Im Ausführen-Dialog von Windows, in cmd, PowerShell und im Linux-Terminal (.deb) genügt &#60;code&#62;sesam&#60;/code&#62;, auch mit Parametern wie &#60;code&#62;sesam &#38;quot;Büro-PC&#38;quot;&#60;/code&#62;. Mac und AppImage: einmal unter Einstellungen › Über einrichten. Die Konsole bleibt frei, während Sesam läuft.&#60;/li&#62;
 &#60;li&#62;&#60;strong&#62;Aufruf über die Konsole:&#60;/strong&#62; &#60;code&#62;sesam-remote &#38;quot;Büro-PC&#38;quot;&#60;/code&#62; öffnet eine gespeicherte Verbindung, &#60;code&#62;sesam-remote rdp://host --user mike&#60;/code&#62; eine schnelle; dazu &#60;code&#62;--view&#60;/code&#62;, &#60;code&#62;--fullscreen&#60;/code&#62;, &#60;code&#62;--credential&#60;/code&#62;, &#60;code&#62;--workspace&#60;/code&#62;, &#60;code&#62;--list&#60;/code&#62;, &#60;code&#62;--import&#60;/code&#62; und &#60;code&#62;--export&#60;/code&#62;. So lässt sich Sesam in einer anderen Software als Remote-Werkzeug eintragen. Hilfe › Konsole und KI-Assistenten.&#60;/li&#62;
