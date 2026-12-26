@@ -66,8 +66,8 @@ fn system_time(month: u32, weekday: u32, day: u32, hour: u32, month_days: u32) -
     SystemTime { month: months[(month - 1) as usize], day_of_week: days[weekday as usize % 7], day: occ, hour: hour as u16, minute: 0, second: 0, milliseconds: 0 }
 }
 
-/// Name der Zeitzone, wie Windows sie führt («W. Europe Standard Time»): nur dann übernimmt der Server sie, der
-/// IANA-Name («Europe/Zurich») bleibt ohne Wirkung (an Windows Server 2025 geprüft). Höchstens 31 Zeichen.
+/// Name der Zeitzone, wie Windows sie führt («W. Europe Standard Time») und wie ihn auch mstsc meldet; damit stimmt
+/// die Uhr der Sitzung (an Windows Server 2025 geprüft). Unbekannte Zonen: IANA-Name. Höchstens 31 Zeichen.
 fn zone_name() -> String {
     let iana = std::env::var("TZ").ok().filter(|t| !t.is_empty()).or_else(|| iana_time_zone::get_timezone().ok()).unwrap_or_default();
     windows_zone(&iana).unwrap_or(&iana).chars().take(31).collect()
