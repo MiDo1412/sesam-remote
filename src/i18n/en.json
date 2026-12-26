@@ -2722,5 +2722,17 @@
  "{} gibt es nicht. Ist das Kabel eingesteckt?": "{} does not exist. Is the cable plugged in?",
  "{} ist weg (Kabel abgezogen?)": "{} is gone (cable unplugged?)",
  "Über": "Via",
- "Über Telnet und die serielle Schnittstelle gibt es keine Dateiübertragung.": "There is no file transfer over Telnet or the serial port."
+ "Über Telnet und die serielle Schnittstelle gibt es keine Dateiübertragung.": "There is no file transfer over Telnet or the serial port.",
+ "Antwort von mosh-server nicht verstanden": "Reply from mosh-server not understood",
+ "Die Shell übersteht Netzwechsel, Ruhezustand und schlechte Leitungen ohne Neuverbinden. Braucht mosh auf dem Server und offene UDP-Ports 60000–61000; geht es nicht, nimmt Sesam SSH.": "The shell survives network changes, sleep and poor connections without reconnecting. Needs mosh on the server and open UDP ports 60000–61000; otherwise Sesam uses SSH.",
+ "Keine Antwort seit {} s. Die Sitzung läuft auf dem Server weiter, Sesam verbindet von selbst wieder.": "No response for {} s. The session keeps running on the server, Sesam reconnects by itself.",
+ "Keine Antwort über UDP {}. Eine Firewall muss UDP 60000–61000 zum Server durchlassen": "No response over UDP {}. A firewall must allow UDP 60000–61000 to the server",
+ "Mosh geht nicht über einen Sprungserver": "Mosh does not work through a jump host",
+ "Mosh": "Mosh",
+ "Name nicht gefunden": "Name not found",
+ "Ohne Mosh, über SSH: {}": "Without Mosh, over SSH: {}",
+ "Shell, die Netzwechsel und Ruhezustand übersteht. Einschalten je Verbindung unter Dienste.": "A shell that survives network changes and sleep. Turn it on per connection under Services.",
+ "mosh-server fehlt auf dem Server (Paket «mosh»)": "mosh-server is missing on the server (package “mosh”)",
+ "mosh-server läuft nicht mehr (Server neu gestartet?)": "mosh-server is no longer running (server restarted?)",
+ "mosh-server startet nicht: {}": "mosh-server does not start: {}"
 }

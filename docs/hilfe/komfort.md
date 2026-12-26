@@ -84,6 +84,16 @@ Der Knopf **Kubernetes** in der Shell zeigt Pods, Anwendungen (Deployments, Stat
 - **Port öffnen …** startet `kubectl port-forward` in einem neuen Tab und holt den Port über SSH hierher. Strg+C im Tab beendet ihn.
 - **Neu starten**, **Skalieren …** und **Pod löschen …** fragen vorher.
 
+## Mosh
+
+Mit **Mosh** (in der Verbindung unter «Dienste») bleibt die Shell offen, wenn das WLAN wechselt, das Gerät schläft oder die Leitung aussetzt. Sesam meldet sich über SSH an, startet `mosh-server` und führt die Shell danach verschlüsselt über UDP.
+
+- Auf dem Server: Paket `mosh` installieren (`sudo apt install mosh`, `brew install mosh`), UDP 60000–61000 in der Firewall öffnen.
+- Fehlt etwas davon, läuft die Shell über SSH; der Grund steht unten in der Statuszeile.
+- Mosh überträgt nur den sichtbaren Bildschirm. Zum Zurückblättern `tmux` oder `less` auf dem Server benutzen.
+- Container, Kubernetes, Ports und Hochladen laufen weiter über SSH. Nach einem Netzwechsel brauchen sie «Neu verbinden».
+- Über einen Sprungserver geht Mosh nicht.
+
 ## Telnet und serielle Konsole
 
 Für Switches, Router und Geräte ohne SSH. In der Verbindung unter **Shell und Dateien** bei «Über» **Telnet** oder **Seriell** wählen.

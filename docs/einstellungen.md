@@ -91,6 +91,7 @@ New-Item -ItemType Directory -Path $d -Force | Out-Null
 | `features.assistant` | `true`, `false` | Funktionen › Assistent |
 | `assistant.read` | Liste von Verbindungs-IDs, deren letzte Shell-Zeilen der Assistent bekommt; `[]` = bei keiner | Shell › Assistent › Shell mitlesen |
 | `features.kubernetes` | `true`, `false` | Funktionen › Kubernetes |
+| `features.mosh` | `true`, `false` | Funktionen › Mosh |
 | `features.telnet` | `true`, `false` | Funktionen › Telnet |
 | `features.serial` | `true`, `false` | Funktionen › Serielle Konsole |
 | `updates.auto` | `true`, `false` | Über Sesam › Automatisch aktualisieren (die Windows-Richtlinie `AutoUpdate` geht vor) |

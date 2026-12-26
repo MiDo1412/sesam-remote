@@ -36,6 +36,7 @@ Windows und Linux: Stand aus dem Code; auf echten Geräten zuletzt nicht geprüf
 | Assistent in der Shell (eigener Schlüssel oder lokales Modell) | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes über den Server | ✓ | ✓ | ✓ | ✓ |
 | Kubernetes mit dem kubectl dieses Geräts | ✓ | ✓ | ✓ | – |
+| Mosh (Shell über UDP, übersteht Netzwechsel und Ruhezustand) | ✓ | ✓ | ✓ | ✓ |
 | Telnet-Konsole | ✓ | ✓ | ✓ | ✓ |
 | Serielle Konsole (USB-Adapter, COM-Anschluss) | ✓ | ✓ | ✓ | – (iPadOS gibt Apps keinen Zugriff) |
 | Server-Puls, geplante Aufgaben (solange Sesam offen ist) | ✓ | ✓ | ✓ | ✓ |

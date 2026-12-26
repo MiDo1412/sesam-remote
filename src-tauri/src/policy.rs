@@ -70,6 +70,7 @@ pub const KEYS: &[(&str, Kind, &str)] = &[
     ("assistant.read", Kind::Ids, "sesam.features#assistantRead"),
     ("features.kubernetes", Kind::Bool, "sesam.features#kubernetes"),
     ("features.telnet", Kind::Bool, "sesam.features#telnet"),
+    ("features.mosh", Kind::Bool, "sesam.features#mosh"),
     ("features.serial", Kind::Bool, "sesam.features#serial"),
     ("updates.auto", Kind::Bool, "app:updates"),
 ];

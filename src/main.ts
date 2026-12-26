@@ -1412,6 +1412,8 @@ function edit(c: Connection | null, asNew = false) {
   f.fileTransfer.value = editing.fileTransfer ?? "auto";
   fileTransferMenu.sync();
   f.sshKeepalive.value = editing.sshKeepalive ? String(editing.sshKeepalive) : "";
+  f.mosh.checked = editing.mosh ?? false;
+  f.mosh.closest("label")!.dataset.sshOnly = features().mosh || editing.mosh ? "" : "off";
   f.sshCompression.checked = editing.sshCompression;
   f.sshLegacy.checked = editing.sshLegacy;
   f.forwards.value = (editing.forwards ?? []).join("\n");
@@ -1532,7 +1534,7 @@ function syncDesktopRow() {
   const via = form.querySelector<HTMLInputElement>("[name=shellVia]:checked")?.value ?? "ssh";
   const ssh = on("sshOn") && via === "ssh";
   for (const e of form.querySelectorAll<HTMLElement>("[data-via]")) e.hidden = e.dataset.via !== via;
-  for (const e of form.querySelectorAll<HTMLElement>("[data-ssh-only]")) e.hidden = !ssh;
+  for (const e of form.querySelectorAll<HTMLElement>("[data-ssh-only]")) e.hidden = !ssh || e.dataset.sshOnly === "off";
   // Eine reine serielle Konsole hat keine Netzwerkadresse.
   (form.elements.namedItem("address") as HTMLInputElement).required = !(on("sshOn") && via === "serial");
   $("files-via-row").hidden = !(ssh && on("ftpOn"));
@@ -1685,6 +1687,7 @@ form.onsubmit = async (ev) => {
     sharedFolder: s("sharedFolder"),
     skipCertCheck: fd.get("skipCertCheck") !== null,
     sshTunnel: fd.get("sshTunnel") !== null,
+    mosh: fd.get("mosh") !== null,
     persistShell: fd.get("persistShell") !== null ? "tmux" : "",
     startupCommand: s("startupCommand").replace(/\r/g, "").trim(),
     aiCommands: fd.get("aiCommands") !== null,

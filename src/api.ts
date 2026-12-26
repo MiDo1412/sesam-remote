@@ -157,7 +157,7 @@ export interface Group {
   color: string;
 }
 
-export type ShellEvent = { kind: "data"; data: number[] } | { kind: "closed"; reason: string };
+export type ShellEvent = { kind: "data"; data: number[] } | { kind: "closed"; reason: string } | { kind: "note"; text: string };
 
 /** Präfix eines Fehlers bei unbekanntem Host: `HOSTKEY_UNKNOWN:<Algorithmus>|<SHA256-Fingerabdruck>` */
 export const HOSTKEY_UNKNOWN = "HOSTKEY_UNKNOWN:";
@@ -316,6 +316,12 @@ export const api = {
     const ch = new Channel<ShellEvent>();
     ch.onmessage = onEvent;
     return invoke<string>("term_open", { profile: { command: profile.command, args: profile.args, cwd: profile.cwd ?? null, env: profile.env ?? {} }, cols, rows, onEvent: ch });
+  },
+  /** Fehler mit `MOSH:` am Anfang: über SSH weitermachen. */
+  moshOpen: (id: string, cols: number, rows: number, trust: string | null, onEvent: (e: ShellEvent) => void) => {
+    const ch = new Channel<ShellEvent>();
+    ch.onmessage = onEvent;
+    return invoke<string>("mosh_open", { id, cols, rows, trust, onEvent: ch });
   },
   lineOpen: (id: string, via: string, cols: number, rows: number, onEvent: (e: ShellEvent) => void) => {
     const ch = new Channel<ShellEvent>();

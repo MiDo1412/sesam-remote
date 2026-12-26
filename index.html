@@ -249,6 +249,7 @@
             </label>
           </div>
         </fieldset>
+        <label class="option span" data-ssh-only><span><b>Mosh</b><small>Die Shell übersteht Netzwechsel, Ruhezustand und schlechte Leitungen ohne Neuverbinden. Braucht mosh auf dem Server und offene UDP-Ports 60000–61000; geht es nicht, nimmt Sesam SSH.</small></span><input type="checkbox" name="mosh" /></label>
         <label class="option span" data-ssh-only><span><b>Shell auf dem Server halten (tmux)</b><small>Die Shell läuft in einer tmux-Sitzung weiter, wenn die Verbindung abbricht (Ruhezustand, Netzwechsel); beim Neuverbinden hängt Sesam sie wieder an, laufende Befehle laufen weiter. Braucht tmux auf dem Server, Sesam installiert nichts.</small></span><input type="checkbox" name="persistShell" /></label>
         <label class="span" data-ssh-only data-tip="Sesam tippt diese Zeilen nach dem Anmelden in jede neue Shell, eine Zeile je Befehl. Nicht beim Wiederanhängen einer gehaltenen Shell. Keine Passwörter hineinschreiben.">Beim Verbinden ausführen
           <textarea name="startupCommand" rows="2" class="mono" spellcheck="false" placeholder="cd /var/www&#10;sudo -i"></textarea>
@@ -607,6 +608,7 @@
             <label class="set-row"><span class="set-label" data-tip="Docker und Podman: Shell im Container, Protokoll, starten, stoppen.">Container</span><input class="switch" type="checkbox" data-feature="containers" /></label>
             <label class="set-row"><span class="set-label" data-tip="Pods, Anwendungen und Dienste eines Clusters über kubectl auf dem Server oder diesem Computer: Shell, Protokoll, neu starten, skalieren, Port öffnen.">Kubernetes</span><input class="switch" type="checkbox" data-feature="kubernetes" /></label>
             <label class="set-row"><span class="set-label" data-tip="Lauschende Dienste des Servers finden und verschlüsselt über SSH auf diesem Gerät öffnen, dazu eigene Tunnel und SOCKS5.">Ports und Tunnel</span><input class="switch" type="checkbox" data-feature="ports" /></label>
+            <label class="set-row"><span class="set-label" data-tip="Shell, die Netzwechsel und Ruhezustand übersteht. Einschalten je Verbindung unter Dienste.">Mosh</span><input class="switch" type="checkbox" data-feature="mosh" /></label>
             <label class="set-row"><span class="set-label" data-tip="Konsole alter Switches und Geräte ohne SSH. Unverschlüsselt.">Telnet</span><input class="switch" type="checkbox" data-feature="telnet" /></label>
             <label class="set-row"><span class="set-label" data-tip="Konsolenkabel und USB-Adapter an diesem Computer.">Serielle Konsole</span><input class="switch" type="checkbox" data-feature="serial" /></label>
           </div>

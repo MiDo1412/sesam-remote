@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex};
 pub enum ShellEvent {
     Data { data: Vec<u8> },
     Closed { reason: String },
+    /// Hinweis für die Statuszeile, leer = weg.
+    Note { text: String },
 }
 
 /// Befehle für `Shell::probe`: nur Lesen, vcgencmd nur wenn vorhanden (Raspberry Pi OS). Läuft über `posix`.
@@ -69,7 +71,8 @@ pub fn parse_probe(out: &str) -> Probe {
 
 pub struct Shell {
     handle: Arc<Handle<Client>>,
-    writer: ChannelWriteHalf<Msg>,
+    /// `None` bei Mosh: die Shell selbst läuft über UDP (mosh.rs), SSH trägt nur die Zusätze (Container, Ports, Hochladen).
+    writer: Option<ChannelWriteHalf<Msg>>,
     /// Portweiterleitungen leben so lange wie die Shell.
     pub forwards: Mutex<forward::Forwards>,
     /// Ziele der R-Weiterleitungen, gemeinsam mit `Client`.
@@ -835,16 +838,20 @@ pub async fn open_with(t: Target, cols: u32, rows: u32, on_event: crate::relay::
         let _ = on_event.send(ShellEvent::Closed { reason });
     });
 
-    Ok(Shell { handle, writer, forwards: Mutex::new(forwards), remotes: t.remotes.clone() })
+    Ok(Shell { handle, writer: Some(writer), forwards: Mutex::new(forwards), remotes: t.remotes.clone() })
 }
 
 impl Shell {
+    pub fn companion(handle: Arc<Handle<Client>>, forwards: forward::Forwards, remotes: forward::Remotes) -> Self {
+        Self { handle, writer: None, forwards: Mutex::new(forwards), remotes }
+    }
+
     pub async fn write(&self, data: Vec<u8>) -> Result<(), String> {
-        self.writer.data_bytes(data).await.map_err(|e| e.to_string())
+        self.writer.as_ref().ok_or("Shell geschlossen")?.data_bytes(data).await.map_err(|e| e.to_string())
     }
 
     pub async fn resize(&self, cols: u32, rows: u32) -> Result<(), String> {
-        self.writer.window_change(cols, rows, 0, 0).await.map_err(|e| e.to_string())
+        self.writer.as_ref().ok_or("Shell geschlossen")?.window_change(cols, rows, 0, 0).await.map_err(|e| e.to_string())
     }
 
     /// Verbindung für zusätzliche Befehle (ohne die Shell-Liste gesperrt zu halten).
@@ -853,7 +860,9 @@ impl Shell {
     }
 
     pub async fn close(self) {
-        let _ = self.writer.close().await;
+        if let Some(w) = &self.writer {
+            let _ = w.close().await;
+        }
         let _ = self.handle.disconnect(russh::Disconnect::ByApplication, "", "de").await;
     }
 }

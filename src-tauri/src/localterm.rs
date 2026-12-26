@@ -161,6 +161,7 @@ mod tests {
                     }
                     out.extend(data)
                 }
+                crate::ssh::ShellEvent::Note { .. } => {}
                 ShellEvent::Closed { .. } => {
                     closed = true;
                     break;

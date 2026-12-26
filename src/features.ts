@@ -14,12 +14,13 @@ export interface Features {
   /** Konsole ohne SSH. */
   telnet: boolean;
   serial: boolean;
+  mosh: boolean;
   assistant: boolean;
   /** Verbindungen, deren letzte Shell-Zeilen der Assistent mitlesen darf (IDs). */
   assistantRead: string[];
 }
 export const FEATURES = "sesam.features";
-const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, kubernetes: true, ports: true, telnet: true, serial: true, assistant: true, assistantRead: [] };
+const BASE: Features = { pulseMinutes: 0, pulseDisk: 90, pulseNotify: true, tasks: true, containers: true, kubernetes: true, ports: true, telnet: true, serial: true, mosh: true, assistant: true, assistantRead: [] };
 
 export function features(): Features {
   try {

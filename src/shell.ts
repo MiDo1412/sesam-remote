@@ -46,7 +46,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
   const local = localProfile(c);
   const via = local ? null : shellVia(c);
   const ssh = !local && via !== "telnet" && via !== "serial";
-  const baseSub = local ? "" : ssh ? `SSH · ${c.user}@${c.address}:${c.sshPort}` : via === "telnet" ? `Telnet · ${c.address}:${c.telnetPort} · ${tr("unverschlüsselt")}` : shellLabel(c);
+  let baseSub = local ? "" : ssh ? `SSH · ${c.user}@${c.address}:${c.sshPort}` : via === "telnet" ? `Telnet · ${c.address}:${c.telnetPort} · ${tr("unverschlüsselt")}` : shellLabel(c);
   ctx.setSub(local ? `Lokal · ${local.name} · ${local.cwd || "Benutzerordner"}` : baseSub);
   if (local && !local.cwd) void api.localHome().then((h) => ctx.setSub(`Lokal · ${local.name} · ${h}`)).catch(() => {});
   const status = ctx.status;
@@ -631,6 +631,7 @@ export function shellTab(ctx: TabCtx): TabHandle {
         if (!local) cast.feed(bytes);
         onOutput(bytes);
       }
+      else if (e.kind === "note") status.textContent = e.text;
       else {
         cast.end();
         status.textContent = e.reason;
@@ -639,6 +640,8 @@ export function shellTab(ctx: TabCtx): TabHandle {
       }
     };
     let trust: string | null = null;
+    let mosh = ssh && c.mosh && features().mosh;
+    let note = "";
     for (;;) {
       try {
         const at = ctx.extra?.attach;
@@ -651,8 +654,10 @@ export function shellTab(ctx: TabCtx): TabHandle {
           api.shellResize(sid, term.cols, term.rows).catch(() => {});
         } else if (local) sid = await api.termOpen(local, term.cols || 80, term.rows || 24, onEvent);
         else if (!ssh) sid = await api.lineOpen(c.id, via!, term.cols || 80, term.rows || 24, onEvent);
+        else if (mosh) sid = await api.moshOpen(c.id, term.cols || 80, term.rows || 24, trust, onEvent);
         else sid = await api.shellOpen(c.id, term.cols || 80, term.rows || 24, trust, onEvent, ctx.slot());
-        status.textContent = "";
+        status.textContent = note;
+        if (ssh && !at) ctx.setSub((baseSub = `${mosh ? "Mosh" : "SSH"} · ${c.user}@${c.address}:${c.sshPort}`));
         flushEarly();
         // Vorgegebener Befehl (z. B. Setup-Script): getippt, der Benutzer sieht und bestätigt alles im Terminal.
         if (ctx.extra?.command && !at) setTimeout(() => send(ctx.extra!.command!), 400);
@@ -669,6 +674,11 @@ export function shellTab(ctx: TabCtx): TabHandle {
         if (ssh) void (watchHost(), refreshDoors());
       } catch (e) {
         const msg = String(e);
+        if (msg.startsWith("MOSH:")) {
+          mosh = false;
+          note = `Ohne Mosh, über SSH: ${tr(msg.slice(5))}`;
+          continue;
+        }
         if (trust === null && msg.startsWith(HOSTKEY_UNKNOWN)) {
           trust = await askHostKey(c.address, msg);
           if (trust) continue;

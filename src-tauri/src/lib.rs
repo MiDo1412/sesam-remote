@@ -36,6 +36,7 @@ mod perms;
 mod policy;
 mod ports;
 mod line;
+mod mosh;
 mod kube;
 mod record;
 #[cfg(target_os = "linux")]
@@ -423,6 +424,7 @@ pub fn run() {
             ai_chat,
             line_open,
             line_break,
+            mosh_open,
             serial_ports,
             kube_open,
             kube_list,

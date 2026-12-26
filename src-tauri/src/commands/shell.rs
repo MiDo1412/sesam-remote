@@ -125,6 +125,44 @@ pub(crate) async fn line_open(path: State<'_, LibraryPath>, id: String, via: Str
     Ok(sid)
 }
 
+/// Shell über Mosh: `mosh-server` über SSH starten, dann über UDP verbinden. Geht das nicht (Server ohne Mosh, UDP gesperrt),
+/// beginnt der Fehler mit `MOSH:`, und die Oberfläche nimmt SSH.
+#[tauri::command]
+pub(crate) async fn mosh_open(path: State<'_, LibraryPath>, shells: State<'_, ssh::Shells>, id: String, cols: u16, rows: u16, trust: Option<String>, on_event: Channel<ssh::ShellEvent>) -> Result<String, String> {
+    use scp::Remote;
+    let c = find(&path, &id)?;
+    if !c.jump_host.is_empty() {
+        return Err(format!("MOSH:{}", "Mosh geht nicht über einen Sprungserver"));
+    }
+    let mut t = ssh_target(&c, trust)?;
+    t.forwards = c.forwards.iter().map(|l| forward::parse(l)).collect::<Result<_, _>>()?;
+    let relay = relay::Relay::new(on_event);
+    let h = Arc::new(ssh::connect(&t).await?);
+    let mosh = async {
+        let o = h.run(ssh::posix(mosh::START)).await?;
+        let start = mosh::parse_start(&String::from_utf8_lossy(&[o.out, o.err].concat()))?;
+        mosh::open(&c.address, start, cols, rows, relay.clone()).await
+    };
+    let tx = match mosh.await {
+        Ok(tx) => tx,
+        Err(e) => {
+            let _ = h.disconnect(russh::Disconnect::ByApplication, "", "de").await;
+            return Err(format!("MOSH:{e}"));
+        }
+    };
+    let note = relay.clone();
+    let forwards = forward::start(&h, &t.forwards, &t.remotes, move |m| {
+        let _ = note.send(ssh::ShellEvent::Note { text: m.to_string() });
+    })
+    .await;
+    let sid = new_sid(&c.id);
+    touch(&path, &c.id);
+    line::LINES.lock().unwrap().insert(sid.clone(), tx);
+    shells.0.lock().await.insert(sid.clone(), ssh::Shell::companion(h, forwards, t.remotes.clone()));
+    relay::SHELLS.lock().unwrap().insert(sid.clone(), relay);
+    Ok(sid)
+}
+
 /// BREAK auf der Leitung (seriell und Telnet).
 #[tauri::command]
 pub(crate) fn line_break(sid: String) -> Result<(), String> {
